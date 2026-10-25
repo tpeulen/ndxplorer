@@ -83,7 +83,6 @@ def _python_path() -> list[str]:
         app_root,
         chisurf,
         chisurf / "modules" / "mmfdb" / "src",
-        chisurf / "modules" / "chinet",
         chisurf / "modules" / "imp-tricks" / "src",
         dev / "chimol",  # chisurf.core.fio.structure imports chimol
     ]
