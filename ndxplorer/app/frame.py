@@ -365,8 +365,21 @@ class NdxApp:
         A file that cannot be read says why in a message box ("Data Load
         Error", as the Qt window's), and the data on screen stays.
         """
-        from ..io.loading import kind_for_paths
+        from ..io.loading import kind_for_paths, split_member_address
 
+        container, member = split_member_address(path)
+        io_feature = self._feature("io") if container is not None else None
+        if io_feature is not None:
+            # A burst run inside a container (``m000.pto/<run>``, what ChiSurf hands over), or
+            # inside a project's embedded analysis container (``p.cs.pto/m000.pto/<run>``).
+            if kind_for_paths(str(container)) == "cs_project":
+                io_feature.load([str(container)], "cs_project", store=member)
+                return True
+            from ..io.pto_reader import list_tables
+
+            names = [t["name"] for t in list_tables(container) if t["run"] == member.strip("/")]
+            io_feature.load([str(container)], "pto", store=names[-1] if names else None)
+            return True
         if kind_for_paths(path) == "pto":
             # A container holds one burst table per search setting: the io
             # feature asks which when there is more than one (StoreChoice).

@@ -70,3 +70,16 @@ def test_the_runs_of_an_embedded_container_are_stores_of_the_project(project):
     source = project_reader.read_store(project, "m000.pto/runA#1")
     assert source.size == 2 and source.has_column("FRET-2CDE")
     assert not project_reader.read_store(project, "m000.pto/runB#2").has_column("FRET-2CDE")
+
+
+def test_a_run_address_names_its_container_and_member(tmp_path, project):
+    """What ChiSurf hands ndX for a burst run: the container, and the run inside it."""
+    from ndxplorer.io.loading import reader_for, split_member_address
+
+    (tmp_path / "solo").mkdir()
+    inner = _analysis_container(tmp_path / "solo" / "m000.pto")
+    assert split_member_address(f"{inner}/runA#1") == (inner, "runA#1")
+    assert split_member_address(f"{project}/m000.pto/runB#2") == (project, "m000.pto/runB#2")
+    assert split_member_address(tmp_path / "plain.csv") == (None, "")
+    read, path = reader_for("pto", [str(inner)], store="runA#1/bi4_bur/m000.bur")
+    assert read(path).has_column("FRET-2CDE")

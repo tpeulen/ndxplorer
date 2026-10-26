@@ -36,6 +36,7 @@ __all__ = [
     "MERGE_PROMPT",
     "filter_string",
     "kind_for_paths",
+    "split_member_address",
     "load",
     "merge",
     "merge_choice",
@@ -132,6 +133,22 @@ def _as_list(paths: Paths) -> List[str]:
     if isinstance(paths, (str, pathlib.Path)):
         return [str(paths)]
     return [str(p) for p in paths]
+
+
+def split_member_address(path) -> Tuple[Optional[pathlib.Path], str]:
+    """Split an address into a member of a container: ``m000.pto/<run>`` -> (``m000.pto``,
+    ``<run>``); ``p.cs.pto/m000.pto/<run>`` -> (``p.cs.pto``, ``m000.pto/<run>``).
+
+    The container is the shortest leading part that is an existing ``.pto`` file (what ChiSurf
+    hands over for a burst run). ``(None, "")`` when *path* is not inside a container.
+    """
+    p = pathlib.Path(str(path))
+    parts = p.parts
+    for i in range(1, len(parts)):
+        head = pathlib.Path(*parts[:i])
+        if head.suffix.lower() == ".pto" and head.is_file():
+            return head, "/".join(parts[i:])
+    return None, ""
 
 
 def kind_for_paths(paths: Paths) -> str:
