@@ -29,7 +29,7 @@ from ndxplorer.i18n import tr
 from ndxplorer.io import tables
 from ndxplorer.io.container import open_container, read_store
 
-__all__ = ["is_container", "list_tables", "read_container"]
+__all__ = ["is_container", "list_tables", "read_container", "read_run"]
 
 #: What ChiSurf's measurement container is called on disk.
 SUFFIX = ".pto"
@@ -128,12 +128,21 @@ def list_tables(path: str | pathlib.Path) -> list[Dict[str, Any]]:
     return out
 
 
-def read_container(
+def read_run(
     path: str | pathlib.Path, *, table: Optional[str] = None
-) -> DataSource:
-    """Return the burst table (and every per-burst result beside it) as a DataSource.
+) -> tuple["tttrlib.DataStore", Dict[str, Any]]:
+    """Return one burst analysis of the container as it is stored, and its provenance.
 
-    Maps container provenance metadata onto DataSource.provenance / DataSource.metadata.
+    The run's burst table (*table*, else the newest search and the searches sharing its
+    settings), with every per-burst companion joined beside it, as a ``tttrlib.DataStore`` --
+    the columns exactly as the tables hold them, no unit convention applied. This is the read
+    every burst analysis shares: ndX shows it (:func:`read_container`), and ChiSurf's burst tools
+    compute on it.
+
+    Raises
+    ------
+    FileNotFoundError
+        When the container holds no burst or image table.
     """
     path = pathlib.Path(path)
     frames, names, provenance = _burst_frames(path, table)
@@ -143,9 +152,20 @@ def read_container(
                "first, or point ndX at the analysis folder if one was written.").format(
                    name=path.name)
         )
-
     logging.info("Reading %d burst table(s) from %s: %s", len(frames), path, names)
-    combined = tables.concat_columns(frames)
+    return tables.concat_columns(frames), provenance
+
+
+def read_container(
+    path: str | pathlib.Path, *, table: Optional[str] = None
+) -> DataSource:
+    """Return the burst table (and every per-burst result beside it) as a DataSource.
+
+    Maps container provenance metadata onto DataSource.provenance / DataSource.metadata, and
+    applies ndX's unit convention (macro time in seconds).
+    """
+    path = pathlib.Path(path)
+    combined, provenance = read_run(path, table=table)
 
     # Apply ChiSurf unit conventions (convert ms to s). The seconds column goes
     # at the end, where the milliseconds column is removed from.
@@ -302,12 +322,17 @@ def _burst_frames(
                 c_src = tag(obj.uid, "_mmfdb_edge.source_uid") or tag(obj.uid, "_mmfdb_edge.source_node_id")
                 parent_op = tag(obj.uid, "_mmfdb_operation.parent_operation")
 
+                parents = list(tttrlib.pto_parents(handle, obj.uid))
+                # A companion that records its parent belongs to that one only: two runs of one
+                # measurement can have the same number of bursts, and a 2CDE of one is not a
+                # column of the other. The type match is the fallback for a companion written
+                # without its edge.
                 is_linked = (
-                    primary.uid in tttrlib.pto_parents(handle, obj.uid)
+                    primary.uid in parents
                     or c_src == primary.uid
                     or parent_op == primary.uid
-                    or op_type in _COMPANION_TYPES
-                    or fmt in _COMPANION_TYPES
+                    or (not parents and not c_src and not parent_op
+                        and (op_type in _COMPANION_TYPES or fmt in _COMPANION_TYPES))
                 )
                 if not is_linked:
                     continue

@@ -217,7 +217,7 @@ def test_read_store_reads_one_chain_and_refuses_to_guess(tmp_path):
     one = write_cs_project(tmp_path / "one.cs.pto", {"fit-a": _chain_text(3, 50, 1)})
     stores = list_stores(one)
     assert stores == [{"name": "sampling/fit-a/chain.er4", "rows": 150,
-                       "columns": ["tau", "x_D", "chain", "draw"]}]
+                       "columns": ["tau", "x_D", "chain", "draw"], "kind": "chain"}]
     source = read_store(one)
     assert source.size == 150
     assert loading.read(str(one)).size == 150     # the dispatch a drop takes
