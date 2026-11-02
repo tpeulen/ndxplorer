@@ -30,6 +30,7 @@ import numpy as np
 
 from ..core.data import DataManager, MaskState
 from ..core.data_source import DataSource
+from ..core.detector_names import to_names
 from ..core.gates import GateList
 from ..i18n import tr
 from ..core.histograms import auto_contrast_limits, colour_limits, display_counts
@@ -100,8 +101,9 @@ class Histograms:
 def find_parameter(names: Sequence[str], wanted: str, contains: bool = False) -> Optional[str]:
     """The parameter called *wanted* -- exactly (ignoring case), or containing it.
 
-    The Qt window's ``set_axis_by_name``: an exact match first, a substring
-    match when *contains*.
+    The Qt window's ``set_axis_by_name``: an exact match first, then a table
+    written before the detector names (``Tau (green)`` for ``Tau (G|G)``), a
+    substring match when *contains*.
     """
     if not wanted:
         return None
@@ -111,6 +113,10 @@ def find_parameter(names: Sequence[str], wanted: str, contains: bool = False) ->
     low = wanted.lower()
     for name in names:
         if name.lower() == low:
+            return name
+    key = to_names(wanted).lower()  # a legacy table's "Tau (green)" for "Tau (G|G)"
+    for name in names:
+        if to_names(name).lower() == key:
             return name
     if contains:
         for name in names:

@@ -10,6 +10,6 @@ plots:
   template: 1d_basic
 - type: 2d
   title: Count rates
-  x: Green Count Rate (KHz)
-  y: Red Count Rate (KHz)
+  x: G|G Count Rate (KHz)
+  y: R|G Count Rate (KHz)
   template: 2d_basic

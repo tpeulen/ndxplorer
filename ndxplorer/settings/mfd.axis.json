@@ -1,5 +1,5 @@
 {
-    "r Experimental (green)": {
+    "r Experimental (G|G)": {
         "n_bins_1d": 81.0, 
         "max": 0.6, 
         "scale": "lin", 
@@ -48,7 +48,7 @@
         "scale": "lin",
         "min": -0.1
     },
-    "Red Count Rate (KHz)": {
+    "R|G Count Rate (KHz)": {
         "n_bins_1d": 81.0, 
         "max": 200.0,
         "scale": "log", 
@@ -62,7 +62,7 @@
         "min": -0.1,
         "n_bins_2d": 31
     }, 
-    "r Scatter (green)": {
+    "r Scatter (G|G)": {
         "n_bins_1d": 81.0, 
         "max": 0.6, 
         "scale": "lin", 
@@ -75,7 +75,7 @@
         "scale": "lin", 
         "min": 60.0
     }, 
-    "r Experimental (red)": {
+    "r Experimental (R|G)": {
         "n_bins_1d": 81.0, 
         "max": 0.6, 
         "scale": "lin", 
@@ -96,14 +96,14 @@
         "min": 0.1, 
         "n_bins_2d": 31
     }, 
-    "r Scatter (red)": {
+    "r Scatter (R|G)": {
         "n_bins_1d": 81.0, 
         "max": 0.6, 
         "scale": "lin", 
         "min": -0.2, 
         "n_bins_2d": 31
     }, 
-    "Tau (green)": {
+    "Tau (G|G)": {
         "n_bins_1d": 81.0, 
         "max": 6.0, 
         "scale": "lin", 
@@ -116,7 +116,7 @@
         "scale": "lin", 
         "min": -1.0
     }, 
-    "Green Count Rate (KHz)": {
+    "G|G Count Rate (KHz)": {
         "n_bins_1d": 81.0, 
         "max": 200.0,
         "scale": "log", 
@@ -144,7 +144,7 @@
         "scale": "lin",
         "min": 0.0
     },
-    "Total count rate green + red": {
+    "Total count rate G|G + R|G": {
         "n_bins_1d": 81.0,
         "max": 1000.0,
         "n_bins_2d": 31,

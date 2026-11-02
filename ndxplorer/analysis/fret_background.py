@@ -20,26 +20,32 @@ from typing import Dict, Mapping, Optional, Tuple
 
 import numpy as np
 
+from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR, canonical, spellings
 from ..i18n import tr
 
 __all__ = ["burst_durations_ms", "fitted_background", "measured_background",
            "stored_rates", "stored_background_constants",
            "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES", "ROLE_TO_BG"]
 
-#: Detector name in a measurement's background artifact -> the channel role.
-BACKGROUND_ROLES = {"green": "i_dd", "red": "i_da", "yellow": "i_aa"}
+#: Detector name (``emission|excitation``) in a measurement's background
+#: artifact -> the channel role.
+BACKGROUND_ROLES = {DONOR: "i_dd", ACCEPTOR: "i_da", ACCEPTOR_DIRECT: "i_aa"}
 
 #: Detector -> the ndX constant holding its rate. ndX's Bg/Br/By are subtracted
 #: from the kHz stream columns, so a stored rate goes in as it stands.
-BACKGROUND_CONSTANTS = {"green": "Bg", "red": "Br", "yellow": "By"}
+BACKGROUND_CONSTANTS = {DONOR: "Bg", ACCEPTOR: "Br", ACCEPTOR_DIRECT: "By"}
 
 #: Channel role -> the calibration's background factor.
 ROLE_TO_BG = {"i_dd": "bg_dd", "i_da": "bg_da", "i_aa": "bg_aa"}
 
 
 def burst_durations_ms(table: Mapping[str, np.ndarray], detector: str):
-    """That detector's per-burst durations in ms, else the burst's, else ``None``."""
-    for name in (f"Duration ({detector}) (ms)", "Duration (ms)"):
+    """That detector's per-burst durations in ms, else the burst's, else ``None``.
+
+    The detector's column is ``Duration (G|G) (ms)``, or ``Duration (green) (ms)`` in
+    a table written before the detector names.
+    """
+    for name in [f"Duration ({d}) (ms)" for d in spellings(detector)] + ["Duration (ms)"]:
         if name in table:
             return np.asarray(table[name], dtype=float)
     return None
@@ -115,7 +121,8 @@ def fitted_background(i_dd, i_da, i_aa, split, *, durations=None,
 def stored_rates(container: str) -> Dict[str, float]:
     """The newest background the measurement stores: ``{detector: kHz}``.
 
-    Detector names lower-case (``green``, ``red``, ``yellow``); empty when the
+    Detector names ``G|G``, ``R|G``, ``R|R`` (an older container's ``green``,
+    ``red``, ``yellow`` read as those); empty when the
     container holds no ``background`` table. The newest, because re-running
     the background step adds a table rather than replacing one; and each
     object is tried on its own, so a JSON blob before it cannot hide it.
@@ -139,7 +146,7 @@ def stored_rates(container: str) -> Dict[str, float]:
                 continue
             detectors = store.column(names.index("Detector"))
             values = np.asarray(store.column(names.index("Rate")).numpy(), dtype=float)
-            return {str(detectors.string_at(row)).lower(): float(values[row])
+            return {canonical(detectors.string_at(row)): float(values[row])
                     for row in range(store.n_rows())}
     return {}
 

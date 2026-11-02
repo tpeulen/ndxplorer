@@ -101,7 +101,7 @@ def macro_time_column(param_names: typing.Sequence[str]) -> typing.Optional[str]
     for wanted in _MACRO_TIME_NAMES:
         if wanted in lowered:
             return lowered[wanted]
-    # A per-detector "Mean Macrotime (green) (ms)" is a macro time as well, and
+    # A per-detector "Mean Macrotime (G|G) (ms)" is a macro time as well, and
     # it is all a table written by some other exporter may have. Taken only when
     # the un-suffixed column is absent, so the whole-burst time wins.
     for name in param_names:

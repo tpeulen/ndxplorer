@@ -35,9 +35,9 @@ def app(tmp_path, monkeypatch):
     # The photon counts are what the background fraction f_bg = n_bg / N of the
     # corrected coordinates (g corr, s corr) is taken from; tau_phi / tau_m read those.
     n = np.full(g.shape, 100.0)
-    a.model.set_source(DataSource.from_columns({"g": g, "s": s, "g (green)": g,
-                                                "s (green)": s, "Number of Photons": n,
-                                                "Number of Photons (green)": n}))
+    a.model.set_source(DataSource.from_columns({"g": g, "s": s, "g (G|G)": g,
+                                                "s (G|G)": s, "Number of Photons": n,
+                                                "Number of Photons (G|G)": n}))
     a.model.set_parameter("x", "g")
     a.model.set_parameter("y", "s")
     _frame(a)
@@ -120,13 +120,13 @@ def test_donor_only_fraction_and_background_move_the_trajectory_inside(app):
 
 def test_tau_phi_and_tau_m_are_equations_that_match_numpy(app):
     source = app.model.source
-    for suffix in ("", " (green)"):
+    for suffix in ("", " (G|G)"):
         tau_phi = np.asarray(source.column_values(f"tau_phi{suffix}"), dtype=float)
         tau_m = np.asarray(source.column_values(f"tau_m{suffix}"), dtype=float)
         np.testing.assert_allclose(tau_phi, TAUS, rtol=1e-9)
         np.testing.assert_allclose(tau_m, TAUS, rtol=1e-9)
     # no red phasor columns: no red lifetimes
-    assert "tau_phi (red)" not in app.model.parameter_names
+    assert "tau_phi (R|G)" not in app.model.parameter_names
 
 
 def test_one_frequency_constant_moves_the_curves_and_the_columns(app):

@@ -53,7 +53,7 @@ class DataManager:
                 size=500
             )
         ])
-        names = ["Tau (green)", "Proximity ratio", "r Experimental (green)"]
+        names = ["Tau (G|G)", "Proximity ratio", "r Experimental (G|G)"]
         return DataSource.from_columns(
             {name: points[:, i] for i, name in enumerate(names)})
 

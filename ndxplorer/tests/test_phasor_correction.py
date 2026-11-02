@@ -105,14 +105,14 @@ def test_the_equations_are_tttrlibs_complex_division(measured):
     rows = dict(rows)
     rows.pop("n_bg", None)
     constants, equations = shipped()
-    constants.update({"g_irf (green)": irf["g"], "s_irf (green)": irf["s"]})
-    store = table({"g (green)": rows["g"], "s (green)": rows["s"],
-                   "Number of Photons (green)": rows["Number of Photons"]})
+    constants.update({"g_irf (G|G)": irf["g"], "s_irf (G|G)": irf["s"]})
+    store = table({"g (G|G)": rows["g"], "s (G|G)": rows["s"],
+                   "Number of Photons (G|G)": rows["Number of Photons"]})
     compute_values(store, constants, equations)
     for i, (g, s) in enumerate(zip(rows["g"], rows["s"])):
-        assert column(store, "g corr (green)")[i] == pytest.approx(
+        assert column(store, "g corr (G|G)")[i] == pytest.approx(
             tttrlib.DecayPhasor.g(irf["g"], irf["s"], g, s), abs=1e-12)
-        assert column(store, "s corr (green)")[i] == pytest.approx(
+        assert column(store, "s corr (G|G)")[i] == pytest.approx(
             tttrlib.DecayPhasor.s(irf["g"], irf["s"], g, s), abs=1e-12)
 
 

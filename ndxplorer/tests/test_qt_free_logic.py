@@ -160,11 +160,11 @@ def test_auto_contrast_ignores_single_count_bins_in_log():
 
 
 def test_an_axis_with_settings_takes_them():
-    settings = {"Tau (green)": {"min": 0, "max": 6, "scale": "lin", "n_bins_1d": 81,
+    settings = {"Tau (G|G)": {"min": 0, "max": 6, "scale": "lin", "n_bins_1d": 81,
                                 "n_bins_2d": 31}}
-    setup = settings_for_axis("Tau (green)", settings)
+    setup = settings_for_axis("Tau (G|G)", settings)
     assert setup == {"bins_1d": 81, "bins_2d": 31, "min": 0, "max": 6, "scale": "lin"}
-    assert settings_for_axis("Tau (green)", settings, with_2d=False)["bins_2d"] is None
+    assert settings_for_axis("Tau (G|G)", settings, with_2d=False)["bins_2d"] is None
     assert settings_for_axis("unknown", settings) is None
 
 
@@ -228,8 +228,8 @@ def test_the_packaged_settings_read_whole():
     from ndxplorer.settings.bundle import PACKAGED_SETTINGS, read_settings
 
     bundle = read_settings(PACKAGED_SETTINGS)
-    assert bundle.settings["default_axes"]["x"] == "Tau (green)"
-    assert "Tau (green)" in bundle.axis_settings
+    assert bundle.settings["default_axes"]["x"] == "Tau (G|G)"
+    assert "Tau (G|G)" in bundle.axis_settings
     assert bundle.equations and bundle.equations_path is not None
     assert bundle.constants
 

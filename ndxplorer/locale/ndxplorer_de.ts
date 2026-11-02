@@ -2291,8 +2291,8 @@ Trotzdem laden?</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
-            <source>Green channels:</source>
-            <translation>Grüne Kanäle:</translation>
+            <source>G|G channels:</source>
+            <translation>G|G-Kanäle:</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/playback_export.py" line="418" />
@@ -4177,8 +4177,8 @@ Populationsweises γ ist nur mit Lebensdauern identifizierbar: Jede FRET-Populat
         </message>
         <message>
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
-            <source>Red channels:</source>
-            <translation>Rote Kanäle:</translation>
+            <source>R|G channels:</source>
+            <translation>R|G-Kanäle:</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
@@ -4387,13 +4387,13 @@ Populationsweises γ ist nur mit Lebensdauern identifizierbar: Jede FRET-Populat
         </message>
         <message>
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
-            <source>Routing channels of the green detectors (empty: skip green).</source>
-            <translation>Routing-Kanäle der grünen Detektoren (leer: Grün überspringen).</translation>
+            <source>Routing channels of the G|G (donor) detectors (empty: skip G|G).</source>
+            <translation>Routing-Kanäle der G|G-Detektoren (Donor) (leer: G|G überspringen).</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
-            <source>Routing channels of the red detectors (empty: skip red).</source>
-            <translation>Routing-Kanäle der roten Detektoren (leer: Rot überspringen).</translation>
+            <source>Routing channels of the R|G (acceptor) detectors (empty: skip R|G).</source>
+            <translation>Routing-Kanäle der R|G-Detektoren (Akzeptor) (leer: R|G überspringen).</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
@@ -6103,13 +6103,13 @@ Populationsweises γ ist nur mit Lebensdauern identifizierbar: Jede FRET-Populat
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_backend.py" line="57" />
-            <source>acceptor anisotropy column (e.g. 'r Scatter (yellow)' or 'r Scatter (red)')</source>
-            <translation>Akzeptor-Anisotropiespalte (z. B. 'r Scatter (yellow)' oder 'r Scatter (red)')</translation>
+            <source>acceptor anisotropy column (e.g. 'r Scatter (R|R)' or 'r Scatter (R|G)')</source>
+            <translation>Akzeptor-Anisotropiespalte (z. B. 'r Scatter (R|R)' oder 'r Scatter (R|G)')</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_backend.py" line="55" />
-            <source>acceptor lifetime column (e.g. 'Tau (yellow)' or 'Tau (red)')</source>
-            <translation>Akzeptor-Lebensdauerspalte (z. B. 'Tau (yellow)' oder 'Tau (red)')</translation>
+            <source>acceptor lifetime column (e.g. 'Tau (R|R)' or 'Tau (R|G)')</source>
+            <translation>Akzeptor-Lebensdauerspalte (z. B. 'Tau (R|R)' oder 'Tau (R|G)')</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/analysis/gaussian_fit.view.json" line="0" />
@@ -6255,13 +6255,13 @@ Populationsweises γ ist nur mit Lebensdauern identifizierbar: Jede FRET-Populat
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_backend.py" line="56" />
-            <source>donor anisotropy column (e.g. 'r Scatter (green)')</source>
-            <translation>Donor-Anisotropiespalte (z. B. 'r Scatter (green)')</translation>
+            <source>donor anisotropy column (e.g. 'r Scatter (G|G)')</source>
+            <translation>Donor-Anisotropiespalte (z. B. 'r Scatter (G|G)')</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_backend.py" line="54" />
-            <source>donor lifetime column (e.g. 'Tau (green)')</source>
-            <translation>Donor-Lebensdauerspalte (z. B. 'Tau (green)')</translation>
+            <source>donor lifetime column (e.g. 'Tau (G|G)')</source>
+            <translation>Donor-Lebensdauerspalte (z. B. 'Tau (G|G)')</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="196" />

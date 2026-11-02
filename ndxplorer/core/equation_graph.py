@@ -37,6 +37,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import numpy as np
 
 from ..logging_config import logging
+from .detector_names import left_of_pipe, to_names
 
 # Only arithmetic — no attribute access, comprehensions, arbitrary calls, etc.
 _ALLOWED_NODES = (
@@ -49,8 +50,15 @@ _EVAL_GLOBALS = {"__builtins__": {}, "abs": np.abs}
 
 
 def _normalize_left(name: str) -> str:
-    """Return the part of a column/reference name before the first ``|``."""
-    return str(name).split("|", 1)[0].strip()
+    """The matching key of a column/reference name besides its exact spelling.
+
+    The part before the first ``|`` that is not inside a detector name
+    (``Tau | ns`` -> ``Tau``; ``Tau (R|G)`` stays whole), with a historic
+    detector name read as the name (``Tau (green)`` -> ``Tau (G|G)``), so a
+    shipped equation naming ``'Tau (G|G)'`` computes on a legacy ``.bur``
+    table and a user's ``'Tau (green)'`` on a new one.
+    """
+    return to_names(left_of_pipe(name))
 
 
 class _RefRewriter(ast.NodeTransformer):
@@ -151,7 +159,9 @@ def validate_equation(
     # them yet (e.g. editing before loading data).
     try:
         from ..settings.mmfdb_dic import all_column_names, all_constant_names
+        # the dictionary may still spell detectors the historic way ("(green)")
         dic_cols = {c.lower() for c in all_column_names()}
+        dic_cols |= {_normalize_left(c).lower() for c in all_column_names()}
         dic_consts = {c.lower() for c in all_constant_names()}
     except Exception:
         dic_cols = set()
@@ -162,7 +172,8 @@ def validate_equation(
         rl = ref.lower()
         if (rl in cols or _normalize_left(ref).lower() in cols_left
                 or rl in outs or rl in consts
-                or rl in dic_cols or rl in dic_consts):
+                or rl in dic_cols or _normalize_left(ref).lower() in dic_cols
+                or rl in dic_consts):
             continue
         unresolved.append(ref)
     if unresolved:

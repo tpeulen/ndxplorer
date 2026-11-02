@@ -18,7 +18,7 @@ from ndxplorer.settings.bundle import read_settings
 
 SHIPPED = defaults.SHIPPED_DIR
 OLD = time.mktime((2026, 4, 15, 10, 40, 0, 0, 0, -1))  # before the phasor names shipped
-CHANNELS = ("", " (green)", " (red)")
+CHANNELS = ("", " (G|G)", " (R|G)")
 #: The phasor equations in shipped order: the corrected coordinates, then the lifetimes.
 PHASOR_EQUATIONS = ([n for c in CHANNELS for n in (f"f_bg{c}", f"g corr{c}", f"s corr{c}")]
                     + [n for c in CHANNELS for n in (f"tau_phi{c}", f"tau_m{c}")])

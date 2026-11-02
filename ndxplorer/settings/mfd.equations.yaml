@@ -1,7 +1,7 @@
 - Sg: >-
-    'Green Count Rate (KHz)'
+    'G|G Count Rate (KHz)'
 - Sr: >-
-    'Red Count Rate (KHz)'
+    'R|G Count Rate (KHz)'
 - Sg/Sr: >-
     'Sg' / 'Sr'
 - Proximity ratio: >-
@@ -19,11 +19,11 @@
 - R_FRET: >-
     'forster_radius' * (1. / 'FRET efficiency' - 1.)**(1./6.)
 - Sg(PIE): >-
-    'S prompt green (kHz)'
+    'S prompt G|G (kHz)'
 - Fg(PIE): >-
     'Sg(PIE)' - 'Bg'
 - Sr(PIE): >-
-    'S prompt red (kHz)'
+    'S prompt R|G (kHz)'
 # 'beta' is ndX's name for the direct-excitation coefficient (Hellenkamp's
 # delta): the fraction of the acceptor-excitation signal that the DONOR laser
 # also produces. It was defined, carried and pushed in by the calibration --
@@ -33,7 +33,7 @@
 - Fr(PIE): >-
     'Sr(PIE)' - 'Br' - 'alpha' * 'Sg(PIE)' - 'beta' * 'Fy(PIE)'
 - Sy(PIE): >-
-    'S delayed yellow (kHz)'
+    'S delayed R|R (kHz)'
 - Fy(PIE): >-
     'Sy(PIE)' - 'By'
 - Fg/Fr(PIE): >-
@@ -65,13 +65,13 @@
 - Stoichiometry (PIE): >-
     ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)') / ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)' + 'r' * 'Fy(PIE)')
 - Tg-Tr(ms): >-
-    'Duration (green) (ms)' - 'Duration (red) (ms)'
+    'Duration (G|G) (ms)' - 'Duration (R|G) (ms)'
 - <tauD(A)>x: >-
     (1 - 'FRET efficiency') * 'tauD0'
 - Var_tauD(A)): >-
-    'Tau (green)' * '<tauD(A)>x' - '<tauD(A)>x'**(2.0)
-- Total count rate green + red: >-
-    'Green Count Rate (KHz)' + 'Red Count Rate (KHz)'
+    'Tau (G|G)' * '<tauD(A)>x' - '<tauD(A)>x'**(2.0)
+- Total count rate G|G + R|G: >-
+    'G|G Count Rate (KHz)' + 'R|G Count Rate (KHz)'
 - 1/Sensitivity: >-
     1./(1. - 'FRET efficiency' * (1. - ('gG/gR' * 'PhiD' / 'PhiA')))
 
@@ -156,7 +156,7 @@
 # used in the variance plot (Fig. 3) and the moment plot (1-E)*E_tau vs E
 # (Fig. 8 / Eq. 44–45). They reuse the already-defined columns:
 #   'FRET efficiency'  = E              (intensity-based FRET efficiency)
-#   'Tau (green)'      = <tauD(A)>F     (fluorescence-weighted donor lifetime)
+#   'Tau (G|G)'      = <tauD(A)>F     (fluorescence-weighted donor lifetime)
 #   '<tauD(A)>x'       = (1-E)*tauD0    (species-weighted lifetime, Eq. 22)
 #   'Var_tauD(A))'     = Var(tauD(A))   (= <tauD(A)>F*<tauD(A)>x - <tauD(A)>x^2, Eq. 34)
 # and the constant 'tauD0' = tauD(0).
@@ -166,7 +166,7 @@
 # Intensity-weighted FRET efficiency from the fluorescence-weighted lifetime
 #   E_tau = 1 - <tauD(A)>F / tauD(0)            (Eq. 35)
 - E_tau: >-
-    1. - 'Tau (green)' / 'tauD0'
+    1. - 'Tau (G|G)' / 'tauD0'
 
 # Variance of the FRET-efficiency distribution from the lifetime moments
 #   Var(E) = Var(tauD(A)) / tauD(0)^2           (Eq. 36)
@@ -206,25 +206,25 @@
 # The defaults (g_irf, s_irf) = (1, 0), n_bg = 0 leave g, s unchanged. g_bg,
 # s_bg are the background's own phasor as measured; uncorrelated background
 # spread evenly over the period is at (0, 0). A burst table can compute its
-# background photons from the rate: 'Bg' * 'Duration (ms)' in f_bg (green).
+# background photons from the rate: 'Bg' * 'Duration (ms)' in f_bg (G|G).
 - f_bg: >-
     'n_bg' / 'Number of Photons'
 - g corr: >-
     ('g_irf' * ('g' - 'f_bg' * 'g_bg') + 's_irf' * ('s' - 'f_bg' * 's_bg')) / ((1. - 'f_bg') * ('g_irf'**2. + 's_irf'**2.))
 - s corr: >-
     ('g_irf' * ('s' - 'f_bg' * 's_bg') - 's_irf' * ('g' - 'f_bg' * 'g_bg')) / ((1. - 'f_bg') * ('g_irf'**2. + 's_irf'**2.))
-- f_bg (green): >-
-    'n_bg (green)' / 'Number of Photons (green)'
-- g corr (green): >-
-    ('g_irf (green)' * ('g (green)' - 'f_bg (green)' * 'g_bg') + 's_irf (green)' * ('s (green)' - 'f_bg (green)' * 's_bg')) / ((1. - 'f_bg (green)') * ('g_irf (green)'**2. + 's_irf (green)'**2.))
-- s corr (green): >-
-    ('g_irf (green)' * ('s (green)' - 'f_bg (green)' * 's_bg') - 's_irf (green)' * ('g (green)' - 'f_bg (green)' * 'g_bg')) / ((1. - 'f_bg (green)') * ('g_irf (green)'**2. + 's_irf (green)'**2.))
-- f_bg (red): >-
-    'n_bg (red)' / 'Number of Photons (red)'
-- g corr (red): >-
-    ('g_irf (red)' * ('g (red)' - 'f_bg (red)' * 'g_bg') + 's_irf (red)' * ('s (red)' - 'f_bg (red)' * 's_bg')) / ((1. - 'f_bg (red)') * ('g_irf (red)'**2. + 's_irf (red)'**2.))
-- s corr (red): >-
-    ('g_irf (red)' * ('s (red)' - 'f_bg (red)' * 's_bg') - 's_irf (red)' * ('g (red)' - 'f_bg (red)' * 'g_bg')) / ((1. - 'f_bg (red)') * ('g_irf (red)'**2. + 's_irf (red)'**2.))
+- f_bg (G|G): >-
+    'n_bg (G|G)' / 'Number of Photons (G|G)'
+- g corr (G|G): >-
+    ('g_irf (G|G)' * ('g (G|G)' - 'f_bg (G|G)' * 'g_bg') + 's_irf (G|G)' * ('s (G|G)' - 'f_bg (G|G)' * 's_bg')) / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
+- s corr (G|G): >-
+    ('g_irf (G|G)' * ('s (G|G)' - 'f_bg (G|G)' * 's_bg') - 's_irf (G|G)' * ('g (G|G)' - 'f_bg (G|G)' * 'g_bg')) / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
+- f_bg (R|G): >-
+    'n_bg (R|G)' / 'Number of Photons (R|G)'
+- g corr (R|G): >-
+    ('g_irf (R|G)' * ('g (R|G)' - 'f_bg (R|G)' * 'g_bg') + 's_irf (R|G)' * ('s (R|G)' - 'f_bg (R|G)' * 's_bg')) / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
+- s corr (R|G): >-
+    ('g_irf (R|G)' * ('s (R|G)' - 'f_bg (R|G)' * 's_bg') - 's_irf (R|G)' * ('g (R|G)' - 'f_bg (R|G)' * 'g_bg')) / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
 
 # Apparent lifetimes from the corrected phasor coordinates of a pixel or a
 # burst, at the modulation frequency 'f_rep' (MHz) and 'harmonic' n:
@@ -239,11 +239,11 @@
     's corr' / ('g corr' * 2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
 - tau_m: >-
     (1. / ('g corr'**2. + 's corr'**2.) - 1.)**0.5 / (2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
-- tau_phi (green): >-
-    's corr (green)' / ('g corr (green)' * 2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
-- tau_m (green): >-
-    (1. / ('g corr (green)'**2. + 's corr (green)'**2.) - 1.)**0.5 / (2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
-- tau_phi (red): >-
-    's corr (red)' / ('g corr (red)' * 2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
-- tau_m (red): >-
-    (1. / ('g corr (red)'**2. + 's corr (red)'**2.) - 1.)**0.5 / (2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
+- tau_phi (G|G): >-
+    's corr (G|G)' / ('g corr (G|G)' * 2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
+- tau_m (G|G): >-
+    (1. / ('g corr (G|G)'**2. + 's corr (G|G)'**2.) - 1.)**0.5 / (2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
+- tau_phi (R|G): >-
+    's corr (R|G)' / ('g corr (R|G)' * 2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)
+- tau_m (R|G): >-
+    (1. / ('g corr (R|G)'**2. + 's corr (R|G)'**2.) - 1.)**0.5 / (2. * 3.141592653589793 * 'f_rep' * 'harmonic' * 1.0e-3)

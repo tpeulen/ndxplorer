@@ -245,7 +245,7 @@ def calibrate(columns: Mapping[str, np.ndarray], constants: Mapping[str, float],
     columns : mapping of str to ndarray
         The burst table's numeric columns (:func:`burst_columns`). The
         backend recognises the channels itself (``Number of Photons
-        (green)``…).
+        (G|G)``…).
     constants : mapping of str to float
         The window's constants as they stand: the starting point, and what
         every factor the options hold keeps.

@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import click
 
+from ndxplorer.core.detector_names import left_of_pipe
+
 # Set up simple logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
 
@@ -65,7 +67,7 @@ def _apply_filter_logic(data_source, select, query):
         # Find column index case-insensitively
         param_idx = None
         for i, col in enumerate(data_source.parameter_names):
-            if col.lower() == param.lower() or col.split("|")[0].strip().lower() == param.lower():
+            if col.lower() == param.lower() or left_of_pipe(col).lower() == param.lower():
                 param_idx = i
                 break
         if param_idx is None:
@@ -258,7 +260,7 @@ def image_cmd(file, map_param, select, query, roi, out, out_selection, skip_nth_
         # Find map parameter index
         map_idx = None
         for i, col in enumerate(param_names):
-            if col.lower() == map_param.lower() or col.split("|")[0].strip().lower() == map_param.lower():
+            if col.lower() == map_param.lower() or left_of_pipe(col).lower() == map_param.lower():
                 map_idx = i
                 break
         if map_idx is None:

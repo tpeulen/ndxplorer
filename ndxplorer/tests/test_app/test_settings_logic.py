@@ -22,7 +22,7 @@ def test_axis_settings_bytes_start_from_the_packaged_file():
     from ndxplorer.settings.persist import axis_settings_bytes
 
     data = json.loads(axis_settings_bytes({"Fd/Fa": {"min": 1.0}}, ["Fd/Fa"]))
-    assert data["Fd/Fa"] == {"min": 1.0} and "r Experimental (green)" in data
+    assert data["Fd/Fa"] == {"min": 1.0} and "r Experimental (G|G)" in data
 
 
 def test_default_axes_keep_the_rest_of_the_file(tmp_path):

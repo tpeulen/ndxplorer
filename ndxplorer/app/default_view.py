@@ -24,11 +24,15 @@ to gate on. The phasor view is what a pixel table opens on without that.
 
 x, y and z are always three different parameters when the table has three.
 Presets are matched by exact name, ignoring case -- never by substring,
-because ``s (green)`` is a substring of ``Number of Photons (green)``.
+because ``s (G|G)`` is a substring of ``Number of Photons (G|G)``. A table
+written before the detector names (``Tau (green)``) matches its preset
+(``Tau (G|G)``).
 """
 from __future__ import annotations
 
 from typing import Callable, Dict, List, Mapping, Optional, Sequence
+
+from ..core.detector_names import to_names
 
 __all__ = ["DEFAULT_VIEWS", "IMAGE_MARKERS", "INDEX_LIKE", "choose_axes", "data_kind", "saved_axes_key"]
 
@@ -43,26 +47,26 @@ INDEX_LIKE = ("first photon", "last photon", "x pixel", "y pixel", "frame", "pix
 DEFAULT_VIEWS: Dict[str, List[dict]] = {
     "image": [
         {"name": "phasor",
-         "x": ["g corr (green)", "g (green)", "g corr", "g"],
-         "y": ["s corr (green)", "s (green)", "s corr", "s"],
-         "z": ["Tau (green)", "tau_phi (green)", "tau_m (green)", "Proximity Ratio", "Number of Photons"],
+         "x": ["g corr (G|G)", "g (G|G)", "g corr", "g"],
+         "y": ["s corr (G|G)", "s (G|G)", "s corr", "s"],
+         "z": ["Tau (G|G)", "tau_phi (G|G)", "tau_m (G|G)", "Proximity Ratio", "Number of Photons"],
          "weight": ["Number of Photons"]},
         {"name": "lifetime vs FRET",
-         "x": ["Tau (green)"],
+         "x": ["Tau (G|G)"],
          "y": ["FRET Efficiency", "Proximity Ratio"],
          "z": ["Number of Photons"],
          "weight": ["Number of Photons"]},
         {"name": "lifetime vs brightness",
-         "x": ["Tau (green)", "Tau (red)"],
+         "x": ["Tau (G|G)", "Tau (R|G)"],
          "y": ["Number of Photons"],
          "z": ["Proximity Ratio"],
          "weight": ["Number of Photons"]},
     ],
     "bursts": [
         {"name": "MFD: lifetime vs FRET",
-         "x": ["Tau (green)", "TauD(A)", "tau_f"],
+         "x": ["Tau (G|G)", "TauD(A)", "tau_f"],
          "y": ["FRET Efficiency", "Proximity Ratio", "E"],
-         "z": ["r Experimental (green)", "r Scatter (green)", "Stoichiometry", "Number of Photons"],
+         "z": ["r Experimental (G|G)", "r Scatter (G|G)", "Stoichiometry", "Number of Photons"],
          "weight": ["Number of Photons"]},
         {"name": "ALEX/PIE: FRET vs stoichiometry",
          "x": ["FRET Efficiency", "Proximity Ratio", "E"],
@@ -101,7 +105,11 @@ def _exact(names: Sequence[str], wanted: str) -> Optional[str]:
         if name == wanted:
             return name
     low = wanted.lower()
-    return next((n for n in names if n.lower() == low), None)
+    found = next((n for n in names if n.lower() == low), None)
+    if found is None:  # a legacy table's "Tau (green)" for "Tau (G|G)"
+        key = to_names(wanted).lower()
+        found = next((n for n in names if to_names(n).lower() == key), None)
+    return found
 
 
 def _first(names, candidates, taken) -> Optional[str]:

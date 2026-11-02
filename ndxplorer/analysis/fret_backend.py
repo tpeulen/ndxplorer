@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 import numpy as np
 import tttrlib
 
+from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR
 from ..i18n import mark, tr
 from .fret_background import (ROLE_TO_BG, burst_durations_ms, fitted_background,
                               measured_background)
@@ -38,23 +39,30 @@ _BOUNDS = {"gamma": (0.05, 20.0), "alpha": (0.0, 1.0), "beta": (0.01, 100.0),
 #: Per-burst column name fragments of the gating dimensions tttrlib's
 #: ``guess_burst_columns`` does not map (``tau_d`` is its ``tau_f`` role), as
 #: Seidel-lab burst tables and ChiSurf's exports name them. Matched in order,
-#: lower case, whole name first.
+#: lower case, whole name first. Detectors are named ``emission|excitation``
+#: (``G|G`` donor, ``R|G`` FRET acceptor, ``R|R`` directly excited acceptor);
+#: the historic ``green``/``red``/``yellow`` spellings follow, for older data.
 DIMENSION_HINTS = {
-    "tau_a": ("tau_a", "tau (yellow)", "tau yellow", "acceptor lifetime", "lifetime yellow",
-              "tau (red)", "tau red", "lifetime red"),
-    "r_d": ("r_d", "r scatter (green)", "r experimental (green)", "r (green)",
-            "anisotropy (green)", "donor anisotropy"),
-    "r_a": ("r_a", "r scatter (yellow)", "r experimental (yellow)", "r (yellow)",
-            "anisotropy (yellow)", "r scatter (red)", "r experimental (red)", "r (red)",
-            "anisotropy (red)", "acceptor anisotropy"),
+    "tau_a": ("tau_a", "tau (r|r)", "acceptor lifetime", "tau (r|g)",
+              # containers written before the detector names
+              "tau (yellow)", "tau yellow", "lifetime yellow", "tau (red)", "tau red",
+              "lifetime red"),
+    "r_d": ("r_d", "r scatter (g|g)", "r experimental (g|g)", "r (g|g)",
+            "anisotropy (g|g)", "donor anisotropy",
+            "r scatter (green)", "r experimental (green)", "r (green)", "anisotropy (green)"),
+    "r_a": ("r_a", "r scatter (r|r)", "r experimental (r|r)", "r (r|r)",
+            "anisotropy (r|r)", "r scatter (r|g)", "r experimental (r|g)", "r (r|g)",
+            "anisotropy (r|g)", "acceptor anisotropy",
+            "r scatter (yellow)", "r experimental (yellow)", "r (yellow)", "anisotropy (yellow)",
+            "r scatter (red)", "r experimental (red)", "r (red)", "anisotropy (red)"),
 }
 
 #: What each dimension needs, for a user who does not have it.
 DIMENSION_NEEDS = {
-    "tau_d": mark("donor lifetime column (e.g. 'Tau (green)')"),
-    "tau_a": mark("acceptor lifetime column (e.g. 'Tau (yellow)' or 'Tau (red)')"),
-    "r_d": mark("donor anisotropy column (e.g. 'r Scatter (green)')"),
-    "r_a": mark("acceptor anisotropy column (e.g. 'r Scatter (yellow)' or 'r Scatter (red)')"),
+    "tau_d": mark("donor lifetime column (e.g. 'Tau (G|G)')"),
+    "tau_a": mark("acceptor lifetime column (e.g. 'Tau (R|R)' or 'Tau (R|G)')"),
+    "r_d": mark("donor anisotropy column (e.g. 'r Scatter (G|G)')"),
+    "r_a": mark("acceptor anisotropy column (e.g. 'r Scatter (R|R)' or 'r Scatter (R|G)')"),
 }
 
 
@@ -296,9 +304,9 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
     if background == "fit":
         first = run(0, tr("pass 1 of 2 (backgrounds): "))
         fitted = fitted_background(pick("i_dd"), pick("i_da"), pick("i_aa"), first["split"],
-                                   durations=burst_durations_ms(table, "green"),
+                                   durations=burst_durations_ms(table, DONOR),
                                    min_population=int(opts.get("min_population", 20)))
-        for role, detector in (("i_dd", "green"), ("i_da", "red"), ("i_aa", "yellow")):
+        for role, detector in (("i_dd", DONOR), ("i_da", ACCEPTOR), ("i_aa", ACCEPTOR_DIRECT)):
             rate, durations = fitted.get(ROLE_TO_BG[role]), burst_durations_ms(table, detector)
             if rate is not None and durations is not None:
                 per_burst[role] = np.clip(rate * durations, 0.0, None)

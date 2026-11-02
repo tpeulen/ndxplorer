@@ -33,7 +33,7 @@ SPEC = pathlib.Path(__file__).with_name("phasor_reference") / "reference.view.js
 TTTR_FILTERS = [(mark("TTTR files"), ["*.ptu", "*.ht3", "*.spc", "*.hdf5", "*.h5", "*.bin"]),
                 (mark("All files"), ["*"])]
 #: dialog attribute -> the constants' channel suffix.
-CHANNELS = {"green_channels": " (green)", "red_channels": " (red)", "plain_channels": ""}
+CHANNELS = {"green_channels": " (G|G)", "red_channels": " (R|G)", "plain_channels": ""}
 
 
 def parse_channels(text: str) -> List[int]:

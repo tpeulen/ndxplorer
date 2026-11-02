@@ -151,7 +151,7 @@ def test_cal1_measured_background_without_chisurf(tmp_path):
     assert out["per_burst"] == ["i_aa", "i_da", "i_dd"]
     stored = _stored_rates(CAL1)
     assert {k: out["constants"][k] for k in ("Bg", "Br", "By")} == \
-        {"Bg": stored["green"], "Br": stored["red"], "By": stored["yellow"]}
+        {"Bg": stored["G|G"], "Br": stored["R|G"], "By": stored["R|R"]}
 
 
 def _stored_rates(path):
@@ -165,7 +165,9 @@ def _stored_rates(path):
         store = tttrlib.pto_store(handle, uid)
         names = [store.column(i).name() for i in range(store.n_columns())]
         detector, rate = store.column(names.index("Detector")), store.column(names.index("Rate"))
-        return {detector.string_at(r).lower(): float(rate.numpy()[r]) for r in range(store.n_rows())}
+        legacy = {"green": "G|G", "red": "R|G", "yellow": "R|R"}  # a container from before the names
+        return {legacy.get(detector.string_at(r).lower(), detector.string_at(r).upper()):
+                float(rate.numpy()[r]) for r in range(store.n_rows())}
     finally:
         handle.close()
 

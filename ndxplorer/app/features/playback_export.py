@@ -258,7 +258,7 @@ class RankingPanel:
         self.model = None
         title = (tr("Find informative projections") if pairs
                  else tr("Find informative z parameters"))
-        # Wide enough for two full MFD parameter names ("Number of Photons (fit window) (green)").
+        # Wide enough for two full MFD parameter names ("Number of Photons (fit window) (G|G)").
         self.window = DialogWindow(title, size=(760.0, 640.0), key=f"rank{int(pairs)}")
         self.show_help = False
         self._help_window = DialogWindow(tr("Find informative projections - help"),

@@ -24,8 +24,8 @@ def app(tmp_path, monkeypatch):
     g, s = np.full(x.size, 0.69), np.full(x.size, 0.47)
     a.model.set_source(DataSource.from_columns({
         "x pixel": x.ravel().astype(float), "y pixel": y.ravel().astype(float),
-        "Frame": np.zeros(x.size), "g (green)": g, "s (green)": s,
-        "Number of Photons (green)": np.full(x.size, 5.0)}))
+        "Frame": np.zeros(x.size), "g (G|G)": g, "s (G|G)": s,
+        "Number of Photons (G|G)": np.full(x.size, 5.0)}))
     _frame(a)
     yield a
     a.close()
@@ -64,13 +64,13 @@ def test_compute_and_apply_move_the_green_phasor_inside_the_circle(app):
     dialog.choose_measurement()
     _frame(app)
     dialog.compute()
-    assert set(dialog.values) == {"g_irf (green)", "s_irf (green)", "n_bg (green)"}, dialog.notes
-    assert 0.1 < dialog.values["n_bg (green)"] < 0.5
+    assert set(dialog.values) == {"g_irf (G|G)", "s_irf (G|G)", "n_bg (G|G)"}, dialog.notes
+    assert 0.1 < dialog.values["n_bg (G|G)"] < 0.5
     dialog.apply()
     _frame(app)
     source = app.model.source
-    g = np.asarray(source.column_values("g corr (green)"), dtype=float)
-    s = np.asarray(source.column_values("s corr (green)"), dtype=float)
+    g = np.asarray(source.column_values("g corr (G|G)"), dtype=float)
+    s = np.asarray(source.column_values("s corr (G|G)"), dtype=float)
     assert (0.69 - 0.5) ** 2 + 0.47 ** 2 > 0.25         # the raw phasor: outside
     assert np.all((g - 0.5) ** 2 + s ** 2 < 0.25)       # corrected: inside
     assert dialog.done and f.window is None

@@ -13,18 +13,18 @@ import pytest
 from ndxplorer.app.default_view import choose_axes, data_kind, saved_axes_key
 from ndxplorer.settings.persist import write_default_axes
 
-SHIPPED = {"default_axes": {"x": "Tau (green)", "y": "Proximity ratio",
-                            "z": "r Experimental (green)", "weight": "Number of Photons"}}
+SHIPPED = {"default_axes": {"x": "Tau (G|G)", "y": "Proximity ratio",
+                            "z": "r Experimental (G|G)", "weight": "Number of Photons"}}
 
 BURST_COMMON = ["First Photon", "Last Photon", "Duration (ms)", "Number of Photons",
-                "Count Rate (KHz)", "Number of Photons (green)", "Number of Photons (red)"]
-MFD = BURST_COMMON + ["Proximity ratio", "Tau (green)", "Tau (red)", "r Experimental (green)",
-                      "r Experimental (red)", "FRET-2CDE"]
-ALEX = BURST_COMMON + ["Number of Photons (yellow)", "Proximity ratio", "Stoichiometry",
+                "Count Rate (KHz)", "Number of Photons (G|G)", "Number of Photons (R|G)"]
+MFD = BURST_COMMON + ["Proximity ratio", "Tau (G|G)", "Tau (R|G)", "r Experimental (G|G)",
+                      "r Experimental (R|G)", "FRET-2CDE"]
+ALEX = BURST_COMMON + ["Number of Photons (R|R)", "Proximity ratio", "Stoichiometry",
                        "FRET-2CDE", "ALEX-2CDE", "TGX-TRR"]
 CW = BURST_COMMON + ["Proximity ratio", "FRET-2CDE"]
-IMAGE = ["x pixel", "y pixel", "Frame", "Number of Photons (green)", "Number of Photons (red)",
-         "Number of Photons", "Tau (green)", "Tau (red)", "g (green)", "s (green)",
+IMAGE = ["x pixel", "y pixel", "Frame", "Number of Photons (G|G)", "Number of Photons (R|G)",
+         "Number of Photons", "Tau (G|G)", "Tau (R|G)", "g (G|G)", "s (G|G)",
          "Proximity Ratio", "Sg/Sr", "Frame Time (s)"]
 
 
@@ -42,7 +42,7 @@ def test_kinds():
 
 
 def test_mfd_bursts_keep_the_shipped_view():
-    assert _axes(MFD) == ("Tau (green)", "Proximity ratio", "r Experimental (green)", "Number of Photons")
+    assert _axes(MFD) == ("Tau (G|G)", "Proximity ratio", "r Experimental (G|G)", "Number of Photons")
 
 
 def test_alex_bursts_open_on_e_vs_s():
@@ -60,32 +60,32 @@ def test_cw_bursts_open_on_e_vs_fret_2cde():
 
 
 def test_images_open_on_the_phasor_not_the_burst_default():
-    # Tau (green) and Proximity Ratio both exist, so the old rule opened the
+    # Tau (G|G) and Proximity Ratio both exist, so the old rule opened the
     # image on the bursts' default, coloured by "x pixel".
     x, y, z, w = _axes(IMAGE)
-    assert (x, y, z, w) == ("g (green)", "s (green)", "Tau (green)", "Number of Photons")
+    assert (x, y, z, w) == ("g (G|G)", "s (G|G)", "Tau (G|G)", "Number of Photons")
 
 
 def test_images_prefer_the_corrected_phasor():
-    x, y, _, _ = _axes(IMAGE + ["g corr (green)", "s corr (green)"])
-    assert (x, y) == ("g corr (green)", "s corr (green)")
+    x, y, _, _ = _axes(IMAGE + ["g corr (G|G)", "s corr (G|G)"])
+    assert (x, y) == ("g corr (G|G)", "s corr (G|G)")
 
 
 def test_presets_never_match_a_substring():
-    # "s (green)" is a substring of "Number of Photons (green)".
-    names = ["x pixel", "y pixel", "Number of Photons (green)", "g (green) raw", "Tau (green)"]
+    # "s (G|G)" is a substring of "Number of Photons (G|G)".
+    names = ["x pixel", "y pixel", "Number of Photons (G|G)", "g (G|G) raw", "Tau (G|G)"]
     x, y, z, _ = _axes(names)
-    assert "Number of Photons (green)" not in (x, y) or x != "g (green)"
+    assert "Number of Photons (G|G)" not in (x, y) or x != "g (G|G)"
     assert len({x, y, z}) == 3
 
 
 def test_saved_axes_win_for_their_kind_only():
     settings = dict(SHIPPED, default_axes={"x": "Duration (ms)", "y": "Number of Photons"},
-                    default_axes_image={"x": "Tau (green)", "y": "Proximity Ratio"})
+                    default_axes_image={"x": "Tau (G|G)", "y": "Proximity Ratio"})
     assert _axes(ALEX, settings)[:2] == ("Duration (ms)", "Number of Photons")
-    assert _axes(IMAGE, settings)[:2] == ("Tau (green)", "Proximity Ratio")
+    assert _axes(IMAGE, settings)[:2] == ("Tau (G|G)", "Proximity Ratio")
     # A saved default naming columns the table lacks falls through to the views.
-    assert _axes(ALEX, {"default_axes": {"x": "Tau (green)", "y": "nope"}})[:2] == \
+    assert _axes(ALEX, {"default_axes": {"x": "Tau (G|G)", "y": "nope"}})[:2] == \
         ("Proximity ratio", "Stoichiometry")
 
 
@@ -111,10 +111,10 @@ def test_three_distinct_axes_whenever_possible():
 def test_saving_default_axes_per_kind(tmp_path):
     path = tmp_path / "s.settings.json"
     path.write_text(json.dumps(SHIPPED))
-    write_default_axes(path, "g (green)", "s (green)", "Tau (green)", kind="image")
+    write_default_axes(path, "g (G|G)", "s (G|G)", "Tau (G|G)", kind="image")
     data = json.loads(path.read_text())
     assert data["default_axes"] == SHIPPED["default_axes"]          # bursts untouched
-    assert data["default_axes_image"]["x"] == "g (green)"
+    assert data["default_axes_image"]["x"] == "g (G|G)"
 
 
 def test_model_opens_tables_on_their_view():
@@ -133,7 +133,7 @@ def test_model_opens_tables_on_their_view():
     model.set_source(table(IMAGE))
     assert model.data_kind == "image"
     # ndX's equations add the IRF-corrected phasor, which is preferred.
-    assert (model.x.name, model.y.name, model.z.name) == ("g corr (green)", "s corr (green)", "Tau (green)")
+    assert (model.x.name, model.y.name, model.z.name) == ("g corr (G|G)", "s corr (G|G)", "Tau (G|G)")
 
 
 def test_an_axis_without_settings_drops_the_previous_bins():

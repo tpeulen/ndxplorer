@@ -23,6 +23,7 @@ import tttrlib
 
 from ..i18n import tr
 from ..logging_config import logging
+from .detector_names import left_of_pipe
 
 try:
     import yaml  # optional
@@ -481,7 +482,9 @@ GATE_SCRATCH_PREFIX = "__gate_"
 
 
 def _left_of_pipe(name) -> str:
-    return str(name).split("|", 1)[0].strip().lower()
+    """The name before its unit separator ``|``, lower case; a detector name (``G|G``) is
+    not a separator."""
+    return left_of_pipe(name).lower()
 
 
 def float_column(store: "tttrlib.DataStore", index: int,
