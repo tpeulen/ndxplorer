@@ -56,13 +56,13 @@ def test_constant_edit_only_perturbs_dependents():
     """A tiny constant change yields a tiny output change (no jump)."""
     df = store_from_columns({"Sg": np.linspace(10, 50, 20), "Sr": np.linspace(5, 25, 20)})
     eqs = [
-        {"Fg": "'Sg' - 'Bg'"},
-        {"Fr": "'Sr' - 'Bg'"},
+        {"Fg": "'Sg' - 'B_G|G'"},
+        {"Fr": "'Sr' - 'B_G|G'"},
         {"ratio": "'Fg' / 'Fr'"},
     ]
-    compute_values(df, constants={"Bg": 1.2}, equations=eqs)
+    compute_values(df, constants={"B_G|G": 1.2}, equations=eqs)
     r0 = _column(df, "ratio")
-    compute_values(df, constants={"Bg": 1.212}, equations=eqs, changed_constants={"Bg"})
+    compute_values(df, constants={"B_G|G": 1.212}, equations=eqs, changed_constants={"B_G|G"})
     r1 = _column(df, "ratio")
     assert np.nanmax(np.abs(r0 - r1)) < 0.05
 

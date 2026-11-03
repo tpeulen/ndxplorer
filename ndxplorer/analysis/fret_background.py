@@ -3,7 +3,7 @@
 A background only ever enters the correction as ``counts - background``, and a
 burst's background is a **rate** times its **duration** -- a 4 ms burst carries
 four times the background of a 1 ms one. Both routes here therefore return
-rates (kHz, what ndX's ``Bg``/``Br``/``By`` hold) and per-burst counts derived
+rates (kHz, what ndX's ``B_G|G``/``B_R|G``/``B_R|R`` hold) and per-burst counts derived
 from the burst durations.
 
 * :func:`fitted_background` -- from the measurement's own reference
@@ -31,9 +31,9 @@ __all__ = ["burst_durations_ms", "fitted_background", "measured_background",
 #: artifact -> the channel role.
 BACKGROUND_ROLES = {DONOR: "i_dd", ACCEPTOR: "i_da", ACCEPTOR_DIRECT: "i_aa"}
 
-#: Detector -> the ndX constant holding its rate. ndX's Bg/Br/By are subtracted
+#: Detector -> the ndX constant holding its rate. ndX's B_G|G / B_R|G / B_R|R are subtracted
 #: from the kHz stream columns, so a stored rate goes in as it stands.
-BACKGROUND_CONSTANTS = {DONOR: "Bg", ACCEPTOR: "Br", ACCEPTOR_DIRECT: "By"}
+BACKGROUND_CONSTANTS = {DONOR: "B_G|G", ACCEPTOR: "B_R|G", ACCEPTOR_DIRECT: "B_R|R"}
 
 #: Channel role -> the calibration's background factor.
 ROLE_TO_BG = {"i_dd": "bg_dd", "i_da": "bg_da", "i_aa": "bg_aa"}
@@ -152,7 +152,7 @@ def stored_rates(container: str) -> Dict[str, float]:
 
 
 def stored_background_constants(container: str) -> Dict[str, float]:
-    """The stored rates as ndX constants (``Bg``/``Br``/``By``, kHz); ``{}`` when none.
+    """The stored rates as ndX constants (``B_G|G``/``B_R|G``/``B_R|R``, kHz); ``{}`` when none.
 
     A rate that is not finite is left out rather than written as zero: "not
     measured" and "measured as nothing" are different claims.

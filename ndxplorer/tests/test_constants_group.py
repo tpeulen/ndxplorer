@@ -14,7 +14,7 @@ def _column(store, name):
 
 
 CONSTANTS = OrderedDict([
-    ("gG/gR", 0.6), ("Bg", 1.2), ("Br", 0.6), ("PhiA", 0.32), ("PhiD", 0.8),
+    ("gG/gR", 0.6), ("B_G|G", 1.2), ("B_R|G", 0.6), ("PhiA", 0.32), ("PhiD", 0.8),
     ("alpha", 0.015), ("tauD0", 4.0), ("forster_radius", 52.0),
 ])
 
@@ -35,8 +35,8 @@ def test_mapping_contract():
     assert len(m) == len(CONSTANTS)
     assert m.get("nope", 7.0) == 7.0
     assert bool(m) is True
-    m.update({"Bg": 2.0})
-    assert g.parameters_all_dict["Bg"].value == 2.0
+    m.update({"B_G|G": 2.0})
+    assert g.parameters_all_dict["B_G|G"].value == 2.0
     m.update({"NEW": 9.0})  # unknown name is appended
     assert m["NEW"] == 9.0
 
@@ -45,12 +45,12 @@ def test_engine_reads_live_values():
     g = cg.build_constants_group(CONSTANTS)
     m = cg.ConstantsMapping(g)
     df = store_from_columns({"Sg": np.array([10.0, 20.0, 30.0])})
-    eqs = [{"Fg": "'Sg' - 'Bg'"}]
+    eqs = [{"Fg": "'Sg' - 'B_G|G'"}]
 
     compute_values_ast(df, m, eqs)
     np.testing.assert_allclose(_column(df, "Fg"), [10 - 1.2, 20 - 1.2, 30 - 1.2])
 
-    g.parameters_all_dict["Bg"].value = 5.0
+    g.parameters_all_dict["B_G|G"].value = 5.0
     compute_values_ast(df, m, eqs)
     np.testing.assert_allclose(_column(df, "Fg"), [10 - 5, 20 - 5, 30 - 5])
 
@@ -61,15 +61,15 @@ def test_linked_constant_follows_master_in_engine():
     g = cg.build_constants_group(CONSTANTS)
     m = cg.ConstantsMapping(g)
     master = FittingParameter(name="master_bg", value=3.0)
-    g.parameters_all_dict["Bg"].link = master
+    g.parameters_all_dict["B_G|G"].link = master
 
-    assert m["Bg"] == 3.0  # follows the master immediately
+    assert m["B_G|G"] == 3.0  # follows the master immediately
     df = store_from_columns({"Sg": np.array([10.0])})
-    compute_values_ast(df, m, [{"Fg": "'Sg' - 'Bg'"}])
+    compute_values_ast(df, m, [{"Fg": "'Sg' - 'B_G|G'"}])
     assert _column(df, "Fg")[0] == 7.0
 
     master.value = 1.0
-    compute_values_ast(df, m, [{"Fg": "'Sg' - 'Bg'"}])
+    compute_values_ast(df, m, [{"Fg": "'Sg' - 'B_G|G'"}])
     assert _column(df, "Fg")[0] == 9.0
 
 

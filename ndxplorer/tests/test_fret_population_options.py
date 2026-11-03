@@ -26,11 +26,11 @@ TAU_D0, TAU_A0 = 4.0, 3.0
 ALPHA, DELTA, BETA = 0.07, 0.05, 0.9
 SPECIES = ((0.3, 0.6, 2000), (0.7, 1.2, 2000))
 SHARED = ((0.3, 1.0, 2000), (0.7, 1.0, 2000))
-ZERO = {"Bg": 0.0, "Br": 0.0, "By": 0.0, "alpha": 0.0, "beta": 0.0, "gG/gR": 1.0, "r": 1.0,
+ZERO = {"B_G|G": 0.0, "B_R|G": 0.0, "B_R|R": 0.0, "alpha": 0.0, "beta": 0.0, "gG/gR": 1.0, "r": 1.0,
         "PhiA": 1.0, "PhiD": 1.0, "forster_radius": 52.0, "tauD0": TAU_D0}
 DATA = os.environ.get("TTTRLIB_DATA", "/Users/tpeulen/dev/tttr-data")
 CAL1 = os.path.join(DATA, "sm", "cal1", "001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto")
-CAL1_CONSTANTS = {"Bg": 1.2, "Br": 0.6, "By": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
+CAL1_CONSTANTS = {"B_G|G": 1.2, "B_R|G": 0.6, "B_R|R": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
                   "beta": 0.005, "forster_radius": 52.0, "gG/gR": 0.6, "r": 1.0, "tauD0": 4.0}
 
 

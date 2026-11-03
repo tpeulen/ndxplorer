@@ -89,10 +89,10 @@ def test_unresolvable_equation_is_skipped():
 
 
 def test_constant_vs_column_resolution():
-    # 'Bg' is a constant; 'Sg' is a column. A column takes precedence if a name
+    # 'B_G|G' is a constant; 'Sg' is a column. A column takes precedence if a name
     # is both, matching the legacy engine.
     df = store_from_columns({"Sg": np.array([10.0, 20.0])})
-    computed = compute_values_ast(df, {"Bg": 1.5}, [{"Fg": "'Sg' - 'Bg'"}])
+    computed = compute_values_ast(df, {"B_G|G": 1.5}, [{"Fg": "'Sg' - 'B_G|G'"}])
     assert computed == ["Fg"]
     np.testing.assert_allclose(_column(df, "Fg"), [8.5, 18.5])
 
@@ -115,7 +115,7 @@ def test_graph_reports_resolvable_and_order():
 
 def test_validate_equation_accepts_known_names():
     ok, msg = validate_equation(
-        "'Sg' - 'Bg'", known_columns=["Sg"], known_constants=["Bg"]
+        "'Sg' - 'B_G|G'", known_columns=["Sg"], known_constants=["B_G|G"]
     )
     assert ok and msg is None
 

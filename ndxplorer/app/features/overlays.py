@@ -2,7 +2,7 @@
 
 What this feature adds to the window:
 
-* the **Parameters** tab -- nDXplorer's constants (``gG/gR``, ``Bg``, ``PhiA``…)
+* the **Parameters** tab -- nDXplorer's constants (``gG/gR``, ``B_G|G``, ``PhiA``…)
   as a :class:`~ndxplorer.core.parameters.ParameterGroup`: value, fixed,
   bounds, a link to another parameter (a curve's, a Gaussian's, a fit's). An
   edit re-derives only the columns that read the constant, once per frame

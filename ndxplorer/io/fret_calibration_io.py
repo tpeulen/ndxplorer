@@ -361,7 +361,7 @@ def restorable(container: str) -> dict:
         ``{"saved": {...}, "background": {...}, "vectors": {...}}``: the newest
         saved calibration (its constants as :func:`saved_constants` reads
         them, and its vector constants) and the background step's rates as
-        ``Bg``/``Br``/``By``. Both name Bg/Br/By, so one has to win: the
+        ``B_G|G``/``B_R|G``/``B_R|R``. Both name B_G|G / B_R|G / B_R|R, so one has to win: the
         *newer* of the two objects. A background re-measured after the
         calibration was saved is the ordinary order of work, and then the saved
         values for those constants are dropped. Applied, ``saved`` goes over

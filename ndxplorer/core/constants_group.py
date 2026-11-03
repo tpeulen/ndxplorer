@@ -1,6 +1,6 @@
 """ndXplorer constants as a :class:`~ndxplorer.core.parameters.ParameterGroup`.
 
-The model constants (``Bg``, ``gG/gR``, ``PhiA``, ``tauD0`` ...) are parameters
+The model constants (``B_G|G``, ``gG/gR``, ``PhiA``, ``tauD0`` ...) are parameters
 with value / fixed / bounds and a **link**: a constant can follow another
 parameter -- a curve's, a Gaussian's, and with ChiSurf present a fit's -- and
 ``param.value`` then returns the master's value, so the equation engine

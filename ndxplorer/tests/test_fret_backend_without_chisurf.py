@@ -20,7 +20,7 @@ import pytest
 DATA = os.environ.get("TTTRLIB_DATA", "/Users/tpeulen/dev/tttr-data")
 CAL1 = os.path.join(DATA, "sm", "cal1", "001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto")
 BH = os.path.join(DATA, "bh", "bh_spc132_sm_dna", "m000.pto")
-CONSTANTS = {"Bg": 1.2, "Br": 0.6, "By": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
+CONSTANTS = {"B_G|G": 1.2, "B_R|G": 0.6, "B_R|R": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
              "beta": 0.005, "forster_radius": 52.0, "gG/gR": 0.6, "r": 1.0, "tauD0": 4.0}
 
 BLOCK = textwrap.dedent("""
@@ -77,7 +77,7 @@ ROUND_TRIP = BLOCK + textwrap.dedent("""
 
     window = type("W", (), {"data_source": read(sys.argv[1])})()
     before = len(cio.stored_calibrations(window))
-    constants = {"gG/gR": 0.4321, "Bg": 1.5, "alpha": 0.123}
+    constants = {"gG/gR": 0.4321, "B_G|G": 1.5, "alpha": 0.123}
     saved = cio.save_calibration(constants, ndx=window, note="round trip", embed=True)
     stored = cio.stored_calibrations(window)
     loaded = cio.load_calibration(ndx=window)
@@ -150,8 +150,8 @@ def test_cal1_measured_background_without_chisurf(tmp_path):
     assert not any("background" in note for note in out["notes"] or []), out["notes"]
     assert out["per_burst"] == ["i_aa", "i_da", "i_dd"]
     stored = _stored_rates(CAL1)
-    assert {k: out["constants"][k] for k in ("Bg", "Br", "By")} == \
-        {"Bg": stored["G|G"], "Br": stored["R|G"], "By": stored["R|R"]}
+    assert {k: out["constants"][k] for k in ("B_G|G", "B_R|G", "B_R|R")} == \
+        {"B_G|G": stored["G|G"], "B_R|G": stored["R|G"], "B_R|R": stored["R|R"]}
 
 
 def _stored_rates(path):
@@ -211,7 +211,7 @@ def test_calibration_round_trip_through_a_copied_pto(tmp_path):
     assert out["saved"]["ok"] and out["saved"]["where"] == "container", out["saved"]
     assert out["after"] == out["before"] + 1
     assert out["where"] == "container" and out["note"] == "round trip"
-    assert out["loaded"] == {"gG/gR": 0.4321, "Bg": 1.5, "alpha": 0.123}
+    assert out["loaded"] == {"gG/gR": 0.4321, "B_G|G": 1.5, "alpha": 0.123}
     assert not (tmp_path / "m000.pto.lock").exists()
 
 
@@ -223,3 +223,25 @@ def test_lifetime_route_says_it_used_the_no_linker_line(tmp_path):
     out = _run(tmp_path, columns)
     assert out["ok"], out["error"]
     assert any("no-linker line" in note for note in out["notes"])
+
+
+def test_a_fixed_background_is_subtracted_per_burst_and_kept():
+    """``background="fixed"``: the window's rates times each burst's duration are
+    subtracted, and the calibration gives the rates back as they were."""
+    from ndxplorer.analysis.fret_backend import calibrate_columns, fixed_background
+
+    columns = _synthetic()
+    rates = {"B_G|G": 1.5, "B_R|G": 0.7, "B_R|R": 0.4}
+    start = {"bg_dd": 1.5, "bg_da": 0.7, "bg_aa": 0.4}
+    notes = []
+    counts, kept = fixed_background(columns, start, notes)
+    duration = columns["Duration (ms)"]
+    assert notes == []
+    assert kept == start
+    for role, rate in (("i_dd", 1.5), ("i_da", 0.7), ("i_aa", 0.4)):
+        np.testing.assert_allclose(counts[role], rate * duration)  # kHz x ms = counts
+    out = calibrate_columns(columns, {**CONSTANTS, **rates},
+                            {"background": "fixed", "n_bootstrap": 0})
+    assert out["ok"], out.get("error")
+    assert out["background_per_burst"] == ["i_aa", "i_da", "i_dd"]
+    assert {k: out["constants"][k] for k in rates} == pytest.approx(rates)

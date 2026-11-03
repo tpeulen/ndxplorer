@@ -88,7 +88,7 @@ def test_the_constants_are_the_data_managers_and_an_edit_recomputes_the_columns(
     f = feature(app)
     assert app.model.manager.constants is f.constants.mapping
     rows = f.constants.table.rows()
-    assert [r["name"] for r in rows][:3] == ["gG/gR", "Bg", "Br"]
+    assert [r["name"] for r in rows][:3] == ["gG/gR", "B_G|G", "B_R|G"]
     before = column(app, "Fd/Fa")
     gamma = next(r for r in rows if r["name"] == "gG/gR")
     f.constants.table.edit(gamma, "value", gamma["value"] * 2.0)
@@ -113,9 +113,9 @@ def test_add_parameter_asks_for_a_name_then_a_value_and_refuses_a_duplicate(app)
     draw(app)
     assert f.window is None and dict(f.constants.mapping)["k_new"] == 2.5
     f.constants.add_parameter()
-    f.window.name = "Bg"
+    f.window.name = "B_G|G"
     f.window.ok()
-    assert app.message == ("Add parameter", "A parameter named 'Bg' already exists.")
+    assert app.message == ("Add parameter", "A parameter named 'B_G|G' already exists.")
 
 
 def test_save_writes_value_bounds_and_fixed(app, tmp_path):
@@ -246,8 +246,8 @@ def test_names_insert_a_quoted_name_and_list_only_the_engines_functions(app):
     labels = [r["label"] for r in dialog.rows()]
     assert labels[0] == "— Constants —" and "— Columns —" in labels
     assert labels[labels.index("— Functions —") + 1:] == ["abs()"]
-    dialog.insert(next(r for r in dialog.rows() if r["label"] == "Bg"))
-    assert panel.table.rows[panel.selected]["expression"] == "'Bg'"
+    dialog.insert(next(r for r in dialog.rows() if r["label"] == "B_G|G"))
+    assert panel.table.rows[panel.selected]["expression"] == "'B_G|G'"
 
 
 # ------------------------------------------------------------- table editor
@@ -303,7 +303,7 @@ def test_the_table_editor_hides_colours_filters_and_exports(app, tmp_path):
 def test_a_right_click_menu_copies_and_pastes_a_value(app):
     f = feature(app)
     rows = f.constants.table.rows()
-    bg = next(r for r in rows if r["name"] == "Bg")
+    bg = next(r for r in rows if r["name"] == "B_G|G")
     f.constants.table.menu(bg, "value", (100.0, 200.0))
     popup, _on_choose = app.popup
     assert [i.label for i in popup.entries][:3] == ["Copy", "Paste", "Link…"]

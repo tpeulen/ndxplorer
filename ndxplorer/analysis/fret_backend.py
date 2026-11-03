@@ -25,7 +25,7 @@ from .fret_background import (ROLE_TO_BG, burst_durations_ms, fitted_background,
                               measured_background)
 
 __all__ = ["calibrate_columns", "factors_from_constants", "constants_from_factors",
-           "dimension_columns", "DIMENSION_HINTS", "FACTOR_NAMES",
+           "dimension_columns", "fixed_background", "DIMENSION_HINTS", "FACTOR_NAMES",
            "population_method_reason"]
 
 #: The factors a calibration can write, in the paper's order (``r0`` travels along).
@@ -139,8 +139,8 @@ def factors_from_constants(constants: Mapping[str, Any],
             return None
         return value if np.isfinite(value) else None
 
-    for key, name in (("PhiA", "phi_a"), ("PhiD", "phi_d"), ("alpha", "alpha"), ("Bg", "bg_dd"),
-                      ("Br", "bg_da"), ("By", "bg_aa"), ("forster_radius", "r0"),
+    for key, name in (("PhiA", "phi_a"), ("PhiD", "phi_d"), ("alpha", "alpha"), ("B_G|G", "bg_dd"),
+                      ("B_R|G", "bg_da"), ("B_R|R", "bg_aa"), ("forster_radius", "r0"),
                       ("beta", "delta")):
         if get(key) is not None:
             f[name] = _clamp(name, get(key))
@@ -157,9 +157,39 @@ def constants_from_factors(f: Mapping[str, float]) -> Dict[str, float]:
     return {
         "gG/gR": (f["phi_a"] / f["phi_d"]) / gamma if gamma else 1.0,
         "alpha": float(f["alpha"]), "beta": float(f["delta"]), "r": 1.0 / beta if beta else 1.0,
-        "Bg": float(f["bg_dd"]), "Br": float(f["bg_da"]), "By": float(f["bg_aa"]),
+        "B_G|G": float(f["bg_dd"]), "B_R|G": float(f["bg_da"]), "B_R|R": float(f["bg_aa"]),
         "PhiA": float(f["phi_a"]), "PhiD": float(f["phi_d"]), "forster_radius": float(f["r0"]),
     }
+
+
+def fixed_background(table: Mapping[str, np.ndarray], start: Mapping[str, float],
+                     notes: List[str]) -> tuple:
+    """The window's background rates held fixed: per-burst counts and the rates.
+
+    ``B_G|G`` / ``B_R|G`` / ``B_R|R`` are rates (kHz), so a burst's background is
+    the rate times its duration (kHz x ms = counts). The calibration subtracts
+    these and never changes them, and the window keeps them as they are.
+
+    Returns
+    -------
+    tuple
+        ``({role: per-burst counts}, {"bg_dd"|"bg_da"|"bg_aa": kHz})``.
+    """
+    counts: Dict[str, np.ndarray] = {}
+    rates: Dict[str, float] = {}
+    for role, detector in (("i_dd", DONOR), ("i_da", ACCEPTOR), ("i_aa", ACCEPTOR_DIRECT)):
+        name = ROLE_TO_BG[role]
+        rate = float(start.get(name, 0.0))
+        rates[name] = rate
+        durations = burst_durations_ms(table, detector)
+        if durations is None:
+            if rate:
+                notes.append(tr("no burst duration for {detector}: its fixed background of "
+                                "{rate} kHz was not subtracted").format(
+                                    detector=detector, rate=f"{rate:.3g}"))
+            continue
+        counts[role] = np.clip(rate * durations, 0.0, None)
+    return counts, rates
 
 
 def _options(options) -> Dict[str, Any]:
@@ -192,8 +222,7 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
     constants : mapping
         The window's constants: the starting point, and what held factors keep.
     options : CalibrationOptions or mapping
-        ``factors``, ``background`` ("fit", "measurement", "constants",
-        "none"), ``min_population``, ``gamma_source``, ``use_priors``,
+        ``factors``, ``background`` ("fixed", "measurement", "fit", "none"), ``min_population``, ``gamma_source``, ``use_priors``,
         ``n_bootstrap``, ``donor_lifetime``, ``linker_sigma``,
         ``inject_columns``, ``species_factors`` ("off", "auto", "on":
         population-wise gamma never, when the BIC prefers it, or whenever it is
@@ -224,7 +253,7 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
                                              "{columns}…; pass it explicitly").format(
                                                  role=role, columns=", ".join(list(table)[:12]))}
     pick = lambda role: table.get(mapping.get(role, ""))  # noqa: E731
-    background = str(opts.get("background", "constants"))
+    background = str(opts.get("background", "fixed"))
     notes: List[str] = []
     per_burst: Dict[str, np.ndarray] = {}
     rates: Dict[str, float] = {}
@@ -234,6 +263,9 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
             notes.append(note)
 
     start = factors_from_constants(constants)
+    if background == "fixed" or (background == "measurement" and not per_burst):
+        # a measurement without a stored estimate falls back to the window's rates
+        per_burst, rates = fixed_background(table, start, notes)
     if background in ("none", "fit") or per_burst:
         start.update(bg_dd=0.0, bg_da=0.0, bg_aa=0.0)  # subtracted per burst instead
     kept = {n: start[n] for n in FACTOR_NAMES}

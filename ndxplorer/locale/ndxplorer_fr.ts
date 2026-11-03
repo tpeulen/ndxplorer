@@ -7432,5 +7432,41 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
             <source>{name}: log scale, range set to its positive values ({lo:.4g} to {hi:.4g})</source>
             <translation>{name} : échelle logarithmique, plage réglée sur ses valeurs positives ({lo:.4g} à {hi:.4g})</translation>
         </message>
+        <message>
+            <source>fixed</source>
+            <translation>fixe</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Îlots</translation>
+        </message>
+        <message>
+            <source>{name} holds no {member}</source>
+            <translation>{name} ne contient pas {member}</translation>
+        </message>
+        <message>
+            <source>no burst duration for {detector}: its fixed background of {rate} kHz was not subtracted</source>
+            <translation>pas de durée de burst pour {detector} : son bruit de fond fixe de {rate} kHz n'a pas été soustrait</translation>
+        </message>
+        <message>
+            <source>'fixed' holds the window's B_G|G / B_R|G / B_R|R as they stand: rates in kHz, subtracted as rate × burst duration, so a 4 ms burst carries four times the background of a 1 ms one. The calibration never changes them. Burst Analysis fills them with the background it estimated for this measurement, so they are measured, not guessed; edit them in the Parameters tab to hold other values.
+
+'measurement' reads the rates stored in this measurement's container instead of the window's (the same estimate, unless the window's were edited). Falls back to 'fixed' when the container has none.
+
+'fit' determines them from the reference populations themselves — an acceptor-only burst has no donor, so what appears in the donor channel is background; a donor-only burst has no acceptor, so what appears under acceptor excitation is background; and the leakage line I_DA = α·I_DD + bg_da gives the third as its intercept. It needs well-populated donor-only and acceptor-only populations and is unreliable without them; it costs a second calibration pass.
+
+'none' subtracts nothing.
+
+This is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population.</source>
+            <translation>'fixe' garde B_G|G / B_R|G / B_R|R de la fenêtre tels quels : des taux en kHz, soustraits comme taux × durée du burst, si bien qu'un burst de 4 ms porte quatre fois le bruit de fond d'un burst de 1 ms. La calibration ne les modifie jamais. Burst Analysis les remplit avec le bruit de fond estimé pour cette mesure : ils sont mesurés, pas devinés ; modifiez-les dans l'onglet Paramètres pour fixer d'autres valeurs.
+
+'measurement' lit les taux enregistrés dans le conteneur de cette mesure au lieu de ceux de la fenêtre (la même estimation, sauf si ceux de la fenêtre ont été modifiés). Sans estimation enregistrée, 'fixe' est utilisé.
+
+'fit' les détermine à partir des populations de référence elles-mêmes — un burst accepteur seul n'a pas de donneur, donc ce qui apparaît dans le canal donneur est du bruit de fond ; un burst donneur seul n'a pas d'accepteur, donc ce qui apparaît sous excitation de l'accepteur est du bruit de fond ; et la droite de fuite I_DA = α·I_DD + bg_da donne le troisième comme ordonnée à l'origine. Il faut des populations donneur seul et accepteur seul bien peuplées, sinon c'est peu fiable ; cela coûte une seconde passe de calibration.
+
+'none' ne soustrait rien.
+
+C'est la correction dont l'erreur est la plus difficile à voir : elle déplace les bursts faibles et laisse les brillants, ce qui ressemble exactement à une vraie sous-population.</translation>
+        </message>
     </context>
 </TS>

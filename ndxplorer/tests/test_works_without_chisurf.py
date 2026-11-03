@@ -110,10 +110,10 @@ def test_the_parameters_tab_edits_links_and_recomputes():
         after = np.asarray(run.app.model.source.column_values("Fd/Fa"), float)
         good = np.isfinite(before) & np.isfinite(after)
         assert np.allclose(after[good] * 2.0, before[good])
-        f.constants.set_vector("Bg", [1.0, 2.0], ["0", "1"])
-        assert "Bg[]" in [r["key"] for r in table.rows()]
+        f.constants.set_vector("B_G|G", [1.0, 2.0], ["0", "1"])
+        assert "B_G|G[]" in [r["key"] for r in table.rows()]
         entries = [label for label, _ in table.menu_entries(
-            next(r for r in table.rows() if r["key"] == "Br"), "value")]
+            next(r for r in table.rows() if r["key"] == "B_R|G"), "value")]
         assert entries[:3] == ["Copy", "Paste", "Link…"]
         f.overlays.equation_choice = "FD/FA vs tau (static line)"
         curve = f.overlays.add_curve()

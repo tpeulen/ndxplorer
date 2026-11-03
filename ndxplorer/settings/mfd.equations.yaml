@@ -7,9 +7,9 @@
 - Proximity ratio: >-
     'Sr' / ('Sg' + 'Sr')
 - Fg: >-
-    'Sg' - 'Bg'
+    'Sg' - 'B_G|G'
 - Fr: >-
-    'Sr' - 'Br' - 'alpha' * 'Sg'
+    'Sr' - 'B_R|G' - 'alpha' * 'Sg'
 - Fg/Fr: >-
     'Fg' / 'Fr'
 - Fd/Fa: >-
@@ -21,7 +21,7 @@
 - Sg(PIE): >-
     'S prompt G|G (kHz)'
 - Fg(PIE): >-
-    'Sg(PIE)' - 'Bg'
+    'Sg(PIE)' - 'B_G|G'
 - Sr(PIE): >-
     'S prompt R|G (kHz)'
 # 'beta' is ndX's name for the direct-excitation coefficient (Hellenkamp's
@@ -31,11 +31,11 @@
 # carefully it had been determined. Restoring the term makes this identical to
 # chisurf.core.fluorescence.burst.es.corrected_es.
 - Fr(PIE): >-
-    'Sr(PIE)' - 'Br' - 'alpha' * 'Sg(PIE)' - 'beta' * 'Fy(PIE)'
+    'Sr(PIE)' - 'B_R|G' - 'alpha' * 'Sg(PIE)' - 'beta' * 'Fy(PIE)'
 - Sy(PIE): >-
     'S delayed R|R (kHz)'
 - Fy(PIE): >-
-    'Sy(PIE)' - 'By'
+    'Sy(PIE)' - 'B_R|R'
 - Fg/Fr(PIE): >-
     'Fg(PIE)' / 'Fr(PIE)'
 - Sg/Sr(PIE): >-
@@ -86,14 +86,14 @@
     'F_Aexc_Dem' / 'Tau' / 1.0e3  # acceptor-excitation donor-emission (usually leakage)
 
 # ---- Background / leakage corrected ALEX channels ----
-# expects same constants as PIE: Bg, Br, By, alpha, beta, r, gG/gR, PhiA, PhiD
+# expects same constants as PIE: B_G|G, B_R|G, B_R|R, alpha, beta, r, gG/gR, PhiA, PhiD
 - Fg(ALEX): >-
-    'Sg(ALEX)' - 'Bg'
+    'Sg(ALEX)' - 'B_G|G'
 # The direct-excitation term, as in Fr(PIE) above -- it was missing here too.
 - Fr(ALEX): >-
-    'Sr(ALEX)' - 'Br' - 'alpha' * 'Sg(ALEX)' - 'beta' * 'Fy(ALEX)'
+    'Sr(ALEX)' - 'B_R|G' - 'alpha' * 'Sg(ALEX)' - 'beta' * 'Fy(ALEX)'
 - Fy(ALEX): >-
-    'Sy(ALEX)' - 'By'
+    'Sy(ALEX)' - 'B_R|R'
 
 # ---- Derived ALEX ratios and efficiencies ----
 - Fg/Fr(ALEX): >-
@@ -206,7 +206,7 @@
 # The defaults (g_irf, s_irf) = (1, 0), n_bg = 0 leave g, s unchanged. g_bg,
 # s_bg are the background's own phasor as measured; uncorrelated background
 # spread evenly over the period is at (0, 0). A burst table can compute its
-# background photons from the rate: 'Bg' * 'Duration (ms)' in f_bg (G|G).
+# background photons from the rate: 'B_G|G' * 'Duration (ms)' in f_bg (G|G).
 - f_bg: >-
     'n_bg' / 'Number of Photons'
 - g corr: >-
