@@ -21,11 +21,11 @@ import tttrlib
 
 from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR
 from ..i18n import mark, tr
-from .fret_background import (ROLE_TO_BG, burst_durations_ms, fitted_background,
+from .fret_background import (ROLE_TO_BG, SOURCES, burst_durations_ms, fitted_background,
                               measured_background)
 
 __all__ = ["calibrate_columns", "factors_from_constants", "constants_from_factors",
-           "dimension_columns", "fixed_background", "DIMENSION_HINTS", "FACTOR_NAMES",
+           "dimension_columns", "fixed_background", "background_source", "DIMENSION_HINTS", "FACTOR_NAMES",
            "population_method_reason"]
 
 #: The factors a calibration can write, in the paper's order (``r0`` travels along).
@@ -40,29 +40,22 @@ _BOUNDS = {"gamma": (0.05, 20.0), "alpha": (0.0, 1.0), "beta": (0.01, 100.0),
 #: ``guess_burst_columns`` does not map (``tau_d`` is its ``tau_f`` role), as
 #: Seidel-lab burst tables and ChiSurf's exports name them. Matched in order,
 #: lower case, whole name first. Detectors are named ``emission|excitation``
-#: (``G|G`` donor, ``R|G`` FRET acceptor, ``R|R`` directly excited acceptor);
-#: the historic ``green``/``red``/``yellow`` spellings follow, for older data.
+#: (``G|G`` donor, ``R|G`` FRET acceptor, ``R|R`` directly excited acceptor); a
+#: table written before the names is renamed when it is read
+#: (:func:`ndxplorer.io.loading.current_names`).
 DIMENSION_HINTS = {
-    "tau_a": ("tau_a", "tau (r|r)", "acceptor lifetime", "tau (r|g)",
-              # containers written before the detector names
-              "tau (yellow)", "tau yellow", "lifetime yellow", "tau (red)", "tau red",
-              "lifetime red"),
-    "r_d": ("r_d", "r scatter (g|g)", "r experimental (g|g)", "r (g|g)",
-            "anisotropy (g|g)", "donor anisotropy",
-            "r scatter (green)", "r experimental (green)", "r (green)", "anisotropy (green)"),
-    "r_a": ("r_a", "r scatter (r|r)", "r experimental (r|r)", "r (r|r)",
-            "anisotropy (r|r)", "r scatter (r|g)", "r experimental (r|g)", "r (r|g)",
-            "anisotropy (r|g)", "acceptor anisotropy",
-            "r scatter (yellow)", "r experimental (yellow)", "r (yellow)", "anisotropy (yellow)",
-            "r scatter (red)", "r experimental (red)", "r (red)", "anisotropy (red)"),
+    "tau_a": ("tau_a", "tau (r|r)", "tau (r|g)"),
+    "r_d": ("r_d", "r scatter (g|g)", "r experimental (g|g)", "r (g|g)", "anisotropy (g|g)"),
+    "r_a": ("r_a", "r scatter (r|r)", "r experimental (r|r)", "r (r|r)", "anisotropy (r|r)",
+            "r scatter (r|g)", "r experimental (r|g)", "r (r|g)", "anisotropy (r|g)"),
 }
 
 #: What each dimension needs, for a user who does not have it.
 DIMENSION_NEEDS = {
-    "tau_d": mark("donor lifetime column (e.g. 'Tau (G|G)')"),
-    "tau_a": mark("acceptor lifetime column (e.g. 'Tau (R|R)' or 'Tau (R|G)')"),
-    "r_d": mark("donor anisotropy column (e.g. 'r Scatter (G|G)')"),
-    "r_a": mark("acceptor anisotropy column (e.g. 'r Scatter (R|R)' or 'r Scatter (R|G)')"),
+    "tau_d": mark("Tau (G|G) column"),
+    "tau_a": mark("Tau (R|R) or Tau (R|G) column"),
+    "r_d": mark("r (G|G) column (e.g. 'r Scatter (G|G)')"),
+    "r_a": mark("r (R|R) or r (R|G) column (e.g. 'r Scatter (R|R)')"),
 }
 
 
@@ -92,7 +85,7 @@ def dimension_columns(names, overrides: Optional[Mapping[str, str]] = None
     """
     names = [str(n) for n in names]
     overrides = {k: v for k, v in dict(overrides or {}).items() if v}
-    roles = {**tttrlib.guess_burst_columns(names), **overrides}
+    roles = {**guess_burst_columns(names), **overrides}
     counts = roles.get("i_dd") in names and roles.get("i_da") in names
     out: Dict[str, Optional[str]] = {"S": "" if counts else None, "E": "" if counts else None}
     out["tau_d"] = overrides.get("tau_d") or roles.get("tau_f")
@@ -111,6 +104,36 @@ def dimension_columns(names, overrides: Optional[Mapping[str, str]] = None
     if out["tau_d"] not in names:
         out["tau_d"] = None
     return out
+
+
+def guess_burst_columns(names, extra_hints=None) -> Dict[str, str]:
+    """``tttrlib.guess_burst_columns`` for a table whose ranges are written ``a:b``.
+
+    A tttrlib built before it read ``| 616:3784`` matches the gated streams
+    only as ``| 616-3784``; the names are handed over in that spelling and the
+    result mapped back, so either build finds the same columns. Drop this once
+    every tttrlib in use is newer than its commit f2f21e89e.
+    """
+    import re
+
+    names = [str(n) for n in names]
+    older = {re.sub(r"(\|\s*\d+)\s*:\s*(\d+)\s*$", r"\1-\2", n): n for n in names}
+    found = tttrlib.guess_burst_columns(list(older), extra_hints) if extra_hints else \
+        tttrlib.guess_burst_columns(list(older))
+    return {role: older.get(column, column) for role, column in found.items()}
+
+
+#: Background sources of settings written before the sources were named after
+#: what they read (read side only: ``measurement`` was the container's record).
+_SOURCE_RENAMES = {"measurement": "run"}
+
+
+def background_source(value) -> str:
+    """*value* as one of :data:`~ndxplorer.analysis.fret_background.SOURCES`
+    (an older ``"measurement"`` reads as ``"run"``; anything unknown as ``"fixed"``)."""
+    text = str(value or "").strip().lower()
+    text = _SOURCE_RENAMES.get(text, text)
+    return text if text in SOURCES else "fixed"
 
 
 def _clamp(name: str, value: float) -> float:
@@ -222,7 +245,9 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
     constants : mapping
         The window's constants: the starting point, and what held factors keep.
     options : CalibrationOptions or mapping
-        ``factors``, ``background`` ("fixed", "measurement", "fit", "none"), ``min_population``, ``gamma_source``, ``use_priors``,
+        ``factors``, ``background`` (:data:`~ndxplorer.analysis.fret_background.SOURCES`:
+        "run", "buffer", "fixed", "fit", "none"; ``run`` names the run),
+        ``min_population``, ``gamma_source``, ``use_priors``,
         ``n_bootstrap``, ``donor_lifetime``, ``linker_sigma``,
         ``inject_columns``, ``species_factors`` ("off", "auto", "on":
         population-wise gamma never, when the BIC prefers it, or whenever it is
@@ -230,7 +255,7 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
         ``tttrlib.AFRET_DIMENSIONS``; ``[]`` is the stoichiometry gating);
         optionally ``columns`` (``{role: column}`` overrides) and ``seed``.
     container : str
-        The ``.pto`` the bursts came from (``background="measurement"``).
+        The ``.pto`` the bursts came from (``background="run"`` / ``"buffer"``).
     progress : callable, optional
         ``progress(step, total, message)``; ``False`` stops the calibration.
     priors : mapping, optional
@@ -245,7 +270,7 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
 
     opts = _options(options)
     table = {str(k): np.asarray(v, dtype=float) for k, v in dict(columns).items()}
-    mapping = {**tttrlib.guess_burst_columns(list(table)),
+    mapping = {**guess_burst_columns(list(table)),
                **{k: v for k, v in dict(opts.get("columns") or {}).items() if v}}
     for role in ("i_dd", "i_da"):
         if mapping.get(role) not in table:
@@ -253,18 +278,19 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
                                              "{columns}…; pass it explicitly").format(
                                                  role=role, columns=", ".join(list(table)[:12]))}
     pick = lambda role: table.get(mapping.get(role, ""))  # noqa: E731
-    background = str(opts.get("background", "fixed"))
+    background = background_source(opts.get("background", "run"))
     notes: List[str] = []
     per_burst: Dict[str, np.ndarray] = {}
     rates: Dict[str, float] = {}
-    if background == "measurement":
-        per_burst, rates, note = measured_background(table, container)
+    if background in ("run", "buffer"):
+        per_burst, rates, note = measured_background(table, container, str(opts.get("run") or ""),
+                                                     background)
         if note:
-            notes.append(note)
+            notes.append(tr("{note}: the window's Bg_<detector> were used").format(note=note))
 
     start = factors_from_constants(constants)
-    if background == "fixed" or (background == "measurement" and not per_burst):
-        # a measurement without a stored estimate falls back to the window's rates
+    if background == "fixed" or (background in ("run", "buffer") and not per_burst):
+        # a run without a stored record falls back to the window's rates
         per_burst, rates = fixed_background(table, start, notes)
     if background in ("none", "fit") or per_burst:
         start.update(bg_dd=0.0, bg_da=0.0, bg_aa=0.0)  # subtracted per burst instead

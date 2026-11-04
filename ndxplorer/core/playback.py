@@ -433,14 +433,14 @@ class PlaybackController:
                 first, last = int(round(self.lo + 0.5)), int(round(self.hi - 0.5))
                 return tr("All {n} · {first}–{last}").format(n=self.n_steps, first=first,
                                                              last=last)
-            return tr("All of {lo}–{hi}{unit}").format(lo=f"{self.lo:.4g}", hi=f"{self.hi:.4g}",
+            return tr("All of {lo}:{hi}{unit}").format(lo=f"{self.lo:.4g}", hi=f"{self.hi:.4g}",
                                                         unit=unit)
         lower, upper = self.bounds
         step = f"{self.position + 1}/{self.n_steps}"
         if indexed:
             first = int(round(self.lo + 0.5))
             if self.mode == MODE_INTEGRATE:
-                return f"{step} · {first}–{first + self.position}"
+                return f"{step} · {first}:{first + self.position}"
             return tr("{step} · index {index}").format(step=step, index=first + self.position)
         width = "" if self.mode == MODE_INTEGRATE else f" · Δ {self.window:.4g}{unit}"
-        return f"{step} · {lower:.4g}–{upper:.4g}{unit}{width}"
+        return f"{step} · {lower:.4g}:{upper:.4g}{unit}{width}"

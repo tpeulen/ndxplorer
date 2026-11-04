@@ -5,7 +5,7 @@
    {"type": "toggle_row", "items": [
     {"attr": "hide_empty", "label": "Hide empty", "description": "Hide columns that contain no values"},
     {"attr": "colour_cells", "label": "Colour by value", "description": "Shade numeric cells by their value"},
-    {"attr": "colour_table", "label": "∥ One scale", "description": "Scale colours across all columns instead of per column"}], "description": "Display options for the array table below."},
+    {"attr": "colour_table", "label": "One scale", "description": "Scale colours across all columns instead of per column"}], "description": "Display options for the array table below."},
    {"type": "button_row", "buttons": [
     {"label": "☑ Columns…", "action": "choose_columns", "description": "Choose which columns are shown"},
     {"label": "Export CSV…", "action": "export_csv", "description": "Export the visible rows and columns as CSV"}]}

@@ -62,9 +62,9 @@ def bursts(fret=SPECIES, seed=5, n_do=500, n_ao=400):
         add(f_dd, f_da + ALPHA * f_dd + DELTA * f_aa, f_aa, np.full(n, TAU_D0 * (1 - e)),
             np.full(n, TAU_A0 * g))
     cat = {k: np.concatenate(v).astype(float) for k, v in cols.items()}
-    return {"Number of Photons (green)": cat["dd"], "Number of Photons (red)": cat["da"],
-            "Number of Photons (yellow)": cat["aa"], "Tau (green)": cat["tau_d"],
-            "Tau (yellow)": cat["tau_a"]}
+    return {"Number of Photons (G|G)": cat["dd"], "Number of Photons (R|G)": cat["da"],
+            "Number of Photons (R|R)": cat["aa"], "Tau (G|G)": cat["tau_d"],
+            "Tau (R|R)": cat["tau_a"]}
 
 
 def options(mode="auto", **settings):
@@ -161,7 +161,7 @@ def test_on_writes_per_population_gamma_the_bic_would_not_choose():
 
 def test_without_lifetimes_every_mode_is_scalar():
     columns = bursts()
-    del columns["Tau (green)"], columns["Tau (yellow)"]
+    del columns["Tau (G|G)"], columns["Tau (R|R)"]
     results = {mode: run(columns, mode) for mode in ("off", "auto", "on")}
     assert all(r["vectors"] == {} for r in results.values())
     assert results["on"]["model_selection"]["identifiable"] is False
@@ -177,13 +177,48 @@ def test_a_held_gamma_writes_no_gamma_vector():
 def test_the_dimensions_a_table_has():
     names = list(bursts())
     found = dimension_columns(names)
-    assert found == {"S": "", "E": "", "tau_d": "Tau (green)", "tau_a": "Tau (yellow)",
+    assert found == {"S": "", "E": "", "tau_d": "Tau (G|G)", "tau_a": "Tau (R|R)",
                      "r_d": None, "r_a": None}
-    assert dimension_columns(["Number of Photons (green)"])["S"] is None
-    mfd = dimension_columns(["Green Count Rate (KHz)", "Red Count Rate (KHz)", "Tau (green)",
-                             "Tau (red)", "r Scatter (green)", "r Scatter (red)"])
-    assert mfd["tau_a"] == "Tau (red)" and mfd["r_d"] == "r Scatter (green)"
-    assert mfd["r_a"] == "r Scatter (red)"
+    assert dimension_columns(["Number of Photons (G|G)"])["S"] is None
+    mfd = dimension_columns(["G|G Count Rate (KHz)", "R|G Count Rate (KHz)", "Tau (G|G)",
+                             "Tau (R|G)", "r Scatter (G|G)", "r Scatter (R|G)"])
+    assert mfd["tau_a"] == "Tau (R|G)" and mfd["r_d"] == "r Scatter (G|G)"
+    assert mfd["r_a"] == "r Scatter (R|G)"
+
+
+def test_the_dimensions_are_named_after_their_detector_columns():
+    """The gating toggles say which detector's lifetime / anisotropy they read."""
+    names = ["Number of Photons (G|G)", "Number of Photons (R|G)", "Number of Photons (R|R)",
+             "Tau (G|G)", "Tau (R|G)", "r Scatter (G|G)", "r Scatter (R|R)"]
+    dialog = _dialog(names)
+    labels = {}
+
+    def walk(sections):
+        for section in sections:
+            if str(section.get("attr", "")).startswith("gate_"):
+                labels[section["attr"]] = section["label"]
+            walk(section.get("sections") or [])
+
+    walk(dialog.spec["sections"])
+    assert labels == {"gate_S": "S", "gate_E": "E", "gate_tau_d": "τ (G|G)",
+                      "gate_tau_a": "τ (R|G)", "gate_r_d": "r (G|G)", "gate_r_a": "r (R|R)"}
+
+
+def test_the_background_sources_without_a_container():
+    """No container: Run and Buffer are greyed, Fixed is chosen and shows the window's rates."""
+    dialog = _dialog(["Number of Photons (G|G)", "Number of Photons (R|G)"])
+    assert dialog.options.background == "fixed"
+    assert dialog.background_enabled() == [False, False, True, True, True]
+    assert dialog.background_values_text() == "Bg_G|G 0 · Bg_R|G 0 · Bg_R|R 0 kHz"
+    assert "no background record" in dialog.background_notes()[0]
+    assert dialog.options.as_kwargs()["background"] == "fixed"
+
+
+def test_a_saved_measurement_source_reads_as_run():
+    from ndxplorer.analysis.fret_backend import background_source
+
+    assert background_source("measurement") == "run"
+    assert background_source("buffer") == "buffer" and background_source("??") == "fixed"
 
 
 def test_an_unavailable_dimension_is_left_out_and_said():
@@ -216,18 +251,18 @@ def _described(spec, attr):
 
 
 def test_dimensions_the_measurement_lacks_are_disabled_with_the_reason():
-    names = ["Number of Photons (green)", "Number of Photons (red)",
-             "Number of Photons (yellow)"]
+    names = ["Number of Photons (G|G)", "Number of Photons (R|G)",
+             "Number of Photons (R|R)"]
     dialog = _dialog(names)
     assert dialog.enabled("gate_S") and dialog.enabled("gate_E")
     for attr in ("gate_tau_d", "gate_tau_a", "gate_r_d", "gate_r_a"):
         assert not dialog.enabled(attr), attr
         assert "Unavailable: this measurement has no" in _described(dialog.spec, attr)
-    assert "donor lifetime column" in _described(dialog.spec, "gate_tau_d")
+    assert "Tau (G|G) column" in _described(dialog.spec, "gate_tau_d")
     assert dialog.options.gate_tau_d is False
-    with_lifetimes = _dialog(names + ["Tau (green)"])
+    with_lifetimes = _dialog(names + ["Tau (G|G)"])
     assert with_lifetimes.enabled("gate_tau_d") and not with_lifetimes.enabled("gate_tau_a")
-    assert "Read from the column 'Tau (green)'" in _described(with_lifetimes.spec, "gate_tau_d")
+    assert "Read from the column 'Tau (G|G)'" in _described(with_lifetimes.spec, "gate_tau_d")
     # the form writes the options the run gets
     with_lifetimes.species_factors = "off"
     with_lifetimes.gate_tau_d = True
@@ -238,7 +273,7 @@ def test_dimensions_the_measurement_lacks_are_disabled_with_the_reason():
 def test_the_population_finder_says_when_tttrlib_lacks_it():
     from ndxplorer.analysis.fret_backend import population_method_reason
 
-    dialog = _dialog(["Number of Photons (green)", "Number of Photons (red)"])
+    dialog = _dialog(["Number of Photons (G|G)", "Number of Photons (R|G)"])
     reason = population_method_reason()
     assert dialog.enabled("population_method") == (not reason)
     if reason:
@@ -260,15 +295,17 @@ def test_cal1_keeps_its_numbers_in_every_mode(mode):
 
     table = read(CAL1)
     opts = fc.CalibrationOptions(donor_lifetime=4.0)
-    opts.n_bootstrap, opts.species_factors = 10, mode
+    opts.n_bootstrap, opts.species_factors, opts.background = 10, mode, "fixed"
     result = fc.calibrate(fc.burst_columns(table), CAL1_CONSTANTS, opts,
                           container=container_of(types.SimpleNamespace(data_source=table)))
     assert result["ok"], result.get("error")
     factors = result["factors"]
-    assert factors["gamma"] == pytest.approx(0.7502, abs=5e-4)
-    assert factors["alpha"] == pytest.approx(0.1570, abs=5e-4)
-    assert factors["beta"] == pytest.approx(1.0599, abs=5e-4)
-    assert factors["delta"] == pytest.approx(0.0674, abs=5e-4)
+    # The window's Bg_<detector> are rates, taken off as rate x the burst's Duration (ms)
+    # (they were counts per burst: gamma 0.7502, alpha 0.1570, beta 1.0599, delta 0.0674).
+    assert factors["gamma"] == pytest.approx(0.7952, abs=5e-4)
+    assert factors["alpha"] == pytest.approx(0.1498, abs=5e-4)
+    assert factors["beta"] == pytest.approx(1.0094, abs=5e-4)
+    assert factors["delta"] == pytest.approx(0.0535, abs=5e-4)
     assert result["vectors"] == {}
     if mode != "off":
         assert result["model_selection"]["selected"] == "shared"

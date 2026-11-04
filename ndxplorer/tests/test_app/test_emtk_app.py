@@ -217,7 +217,7 @@ def test_the_mfd_folder_opens_on_the_default_axes():
     m = ExplorerModel()
     assert m.open(str(MFD))
     m.update()
-    assert (m.x.name, m.y.name, m.weight_name) == ("Tau (green)", "Proximity ratio",
+    assert (m.x.name, m.y.name, m.weight_name) == ("Tau (G|G)", "Proximity ratio",
                                                     "Number of Photons")
     assert (m.x.lo, m.x.hi, m.x.bins_2d) == (0.0, 6.0, 31)
     assert m.count_current == 12237

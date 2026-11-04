@@ -10,15 +10,20 @@ ndX does not import ChiSurf; the reference vocabulary is
 ``chisurf.core.fluorescence.detector_names``. Nothing here imports Qt.
 
 The ``|`` of a detector name is not the unit separator of a column name
-(``Tau | ns``, ``S prompt G|G (kHz) | 0-2048``): :func:`left_of_pipe` keeps
-a detector name whole.
+(``Tau | ns``, ``S prompt G|G (kHz) | 0:2048``): :func:`left_of_pipe` keeps
+a detector name whole. A range is written ``a:b``.
+
+:func:`current_name` is the one read-side rename of a table written before
+these names (``Tau (green)``, ``S prompt green (kHz) | 0-2048``): the loader
+(:func:`ndxplorer.io.loading.read`) applies it to every column, so nothing
+past it sees a retired spelling.
 """
 from __future__ import annotations
 
 import re
 
 __all__ = ["DONOR", "ACCEPTOR", "ACCEPTOR_DIRECT", "BLUE", "TWO_COLOUR", "LEGACY", "canonical",
-           "spellings", "to_names", "left_of_pipe"]
+           "spellings", "to_names", "left_of_pipe", "range_colon", "current_name"]
 
 DONOR = "G|G"
 ACCEPTOR = "R|G"
@@ -72,9 +77,25 @@ def left_of_pipe(name) -> str:
     """The part of *name* before its first ``|`` that is not inside a detector name.
 
     ``"Tau | ns"`` -> ``"Tau"``; ``"Number of Photons (G|G)"`` stays whole;
-    ``"S prompt G|G (kHz) | 0-2048"`` -> ``"S prompt G|G (kHz)"``.
+    ``"S prompt G|G (kHz) | 0:2048"`` -> ``"S prompt G|G (kHz)"``.
     """
     text = str(name)
     masked = _DETECTOR.sub(lambda m: m.group(0).replace("|", "\0"), text)
     at = masked.find("|")
     return (text if at < 0 else text[:at]).strip()
+
+
+#: A column's trailing range written ``a-b`` / ``a–b`` (``| 0-2048``).
+_RANGE = re.compile(r"(\|\s*)(\d+)\s*[-–]\s*(\d+)\s*$")
+
+
+def range_colon(column) -> str:
+    """*column* with its trailing range written ``a:b``: ``S prompt G|G (kHz) | 0-2048`` ->
+    ``S prompt G|G (kHz) | 0:2048``. A name without one comes back as it is."""
+    return _RANGE.sub(lambda m: f"{m.group(1)}{m.group(2)}:{m.group(3)}", str(column))
+
+
+def current_name(column) -> str:
+    """*column* as it is named now: detectors ``emission|excitation`` (:func:`to_names`)
+    and a range ``a:b`` (:func:`range_colon`). The read-side rename of older tables."""
+    return range_colon(to_names(column))

@@ -115,7 +115,7 @@ def test_save_axis_settings_writes_the_axes_in_use(app, tmp_path):
     service.answer(str(target))
     data = json.loads(target.read_text())
     assert data["Fd/Fa"]["min"] == 0.2 and data["Fd/Fa"]["scale"] == "log"
-    assert "r Experimental (green)" in data          # the packaged entries stay
+    assert "r Experimental (G|G)" in data          # the packaged entries stay
 
 
 def test_set_default_axis_stores_the_axes_and_says_so(app, home):

@@ -80,19 +80,50 @@ def _annotate(sections, notes: Dict[str, str]) -> list:
     return out
 
 
-def options_spec(notes: Optional[Dict[str, str]] = None) -> dict:
+def _relabel(sections, labels: Dict[str, str]) -> list:
+    """*sections* with the fields named in *labels* (``{attr: label}``) relabelled."""
+    out = []
+    for section in sections:
+        section = dict(section)
+        if section.get("sections"):
+            section["sections"] = _relabel(section["sections"], labels)
+        label = labels.get(str(section.get("attr", "")))
+        if label:
+            section["label"] = label
+        out.append(section)
+    return out
+
+
+#: Gating dimension -> its symbol; the label adds the detector of the column it reads.
+DIMENSION_SYMBOLS = {"tau_d": "τ", "tau_a": "τ", "r_d": "r", "r_a": "r"}
+
+
+def dimension_label(dim: str, column: str) -> str:
+    """A gating dimension's label after the detector of *column*: ``τ (R|G)`` for
+    ``Tau (R|G)``, ``r (G|G)`` for ``r Scatter (G|G)``; ``""`` without a detector."""
+    import re
+
+    match = re.search(r"\(([A-Za-z]\|[A-Za-z])\)", str(column or ""))
+    symbol = DIMENSION_SYMBOLS.get(dim)
+    return f"{symbol} ({match.group(1).upper()})" if match and symbol else ""
+
+
+def options_spec(notes: Optional[Dict[str, str]] = None,
+                 labels: Optional[Dict[str, str]] = None) -> dict:
     """The options form with the dialog's own lines under it.
 
     The form is ndX's (shared with the Qt window's AutoForm dialog); what a
     dialog adds -- why it cannot run, and Calibrate / Cancel -- is appended
     here rather than copied into a second spec. *notes* (``{attr: text}``)
     are added to those fields' tooltips: which column a gating dimension is
-    read from, or which column it lacks.
+    read from, or which column it lacks. *labels* (``{attr: label}``) rename
+    fields: a gating dimension after the detector of the column it reads.
     """
     from ...analysis.fret_calibration import CalibrationOptions
 
     spec = CalibrationOptions.spec()
-    sections = _annotate(list(spec.get("sections") or []), dict(notes or {}))
+    sections = _relabel(list(spec.get("sections") or []), dict(labels or {}))
+    sections = _annotate(sections, dict(notes or {}))
     sections.append({"type": "info", "source": "unavailable_text",
                      "hidden_when": {"attr": "runnable", "equals": "true"}})
     sections.append({"type": "button_row", "buttons": [
@@ -170,8 +201,83 @@ class OptionsDialog(Dialog):
         object.__setattr__(self, "missing", {})
         object.__setattr__(self, "method_reason", "")
         object.__setattr__(self, "feature", feature)
+        object.__setattr__(self, "labels", {})
+        #: background source -> {detector: (kHz, note)} the container stores
+        object.__setattr__(self, "stored", {})
         notes = self._availability()
-        super().__init__(feature, tr("FRET calibration"), options_spec(notes), "options")
+        self._background_sources()
+        super().__init__(feature, tr("FRET calibration"), options_spec(notes, self.labels),
+                         "options")
+
+    # -- background -----------------------------------------------------------
+    def _background_sources(self) -> None:
+        """Read what the run stores, and start on its record when it has one."""
+        from ...io.fret_calibration_io import container_of, run_of
+
+        container = container_of(self.feature)
+        self.options.run = run_of(self.feature)
+        stored: Dict[str, dict] = {}
+        if container:
+            try:
+                from ...analysis.fret_background import background_sources
+
+                stored = background_sources(container, self.options.run)
+            except Exception:  # noqa: BLE001 - a container that cannot be read offers Fixed
+                logger.debug("could not read the background of %s", container, exc_info=True)
+        object.__setattr__(self, "stored", stored)
+        self.options.background = next(
+            (s for s in ("run", "buffer") if stored.get(s)), "fixed")
+
+    def _detectors(self) -> List[str]:
+        """The calibration's three detectors (G|G, R|G, R|R)."""
+        from ...core.detector_names import TWO_COLOUR
+
+        return list(TWO_COLOUR)
+
+    def _rates(self, source: str) -> Dict[str, float]:
+        """``{detector: kHz}`` the background *source* would use."""
+        from ...analysis.fret_background import background_constant
+
+        if source in ("run", "buffer"):
+            return {d: float(v[0]) for d, v in dict(self.stored.get(source) or {}).items()}
+        if source == "fixed":
+            constants = dict(self.feature.app.model.manager.constants or {})
+            return {d: float(constants.get(background_constant(d), 0.0) or 0.0)
+                    for d in self._detectors()}
+        if source == "none":
+            return {d: 0.0 for d in self._detectors()}
+        return {}
+
+    def _short(self, source: str) -> str:
+        """``Bg_G|G 1.95 · Bg_R|G 0.67 · Bg_R|R 0.39 kHz`` for *source*."""
+        rates = self._rates(source)
+        if source == "fit":
+            return tr("fitted from the donor-only / acceptor-only bursts")
+        cells = [f"Bg_{d} {rates[d]:.3g}" for d in self._detectors() if d in rates]
+        return " · ".join(cells) + " kHz" if cells else tr("not stored")
+
+    def background_enabled(self) -> List[bool]:
+        from ...analysis.fret_background import SOURCES
+
+        return [bool(self.stored.get(s)) if s in ("run", "buffer") else True for s in SOURCES]
+
+    def background_notes(self) -> List[str]:
+        from ...analysis.fret_background import SOURCES
+
+        out = []
+        for source in SOURCES:
+            if source in ("run", "buffer"):
+                found = dict(self.stored.get(source) or {})
+                out.append("\n".join(f"Bg_{d}: {note}" for d, (_v, note) in found.items())
+                           or (tr("This run stores no background record.") if source == "run"
+                               else tr("No buffer measurement is stored with these bursts.")))
+            else:
+                out.append(self._short(source))
+        return out
+
+    def background_values_text(self) -> str:
+        """The rates the chosen source will use, short (the tooltip of each source says more)."""
+        return self._short(str(self.options.background))
 
     def _availability(self) -> Dict[str, str]:
         """Which gating dimensions the loaded table has, and the finder's state.
@@ -200,6 +306,9 @@ class OptionsDialog(Dialog):
                 notes[attr] = self.missing[dim]
             elif column:
                 notes[attr] = tr("Read from the column '{column}'.").format(column=column)
+                label = dimension_label(dim, column)
+                if label:
+                    self.labels[attr] = label
         object.__setattr__(self, "method_reason", population_method_reason())
         if self.method_reason:
             self.options.population_method = "gmm"

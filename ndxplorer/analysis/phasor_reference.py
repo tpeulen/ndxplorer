@@ -57,7 +57,7 @@ def histogram_phasor(counts: np.ndarray, frequency: float,
                      background: float = 0.0) -> Dict[str, float]:
     """The phasor of a micro-time histogram, a flat *background* (counts per channel) removed.
 
-    Returns ``{"g", "s", "n", "n_bg"}``.
+    Returns ``{"g", "s", "n", "n_background"}``.
     """
     import tttrlib
 
@@ -65,12 +65,12 @@ def histogram_phasor(counts: np.ndarray, frequency: float,
     phasor = tttrlib.DecayPhasor.phasor_of_bincounts
     g, s = phasor(np.ascontiguousarray(counts, dtype=np.int32), float(frequency), 0, 1.0, 0.0)
     n = float(counts.sum())
-    n_bg = float(background) * counts.size
-    if n_bg > 0.0:
+    n_background = float(background) * counts.size
+    if n_background > 0.0:
         gu, su = phasor(np.ones(counts.size, dtype=np.int32), float(frequency), 0, 1.0, 0.0)
-        g = (n * g - n_bg * gu) / (n - n_bg)
-        s = (n * s - n_bg * su) / (n - n_bg)
-    return {"g": float(g), "s": float(s), "n": n, "n_bg": n_bg}
+        g = (n * g - n_background * gu) / (n - n_background)
+        s = (n * s - n_background * su) / (n - n_background)
+    return {"g": float(g), "s": float(s), "n": n, "n_background": n_background}
 
 
 def microtime_histogram(tttr, channels: Iterable[int]) -> np.ndarray:
@@ -125,18 +125,18 @@ def reference_phasor(path: str, channels: Sequence[int], f_rep_mhz: float, harmo
     raw = histogram_phasor(counts, frequency)
     level = flat_level(counts) if subtract_background else 0.0
     ref = histogram_phasor(counts, frequency, level)
-    if ref["n_bg"] > 0.5 * ref["n"]:
+    if ref["n_background"] > 0.5 * ref["n"]:
         # A detector that saw no reflection: what is left is dark counts, and
         # its "phasor" is noise divided by a small number.
         from ..i18n import tr
 
         raise ValueError(tr("{path}: channels {channels} hold no instrument response "
                             "({percent} % of the photons are flat background)").format(
-            path=path, channels=list(channels), percent=f"{100 * ref['n_bg'] / ref['n']:.0f}"))
+            path=path, channels=list(channels), percent=f"{100 * ref['n_background'] / ref['n']:.0f}"))
     z = complex(ref["g"], ref["s"])
     if tau_ref:
         z *= complex(1.0, -2.0 * np.pi * f_rep_mhz * harmonic * 1e-3 * float(tau_ref))
     macro = float(header.macro_time_resolution)
     return {"g_irf": z.real, "s_irf": z.imag, "g_raw": raw["g"], "s_raw": raw["s"],
-            "n": ref["n"], "f_bg": ref["n_bg"] / ref["n"], "frequency": frequency,
+            "n": ref["n"], "f_bg": ref["n_background"] / ref["n"], "frequency": frequency,
             "f_rep_header": (1e-6 / macro) if macro > 0 else float("nan")}

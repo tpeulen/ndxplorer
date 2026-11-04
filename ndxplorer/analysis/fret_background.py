@@ -29,7 +29,7 @@ import numpy as np
 from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR, canonical, spellings
 from ..i18n import tr
 
-__all__ = ["background_constant", "burst_durations_ms", "fitted_background",
+__all__ = ["background_constant", "background_sources", "SOURCES", "burst_durations_ms", "fitted_background",
            "measured_background", "stored_background", "stored_rates",
            "stored_background_constants", "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES",
            "ROLE_TO_BG", "RUN_BACKGROUND", "REPORT_NAME"]
@@ -196,21 +196,29 @@ def _report_buffer(handle, run: str = "") -> Tuple[Dict[str, float], str]:
     return {}, ""
 
 
-def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]]:
-    """The background the pipeline stored for *run*: ``{detector: {"rate", "source", "note"}}``.
+#: The background sources a calibration can take its rates from, in the order a
+#: window prefers them: the run's own record, a buffer measurement, the window's
+#: ``Bg_<detector>`` constants, a fit to the reference populations, nothing.
+SOURCES = ("run", "buffer", "fixed", "fit", "none")
 
-    Per detector, the first of:
 
-    1. ``buffer`` -- the rate of a buffer measurement (Data Selection's Buffer
-       row, in the run's calibration report ``<run>/burst_calibration``, else
-       the container's);
-    2. the run's own record ``<run>/background`` (its ``Source``: the strict
-       selection of background photons around the run's bursts, or what Burst
-       MLE took); with no *run*, the newest such record;
-    3. ``inter-photon times`` -- the container's ``background`` table (the
-       exponential tail of all photons' inter-photon times, Background step).
+def background_sources(container: str, run: str = "", fallback: bool = True
+                       ) -> Dict[str, Dict[str, Tuple[float, str]]]:
+    """Every background the container stores for *run*, by source.
 
-    ``note`` says, in words, where the rate came from (the Parameters tooltip).
+    ``{"run": {detector: (kHz, note)}, "buffer": {...}, "photons": {...}}``:
+
+    * ``run`` -- the run's own record ``<run>/background`` (its ``Source``: the
+      strict selection of background photons around the run's bursts, or what
+      Burst MLE took); with no *run*, the newest such record; a detector the
+      record lacks (a container written before runs kept one) takes the
+      measurement's ``photons`` rate (unless *fallback* is off);
+    * ``buffer`` -- a buffer measurement's rate (Data Selection's Buffer row, in
+      the run's calibration report ``<run>/burst_calibration``, else the
+      container's);
+    * ``photons`` -- the container's ``background`` table (the exponential tail
+      of all photons' inter-photon times, Background step).
+
     A rate that is not finite is left out: "not measured" is not "measured as
     nothing".
 
@@ -221,7 +229,6 @@ def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]
     """
     from ..io.container import open_container
 
-    out: Dict[str, Dict[str, Any]] = {}
     with open_container(container) as handle:
         objects = list(handle.objects())
         buffer, files = _report_buffer(handle, run)
@@ -236,12 +243,12 @@ def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]
                 if flat:
                     break
     run_name = (runs[-1].name.rsplit("/", 1)[0] if runs else run) or ""
+    out: Dict[str, Dict[str, Tuple[float, str]]] = {"run": {}, "buffer": {}, "photons": {}}
     for detector, rate in buffer.items():
-        out[detector] = {"rate": rate, "source": "buffer",
-                         "note": tr("{rate} kHz: the buffer measurement {files}").format(
-                             rate=f"{rate:.4g}", files=files).strip()}
+        out["buffer"][detector] = (rate, tr("{rate} kHz: the buffer measurement {files}").format(
+            rate=f"{rate:.4g}", files=files).strip())
     for detector, (rate, source, seconds) in own.items():
-        if detector in out or not np.isfinite(rate):
+        if not np.isfinite(rate):
             continue
         where = (tr("{rate} kHz: the strict selection of background photons around the bursts of "
                     "{run}").format(rate=f"{rate:.4g}", run=run_name)
@@ -250,14 +257,37 @@ def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]
                      rate=f"{rate:.4g}", source=source, run=run_name))
         if np.isfinite(seconds):
             where += tr(" ({seconds} s of background)").format(seconds=f"{seconds:.3g}")
-        out[detector] = {"rate": rate, "source": source or "strict selection", "note": where}
+        out["run"][detector] = (rate, where)
     for detector, (rate, _source, _seconds) in flat.items():
-        if detector in out or not np.isfinite(rate):
-            continue
-        out[detector] = {"rate": rate, "source": "inter-photon times",
-                         "note": tr("{rate} kHz: the inter-photon times of all photons of the "
-                                    "measurement (Background step; not a strict selection)").format(
-                                        rate=f"{rate:.4g}")}
+        if np.isfinite(rate):
+            out["photons"][detector] = (rate, tr(
+                "{rate} kHz: the inter-photon times of all photons of the measurement "
+                "(Background step; not a strict selection)").format(rate=f"{rate:.4g}"))
+    # A run written before runs kept their own record: the measurement's Background step.
+    for detector, value in (out["photons"].items() if fallback else ()):
+        out["run"].setdefault(detector, value)
+    return out
+
+
+def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]]:
+    """The background the pipeline stored for *run*: ``{detector: {"rate", "source", "note"}}``.
+
+    Per detector, the first of a **buffer** measurement's rate, the run's own
+    record, and the inter-photon times of all photons
+    (:func:`background_sources`). ``note`` says, in words, where the rate came
+    from (the Parameters tooltip).
+
+    Raises
+    ------
+    OSError
+        When the container cannot be opened.
+    """
+    sources = background_sources(container, run, fallback=False)
+    out: Dict[str, Dict[str, Any]] = {}
+    for key, label in (("buffer", "buffer"), ("run", "strict selection"),
+                       ("photons", "inter-photon times")):
+        for detector, (rate, note) in sources[key].items():
+            out.setdefault(detector, {"rate": rate, "source": label, "note": note})
     return out
 
 
@@ -283,8 +313,12 @@ def stored_background_constants(container: str, run: str = "") -> Dict[str, floa
 
 
 def measured_background(table: Mapping[str, np.ndarray], container: str,
-                        run: str = "") -> Tuple[Dict[str, np.ndarray], Dict[str, float], str]:
+                        run: str = "", source: str = "run"
+                        ) -> Tuple[Dict[str, np.ndarray], Dict[str, float], str]:
     """Per-burst background counts from the rates stored in the measurement.
+
+    *source* is ``"run"`` (the run's own record ``<run>/background``) or
+    ``"buffer"`` (a buffer measurement's rates); see :func:`background_sources`.
 
     Returns
     -------
@@ -294,15 +328,16 @@ def measured_background(table: Mapping[str, np.ndarray], container: str,
         read (empty when something was).
     """
     if not container:
-        return {}, {}, tr("the bursts carry no container, so no measured background")
+        return {}, {}, tr("the bursts carry no container, so no stored background")
     try:
-        rates = stored_rates(container, run)
+        rates = {d: v for d, (v, _n) in background_sources(container, run)[source].items()}
     except Exception:  # noqa: BLE001
         logging.debug("could not read a background from %s", container, exc_info=True)
         return {}, {}, tr("could not read a background from {container}").format(
             container=container)
     if not rates:
-        return {}, {}, tr("the measurement stores no background")
+        return {}, {}, (tr("the run stores no background record") if source == "run" else
+                        tr("the measurement has no buffer measurement"))
     counts: Dict[str, np.ndarray] = {}
     out_rates: Dict[str, float] = {}
     for detector, role in BACKGROUND_ROLES.items():

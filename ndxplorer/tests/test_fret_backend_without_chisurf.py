@@ -144,10 +144,12 @@ def test_cal1_calibration_without_chisurf(tmp_path):
     assert out["factors"]["delta"] == pytest.approx(0.0553, abs=5e-4)
 
 
-def test_cal1_measured_background_without_chisurf(tmp_path):
-    """``background="measurement"`` reads the rates the container stores."""
+@pytest.mark.parametrize("source", ["run", "measurement"])
+def test_cal1_measured_background_without_chisurf(tmp_path, source):
+    """``background="run"`` reads the rates the container stores for the run (cal1 predates
+    run records: its Background step); a setting saved as ``"measurement"`` reads as ``"run"``."""
     _needs(CAL1)
-    out = _child(CALIBRATE, CAL1, json.dumps(CONSTANTS), "measurement", cwd=tmp_path)
+    out = _child(CALIBRATE, CAL1, json.dumps(CONSTANTS), source, cwd=tmp_path)
     assert out["ok"], out["error"]
     assert not any("background" in note for note in out["notes"] or []), out["notes"]
     assert out["per_burst"] == ["i_aa", "i_da", "i_dd"]
@@ -176,8 +178,11 @@ def _stored_rates(path):
 
 @pytest.mark.parametrize("path", [CAL1, BH], ids=["cal1", "bh_spc132"])
 def test_pto_columns_equal_the_chisurf_read(tmp_path, path):
-    """Column for column what ChiSurf's own container reader gives."""
+    """Column for column what ChiSurf's own container reader gives, under the current names
+    (ndX renames an older table's ``Tau (green)`` / ``| 0-2048`` when it reads it)."""
     _needs(path)
+    from ndxplorer.core.detector_names import current_name
+
     pto = pytest.importorskip("chisurf.core.fio.pto")
     from chisurf.core.fio.fluorescence.burst_container import deinterleave_bursts
 
@@ -191,7 +196,7 @@ def test_pto_columns_equal_the_chisurf_read(tmp_path, path):
     assert len(names) == expected.n_columns()
     for i in range(expected.n_columns()):
         column = expected.column(i)
-        name = column.name()
+        name = current_name(column.name())
         if name == "Mean Macro Time (ms)":   # ndX shows it in seconds, last
             name, scale = "Mean Macro Time (s)", 1000.0
         else:

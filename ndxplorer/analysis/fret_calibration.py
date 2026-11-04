@@ -116,10 +116,15 @@ class CalibrationOptions:
         self.fit_beta: bool = True
         #: Förster radius. Not a correction factor; the distances depend on it.
         self.fit_r0: bool = False
-        #: Where the channel backgrounds come from: "fixed" holds the window's rates
-        #: (Bg_G|G, Bg_R|G, Bg_R|R), "measurement" the container's estimate, "fit" fits them
-        #: from the reference populations, "none" subtracts nothing.
-        self.background: str = "fixed"
+        #: Where the detectors' background rates (Bg_G|G, Bg_R|G, Bg_R|R) come from:
+        #: "run" the run's own background record (the default; the window falls
+        #: back to "fixed" when the run has none), "buffer" a buffer measurement,
+        #: "fixed" the window's Bg_<detector> parameters, "fit" the reference
+        #: populations, "none" nothing.
+        self.background: str = "run"
+        #: The run of the container the bursts are of (``m.pto/<run>``), whose
+        #: background record "run" reads; "" takes the newest.
+        self.run: str = ""
         #: Smallest reference population accepted when fitting a background.
         self.min_population: int = 20
         #: Which route γ comes from.
@@ -182,6 +187,7 @@ class CalibrationOptions:
         return {
             "factors": self.factors(),
             "background": str(self.background),
+            "run": str(self.run or ""),
             "min_population": int(self.min_population),
             "gamma_source": str(self.gamma_source),
             "use_priors": bool(self.use_priors),
@@ -254,7 +260,7 @@ def calibrate(columns: Mapping[str, np.ndarray], constants: Mapping[str, float],
     options : CalibrationOptions
         What may be written, and how.
     container : str, optional
-        The `.pto` the bursts came from, for ``background="measurement"``.
+        The `.pto` the bursts came from, for ``background="run"`` / ``"buffer"``.
     progress : callable, optional
         ``progress(step, total, message) -> bool``; ``False`` stops the run.
 
@@ -451,6 +457,8 @@ def report_text(result: Mapping[str, Any]) -> str:
     per_burst = list(result.get("background_per_burst") or [])
     fitted = dict(result.get("background_fitted") or {})
     source = result.get("background")
+    used = ", ".join(f"{k} {float(v):.3g}" for k, v in dict(result.get("constants") or {}).items()
+                     if str(k).startswith("Bg_"))
     if source == "fit":
         lines += [
             "",
@@ -460,15 +468,19 @@ def report_text(result: Mapping[str, Any]) -> str:
             tr("Background: the reference populations were too small to fit one — the "
                "window's constants were used"),
         ]
-    elif source == "measurement":
+    elif source in ("run", "buffer"):
+        where = tr("the run's record") if source == "run" else tr("the buffer measurement")
         lines += [
             "",
-            tr("Background: per burst, from this measurement's own estimate "
-               "({columns})").format(columns=", ".join(per_burst))
+            tr("Background: {where} ({values} kHz) × burst duration").format(
+                where=where, values=used)
             if per_burst else
-            tr("Background: the container has no stored estimate — the window's own "
-               "constants were used"),
+            tr("Background: no {where} — the window's Bg_<detector> were used").format(
+                where=where),
         ]
+    elif source == "fixed":
+        lines += ["", tr("Background: the window's Bg_<detector> ({values} kHz) × burst "
+                         "duration").format(values=used)]
     elif source == "none":
         lines += ["", tr("Background: none (set to zero)")]
     summary = population_summary(result)

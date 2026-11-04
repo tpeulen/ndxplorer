@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 
@@ -10,7 +11,7 @@ import pytest
 import tttrlib
 
 SIZE = (1400, 900)
-COLUMNS = ("Number of Photons", "Duration (ms)", "Tau (green)", "FRET efficiency")
+COLUMNS = ("Number of Photons", "Duration (ms)", "Tau (G|G)", "FRET efficiency")
 
 
 @pytest.fixture(autouse=True)
@@ -83,26 +84,26 @@ def names_in(path):
 def set_up_view(app):
     """Axes, colours, gates of three kinds, clusters, a vector curve, a Gaussian."""
     model = app.model
-    model.set_parameter("x", "Tau (green)")
+    model.set_parameter("x", "Tau (G|G)")
     model.set_parameter("y", "FRET efficiency")
     model.x.bins_2d, model.x.lo, model.x.hi, model.x.log = 23, 2.0, 90.0, True
     model.y.norm = True
     model.colormap, model.log_counts, model.mask_nan = "magma", True, False
     model.add_interval("Duration (ms)", 10.0, 60.0)
-    model.gates.add_gaussian(model.index_of("Tau (green)"), model.index_of("FRET efficiency"),
+    model.gates.add_gaussian(model.index_of("Tau (G|G)"), model.index_of("FRET efficiency"),
                              [40.0, 50.0], [[30.0, 2.0], [2.0, 40.0]], sigma=2.0, name="G")
     from ndxplorer.core.data_source import MaskDataSelection
 
     mask = np.zeros((5, 4), dtype=np.uint8)
     mask[1:3, 1:3] = 1
     model.gates.add_selection(MaskDataSelection(
-        model.index_of("Tau (green)"), model.index_of("Number of Photons"), mask,
+        model.index_of("Tau (G|G)"), model.index_of("Number of Photons"), mask,
         np.linspace(0, 100, 5), np.linspace(0, 100, 6), name="painted"))
     model.invalidate()
     analysis = feature(app, "analysis")
     labels = (model.source.column_values("FRET efficiency") > 50).astype(np.int64)
     analysis.set_clusters(labels, np.full(len(labels), 0.9), {"method": "kmeans",
-                                                               "columns": {"Tau (green)"}})
+                                                               "columns": {"Tau (G|G)"}})
     analysis.selected_cluster, analysis.cluster_colours = 1, True
     analysis.gaussians.add((30.0, 40.0), np.diag([25.0, 16.0]), 0.7)
     overlays = feature(app, "overlays")
@@ -130,7 +131,7 @@ def test_the_view_survives_save_and_reopen(tmp_path):
     again = open_app(path)
     model = again.model
     assert "Restored the session" in again.status and "not restored" not in again.status
-    assert (model.x.name, model.y.name) == ("Tau (green)", "FRET efficiency")
+    assert (model.x.name, model.y.name) == ("Tau (G|G)", "FRET efficiency")
     assert (model.x.bins_2d, model.x.lo, model.x.hi, model.x.log) == (23, 2.0, 90.0, True)
     assert model.y.norm and model.log_counts and not model.mask_nan
     assert model.colormap == "magma"
@@ -187,7 +188,7 @@ def test_a_state_from_another_table_applies_what_still_fits(tmp_path):
     again = open_app(other)
     model = again.model
     status = again.status
-    assert "not restored" in status and "Tau (green)" in status
+    assert "not restored" in status and "Tau (G|G)" in status
     assert "cluster labels" in status
     assert model.y.name == "FRET efficiency" and model.colormap == "magma"
     assert [g["kind"] for g in model.gate_records()] == ["Interval"]     # 2-D gates need Tau
@@ -221,10 +222,10 @@ def test_a_bare_app_and_a_capture_replay_never_write_unasked(tmp_path):
         assert app.open_path(str(first))
         draw(app)
         app.model.set_parameter("x", "Duration (ms)")
-        app.model.add_interval("Tau (green)", 10.0, 20.0)
+        app.model.add_interval("Tau (G|G)", 10.0, 20.0)
         draw(app)
         assert app.open_path(str(second))                # leaving the first
-        app.model.set_parameter("x", "Tau (green)")
+        app.model.set_parameter("x", "Tau (G|G)")
         draw(app)
         app.close()
     assert "ndx_session" not in names_in(first) + names_in(second)
@@ -323,3 +324,28 @@ def test_the_browser_writes_into_its_copy_and_downloads_it(tmp_path, monkeypatch
     state = latest_session(str(downloaded))
     assert state["state"]["view"]["axes"]["x"]["name"] == "Duration (ms)"
     app.close()
+
+
+def test_a_session_saved_under_the_old_column_names_restores(tmp_path):
+    """A state saved before the detector names (``Tau (green)``) on a table the loader now
+    reads as ``Tau (G|G)`` is the same table, and every name in it is read the new way."""
+    from ndxplorer.io.session_io import latest_session, payload, save_session
+
+    source = make_pto(tmp_path / "a.pto", columns=("Number of Photons", "Duration (ms)",
+                                                    "Tau (green)", "FRET efficiency"))
+    app = open_app(source)
+    assert "Tau (G|G)" in app.model.parameter_names        # renamed when read
+    set_up_view(app)
+    app.run_action("save_session")
+    saved = latest_session(str(source))
+    app.close()
+    old = json.loads(json.dumps(saved).replace("Tau (G|G)", "Tau (green)"))
+    old["table"]["columns"] = [c.replace("Tau (G|G)", "Tau (green)")
+                               for c in saved["table"]["columns"]]
+    assert save_session(str(source), payload(old["state"], old["table"],
+                                             old["table"]["columns"]))["ok"]
+    again = open_app(source)
+    assert "not restored" not in again.status, again.status
+    assert again.model.x.name == "Tau (G|G)"
+    assert [g["kind"] for g in again.model.gate_records()] == ["Interval", "G2D", "Mask"]
+    again.close()

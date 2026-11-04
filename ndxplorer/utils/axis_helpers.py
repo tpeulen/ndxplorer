@@ -185,7 +185,7 @@ def compute_axis_max(values, scale: str = "lin") -> float:
 
 #: A key of the axis settings that is a pattern, not a parameter name: the rest
 #: is a regular expression the whole parameter name must match
-#: (``"re:g( \\(.+\\))?"`` covers ``g``, ``g (green)``, ``g (red)``, ...).
+#: (``"re:g( \\(.+\\))?"`` covers ``g``, ``g (G|G)``, ``g (R|G)``, ...).
 AXIS_PATTERN_PREFIX = "re:"
 
 

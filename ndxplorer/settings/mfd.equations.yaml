@@ -25,8 +25,8 @@
     'Number of Photons (R|G)' / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')
 - Fg: >-
     'Number of Photons (G|G)' - 'Bg_G|G' * 'Duration (ms)'
-# The leakage is a fraction of the donor's fluorescence, so of Fg (the donor
-# channel's background does not leak into the acceptor channel).
+# The leakage is a fraction of the donor's fluorescence, so of Fg (the background
+# on G|G does not leak into R|G).
 - Fr: >-
     'Number of Photons (R|G)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg'
 - Fg/Fr: >-
@@ -219,7 +219,7 @@
 #   s corr = (g_irf s - s_irf g) / ((1 - f_bg) |z_irf|^2)
 # 'g corr' / 's corr' without a detector are referenced to the IRF only: a row
 # that names no detector has no background rate to take out.
-# The defaults (g_irf, s_irf) = (1, 0) and Bg = 0 leave g, s unchanged.
+# The defaults (g_irf, s_irf) = (1, 0) and Bg_<detector> = 0 leave g, s unchanged.
 - g corr: >-
     ('g_irf' * 'g' + 's_irf' * 's') / ('g_irf'**2. + 's_irf'**2.)
 - s corr: >-

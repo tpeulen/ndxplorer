@@ -217,11 +217,35 @@ def reader_for(kind: Optional[str], paths: Paths,
     return reader.read_csv, items
 
 
+def current_names(source) -> List[str]:
+    """Rename *source*'s columns written before the current names, in place.
+
+    The one read-side rename of older tables
+    (:func:`ndxplorer.core.detector_names.current_name`): ``Tau (green)`` ->
+    ``Tau (G|G)``, ``Green Count Rate (KHz)`` -> ``G|G Count Rate (KHz)``,
+    ``S prompt green (kHz) | 0-2048`` -> ``S prompt G|G (kHz) | 0:2048``. A
+    name already taken is left as it is. Returns the renamed columns' new names.
+    """
+    from ..core.detector_names import current_name
+
+    names = list(source.parameter_names)
+    taken = set(names)
+    renamed = []
+    for name in names:
+        new = current_name(name)
+        if new != name and new not in taken and source.rename_column(name, new):
+            taken.add(new)
+            renamed.append(new)
+    return renamed
+
+
 def read(paths: Paths, kind: Optional[str] = None, merge_mode: str = "columns",
          store: Optional[str] = None):
     """Read *paths* with the reader for *kind*; the raw table, no equation columns."""
     data_reader, argument = reader_for(kind, paths, merge_mode, store)
     source = data_reader(argument)
+    if source is not None and hasattr(source, "rename_column"):
+        current_names(source)
     if source is not None and hasattr(source, "source_paths"):
         # Remembered on the table itself: "Send selection to" must find the
         # measurement files a bare ``First File`` name stands for, and the

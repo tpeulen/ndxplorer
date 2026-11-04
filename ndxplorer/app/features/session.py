@@ -186,7 +186,12 @@ class SessionFeature(Feature):
             return None
         model = self.app.model
         table = dict(saved.get("table") or {})
-        same = (table.get("columns_sha256") == self.identity.get("columns_sha256")
+        names = list(model.parameter_names)
+        # A state saved before the current column names (``Tau (green)``, ``| 0-2048``) is
+        # of the same table: its names are read as the loader renamed the columns.
+        renamed = [_current(str(c), set(names)) for c in table.get("columns") or []]
+        same = ((table.get("columns_sha256") == self.identity.get("columns_sha256")
+                 or (renamed and renamed == [str(c) for c in self.columns]))
                 and table.get("n_rows") == self.identity.get("n_rows"))
         ctx = SessionContext(model.parameter_names, model.source.size, saved, same,
                              newer_calibration=self._calibration_newer(saved))
@@ -194,7 +199,7 @@ class SessionFeature(Feature):
             ctx.skip(tr("saved on another table") if ctx.rows_match else
                      tr("saved on {saved} rows, {now} now").format(saved=table.get("n_rows"),
                                                                   now=model.source.size))
-        state = dict(saved.get("state") or {})
+        state = _current_names(dict(saved.get("state") or {}), set(names))
         apply(self.app, state, ctx)
         self._limits = colour_limits(dict(state.get("view") or {}))
         self._baseline, self._baseline_due = None, True
@@ -258,3 +263,29 @@ class SessionFeature(Feature):
 
 def create(app) -> SessionFeature:
     return SessionFeature(app)
+
+
+def _current(name: str, names) -> str:
+    """*name* as the loader renames a column (:func:`ndxplorer.core.detector_names.current_name`),
+    when the table has it under that name; else as it is."""
+    from ...core.detector_names import current_name
+
+    if name in names:
+        return name
+    new = current_name(name)
+    return new if new in names else name
+
+
+def _current_names(value, names):
+    """A saved state with every column name in it read under the current names: the
+    read-side rename of a session saved before them (keys and values, recursively)."""
+    if isinstance(value, str):
+        return _current(value, names)
+    if isinstance(value, dict):
+        return {(_current(k, names) if isinstance(k, str) else k): _current_names(v, names)
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [_current_names(v, names) for v in value]
+    if isinstance(value, tuple):
+        return tuple(_current_names(v, names) for v in value)
+    return value

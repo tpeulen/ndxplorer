@@ -178,11 +178,11 @@ REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-11-04'}
 #: Constants that are no longer ndX's, and the day they went: a user file
 #: written before that day loses them on load. 2026-11-04: the background
 #: constants are ``Bg_<detector>`` rates (kHz) only -- no ``Bg``/``Br``/``By``,
-#: no ``B_<detector>``, no photon numbers ``n_bg`` and no background phasor.
+#: no ``B_<detector>``, no photon numbers ``n_bg`` and no background phasor.  nomenclature: ok
 RETIRED: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     'mfd.constants.json': ('2026-11-04', (
-        'Bg', 'Br', 'By', 'B_G|G', 'B_R|G', 'B_R|R',
-        'n_bg', 'n_bg (G|G)', 'n_bg (R|G)', 'g_bg', 's_bg')),
+        'Bg', 'Br', 'By', 'B_G|G', 'B_R|G', 'B_R|R',  # nomenclature: ok (dropped on load)
+        'n_bg', 'n_bg (G|G)', 'n_bg (R|G)', 'g_bg', 's_bg')),  # nomenclature: ok
 }
 
 

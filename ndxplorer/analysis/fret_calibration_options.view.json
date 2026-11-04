@@ -1,5 +1,5 @@
 {
- "_comment": "Options for the ndX 'FRET calibration' action. The factor toggles are the point: the calibration always runs in full, but only the selected factors are written into the window, so a gamma determined on a reference sample is not replaced by a worse one fitted from this measurement's own populations. The background is a separate choice because it is an input rather than something the calibration determines. The Populations panel chooses population-wise gamma (tttrlib's species_factors, as off / auto / on) and the gating dimensions; the app disables the dimensions the loaded table has no column for.",
+ "_comment": "Options for the ndX 'FRET calibration' action. The factor toggles are the point: the calibration always runs in full, but only the selected factors are written into the window, so a gamma determined on a reference sample is not replaced by a worse one fitted from this measurement's own populations. The background is a separate choice because it is an input rather than something the calibration determines; the dialog greys the sources the measurement does not store and shows the Bg_<detector> rates it will use. The Populations panel chooses population-wise gamma (tttrlib's species_factors, as off / auto / on) and the gating dimensions; the dialog names the lifetime and anisotropy dimensions after the detector column it reads (Tau (G|G), r (R|R)) and disables those the loaded table has no column for.",
  "sections": [
   {
    "type": "panel",
@@ -9,52 +9,67 @@
    "sections": [
     {
      "type": "toggle",
-     "label": "\u03b1 leakage",
+     "label": "α leakage",
      "attr": "fit_alpha",
-     "description": "Donor emission detected in the acceptor channel. Taken from the donor-only population, so it needs one."
+     "description": "Leakage: the fraction of the G|G signal (donor emission) detected on R|G. Taken from the donor-only population, so it needs one."
     },
     {
      "type": "toggle",
-     "label": "\u03b4 direct excitation",
+     "label": "δ direct excitation",
      "attr": "fit_delta",
-     "description": "Acceptor excited by the donor laser. Taken from the acceptor-only population, so it needs one."
+     "description": "Direct excitation: R|G signal from the acceptor excited by the green laser, relative to R|R. Taken from the acceptor-only population, so it needs one."
     },
     {
      "type": "toggle",
-     "label": "\u03b3 detection / QY",
+     "label": "γ detection / QY",
      "attr": "fit_gamma",
-     "description": "Detection efficiency times quantum-yield ratio. From the 1/S = \u03a9 + \u03a3\u00b7E fit across FRET sub-populations, or from the donor lifetime. Turn this off to keep a \u03b3 you determined on a reference sample."
+     "description": "Detection efficiency times quantum-yield ratio of R|G against G|G. From the 1/S = Ω + Σ·E fit across FRET sub-populations, or from the G|G lifetime. Turn this off to keep a γ you determined on a reference sample."
     },
     {
      "type": "toggle",
-     "label": "\u03b2 excitation flux",
+     "label": "β excitation flux",
      "attr": "fit_beta",
-     "description": "Ratio of the two lasers' excitation flux and cross-sections. Comes from the same E-S fit as \u03b3."
+     "description": "Excitation-flux and cross-section ratio of the two lasers (R|R against G|G + R|G). Comes from the same E-S fit as γ."
     },
     {
      "type": "toggle",
-     "label": "R\u2080 F\u00f6rster radius",
+     "label": "R₀ Förster radius",
      "attr": "fit_r0",
-     "description": "Not a correction factor \u2014 it converts efficiency to distance. Off by default: it belongs to the dye pair and its environment, not to this measurement."
+     "description": "Not a correction factor — it converts efficiency to distance. Off by default: it belongs to the dye pair and its environment, not to this measurement."
     }
    ]
   },
   {
    "type": "panel",
    "title": "Background",
-   "description": "Backgrounds are an input to the calibration, not one of its factors \u2014 unless you ask it to fit them, which is what 'fit' does.",
+   "description": "The detectors' background rates Bg_<detector> (kHz) are an input to the calibration, not one of its factors. Each burst loses rate × its duration.",
    "sections": [
     {
      "type": "choice",
      "label": "Take from",
      "attr": "background",
+     "style": "radio_list",
      "options": [
+      "run",
+      "buffer",
       "fixed",
-      "measurement",
       "fit",
       "none"
      ],
-     "description": "'fixed' holds the window's Bg_G|G / Bg_R|G / Bg_R|R as they stand: rates in kHz, subtracted as rate \u00d7 burst duration, so a 4 ms burst carries four times the background of a 1 ms one. The calibration never changes them. Burst Analysis fills them with the background it estimated for this measurement, so they are measured, not guessed; edit them in the Parameters tab to hold other values.\n\n'measurement' reads the rates stored in this measurement's container instead of the window's (the same estimate, unless the window's were edited). Falls back to 'fixed' when the container has none.\n\n'fit' determines them from the reference populations themselves \u2014 an acceptor-only burst has no donor, so what appears in the donor channel is background; a donor-only burst has no acceptor, so what appears under acceptor excitation is background; and the leakage line I_DA = \u03b1\u00b7I_DD + bg_da gives the third as its intercept. It needs well-populated donor-only and acceptor-only populations and is unreliable without them; it costs a second calibration pass.\n\n'none' subtracts nothing.\n\nThis is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population."
+     "labels": [
+      "Run (Bg_G|G …)",
+      "Buffer",
+      "Fixed (ndX parameters)",
+      "Fit (reference populations)",
+      "None"
+     ],
+     "descriptions_source": "background_notes",
+     "enabled_source": "background_enabled",
+     "description": "Where Bg_G|G, Bg_R|G and Bg_R|R come from. Rates in kHz, subtracted as rate × the burst's duration, so a 4 ms burst carries four times the background of a 1 ms one.\n\nRun: the run's own background record (<run>/background: the strict selection of background photons around its bursts). The default when the run has one.\nBuffer: a buffer measurement's rates (Data Selection's Buffer row).\nFixed: the window's Bg_<detector> parameters as they stand (Parameters tab); the calibration never changes them.\nFit: from the reference populations — an acceptor-only burst has nothing on G|G but background, a donor-only burst nothing on R|R, and the leakage line R|G = α·G|G + Bg_R|G·T gives the third. Needs well-populated donor-only and acceptor-only populations; costs a second calibration pass.\nNone: subtracts nothing.\n\nThis is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population."
+    },
+    {
+     "type": "info",
+     "source": "background_values_text"
     },
     {
      "type": "value",
@@ -64,7 +79,7 @@
      "minimum": 3,
      "maximum": 100000,
      "step": 10,
-     "description": "Smallest donor-only / acceptor-only population accepted when fitting a background. Below it that channel is left at whatever it had rather than guessed from a handful of bursts."
+     "description": "Smallest donor-only / acceptor-only population accepted when fitting a background (Fit). Below it that detector keeps its Bg_<detector> rather than one guessed from a handful of bursts."
     }
    ]
   },
@@ -72,7 +87,7 @@
    "type": "panel",
    "title": "Populations",
    "n_col": 1,
-   "description": "Whether the correction factors may differ between the FRET populations, and what the populations are told apart by. A population-wise \u03b3 is written as a vector constant (\u03b3[FRET 1], \u03b3[FRET 2]\u2026) that the Parameters tab lists as an expandable row; to go back to one value, right-click it there and choose Make scalar.",
+   "description": "Whether the correction factors may differ between the FRET populations, and what the populations are told apart by. A population-wise γ is written as a vector constant (γ[FRET 1], γ[FRET 2]…) that the Parameters tab lists as an expandable row; to go back to one value, right-click it there and choose Make scalar.",
    "sections": [
     {
      "type": "choice",
@@ -83,7 +98,7 @@
       "auto",
       "on"
      ],
-     "description": "One \u03b3 for all FRET populations, or one per population. A local environment can change a dye's quantum yield in one population, and with it that population's \u03b3; \u03b2, \u03b1 and \u03b4 stay shared.\n\n'Off' writes one global factor set, as before \u2014 the per-population model is not tried.\n'Auto' (default) fits both a shared and a per-population \u03b3 and keeps the per-population one only when it lowers the BIC.\n'On' writes the per-population \u03b3 whenever it is identifiable, even when the BIC prefers the shared one.\n\nPer-population \u03b3 is only identifiable with lifetimes: every FRET population needs a donor lifetime (the static FRET line pins its E), and there must be at least two populations. Without a donor lifetime column all three modes give the same scalar result. Written \u03b3 vectors appear in the Parameters tab; right-click > Make scalar removes one again. The test itself is cheap; it is the gating dimensions below that cost time.",
+     "description": "One γ for all FRET populations, or one per population. A local environment can change a dye's quantum yield in one population, and with it that population's γ; β, α and δ stay shared.\n\n'Off' writes one global factor set, as before — the per-population model is not tried.\n'Auto' (default) fits both a shared and a per-population γ and keeps the per-population one only when it lowers the BIC.\n'On' writes the per-population γ whenever it is identifiable, even when the BIC prefers the shared one.\n\nPer-population γ is only identifiable with lifetimes: every FRET population needs a G|G lifetime, Tau (G|G) (the static FRET line pins its E), and there must be at least two populations. Without a Tau (G|G) column all three modes give the same scalar result. Written γ vectors appear in the Parameters tab; right-click > Make scalar removes one again. The test itself is cheap; it is the gating dimensions below that cost time.",
      "labels": [
       "Off",
       "Auto",
@@ -108,43 +123,43 @@
      "type": "panel",
      "title": "Gating dimensions",
      "n_col": 3,
-     "description": "What the populations are told apart by. S alone is the stoichiometry gating (fast, the default); any other ticked dimension switches to the multidimensional mixture over all ticked ones, about ten times slower (25 s instead of 2.4 s on cal1). Dimensions this measurement has no column for are disabled; their tooltip says which column is missing.",
+     "description": "What the populations are told apart by. S alone is the stoichiometry gating (fast, the default); any other ticked dimension switches to the multidimensional mixture over all ticked ones, about ten times slower (25 s instead of 2.4 s on cal1). Lifetimes and anisotropies are named after the detector column they are read from; dimensions this measurement has no column for are disabled, their tooltip says which column is missing.",
      "sections": [
       {
        "type": "toggle",
-       "label": "S stoichiometry",
+       "label": "S",
        "attr": "gate_S",
        "description": "Corrected stoichiometry, computed from the counts, so every ALEX/PIE measurement has it. Ticked alone it is the stoichiometry gating the calibration always used (fast)."
       },
       {
        "type": "toggle",
-       "label": "E efficiency",
+       "label": "E",
        "attr": "gate_E",
        "description": "Corrected FRET efficiency, computed from the counts. Ticking it switches to the multidimensional mixture over every ticked dimension, which separates FRET populations the stoichiometry alone lumps together. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
       },
       {
        "type": "toggle",
-       "label": "\u03c4_D donor lifetime",
+       "label": "τ (G|G)",
        "attr": "gate_tau_d",
-       "description": "Per-burst donor lifetime. Separates species at equal E but different lifetime (dynamics, a changed quantum yield), and it is what makes population-wise \u03b3 identifiable. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
+       "description": "Per-burst lifetime on G|G, Tau (G|G) (the donor). Separates species at equal E but different lifetime (dynamics, a changed quantum yield), and it is what makes population-wise γ identifiable. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
       },
       {
        "type": "toggle",
-       "label": "\u03c4_A acceptor lifetime",
+       "label": "τ (R|R)",
        "attr": "gate_tau_a",
-       "description": "Per-burst acceptor lifetime. Tracks the acceptor quantum yield of each population, the usual reason a population has its own \u03b3. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
+       "description": "Per-burst lifetime on R|R, Tau (R|R) (else R|G, Tau (R|G)). Tracks the acceptor quantum yield of each population, the usual reason a population has its own γ. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
       },
       {
        "type": "toggle",
-       "label": "r_D donor anisotropy",
+       "label": "r (G|G)",
        "attr": "gate_r_d",
-       "description": "Per-burst donor anisotropy: separates populations whose donor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
+       "description": "Per-burst anisotropy on G|G, r (G|G): separates populations whose donor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
       },
       {
        "type": "toggle",
-       "label": "r_A acceptor anisotropy",
+       "label": "r (R|R)",
        "attr": "gate_r_a",
-       "description": "Per-burst acceptor anisotropy: separates populations whose acceptor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
+       "description": "Per-burst anisotropy on R|R, r (R|R) (else R|G, r (R|G)): separates populations whose acceptor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts)."
       }
      ]
     }
@@ -158,7 +173,7 @@
    "sections": [
     {
      "type": "choice",
-     "label": "\u03b3 from",
+     "label": "γ from",
      "attr": "gamma_source",
      "options": [
       "auto",
@@ -166,7 +181,13 @@
       "lifetime",
       "combined"
      ],
-     "description": "'es' is the 1/S = \u03a9 + \u03a3\u00b7E fit and needs at least two FRET sub-populations; 'lifetime' uses the static FRET line and works on a single population, but needs a per-burst donor lifetime and a trustworthy \u03c4_D(0); 'combined' is the precision-weighted mean; 'auto' takes the E-S fit and falls back to the lifetime. The two routes are independent, so their disagreement is itself a diagnostic."
+     "description": "E-S fit: the 1/S = Ω + Σ·E fit, needs at least two FRET sub-populations. Lifetime: the static FRET line through Tau (G|G); works on a single population, but needs a per-burst Tau (G|G) and a trustworthy τ_D(0). Combined: the precision-weighted mean. Auto: the E-S fit, else the lifetime. The two routes are independent, so their disagreement is itself a diagnostic.",
+     "labels": [
+      "Auto",
+      "E-S fit",
+      "Lifetime",
+      "Combined"
+     ]
     },
     {
      "type": "toggle",
@@ -182,22 +203,22 @@
      "minimum": 0,
      "maximum": 2000,
      "step": 10,
-     "description": "Resamples used for the factor uncertainties, with the population assignment held fixed. 0 skips them. It is cheap \u2014 the classification, not the resampling, is what costs."
+     "description": "Resamples used for the factor uncertainties, with the population assignment held fixed. 0 skips them. It is cheap — the classification, not the resampling, is what costs."
     },
     {
      "type": "value",
-     "label": "\u03c4_D(0) (ns)",
+     "label": "τ_D(0) (ns)",
      "attr": "donor_lifetime",
      "kind": "float",
      "minimum": 0.01,
      "maximum": 100.0,
      "step": 0.1,
      "decimals": 3,
-     "description": "Donor-only lifetime, which anchors the static FRET line. Only used by the lifetime route; a wrong value there shows up as \u03b3 disagreeing between the two routes."
+     "description": "Donor-only lifetime τ_D(0) on G|G, which anchors the static FRET line. Only used by the lifetime route; a wrong value there shows up as γ disagreeing between the two routes."
     },
     {
      "type": "value",
-     "label": "Linker \u03c3 (\u00c5)",
+     "label": "Linker σ (Å)",
      "attr": "linker_sigma",
      "kind": "float",
      "minimum": 0.0,
@@ -210,15 +231,16 @@
      "type": "toggle",
      "label": "Add accurate E / S / R_DA columns",
      "attr": "inject_columns",
-     "description": "Write the corrected per-burst columns under new names. Not redundant with applying the constants: ndX's own efficiency equation has no direct-excitation term, so constants alone cannot make its native column accurate. Its own columns are left untouched."
+     "description": "Write the corrected per-burst columns under new names (FRET efficiency (accurate), Stoichiometry (accurate), R_DA (accurate)). Not redundant with applying the constants: ndX's own efficiency equation has no direct-excitation term, so constants alone cannot make its native column accurate. Its own columns are left untouched."
     }
-   ], "description": "How the gamma correction factor is obtained for the accurate FRET calibration."
+   ],
+   "description": "How γ, the uncertainties and the static FRET line are obtained."
   },
   {
    "type": "panel",
    "title": "When it finishes",
    "n_col": 1,
-   "description": "Where the result is kept. The measurement container is the default: it already holds the photons, the burst table and the background estimate, and a calibration determined from them belongs in the same file.",
+   "description": "Where the result is kept. The measurement container is the default: it already holds the photons, the burst table and the run's background record, and a calibration determined from them belongs in the same file.",
    "sections": [
     {
      "type": "toggle",

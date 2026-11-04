@@ -7504,5 +7504,229 @@ Dies ist die Korrektur, deren Fehler am schwersten zu sehen ist: Sie verschiebt 
             <source>{value} kHz: the FRET calibration saved in {name}</source>
             <translation>{value} kHz: die in {name} gespeicherte FRET-Kalibrierung</translation>
         </message>
+        <message>
+            <source>All of {lo}:{hi}{unit}</source>
+            <translation>Alles von {lo}:{hi}{unit}</translation>
+        </message>
+        <message>
+            <source>Background: no {where} — the window's Bg_&lt;detector&gt; were used</source>
+            <translation>Hintergrund: kein(e) {where} — die Bg_&lt;detector&gt; des Fensters wurden verwendet</translation>
+        </message>
+        <message>
+            <source>Background: the window's Bg_&lt;detector&gt; ({values} kHz) × burst duration</source>
+            <translation>Hintergrund: die Bg_&lt;detector&gt; des Fensters ({values} kHz) × Burstdauer</translation>
+        </message>
+        <message>
+            <source>Background: {where} ({values} kHz) × burst duration</source>
+            <translation>Hintergrund: {where} ({values} kHz) × Burstdauer</translation>
+        </message>
+        <message>
+            <source>Buffer</source>
+            <translation>Puffer</translation>
+        </message>
+        <message>
+            <source>Combined</source>
+            <translation>Kombiniert</translation>
+        </message>
+        <message>
+            <source>Detection efficiency times quantum-yield ratio of R|G against G|G. From the 1/S = Ω + Σ·E fit across FRET sub-populations, or from the G|G lifetime. Turn this off to keep a γ you determined on a reference sample.</source>
+            <translation>Detektionseffizienz mal Quantenausbeute-Verhältnis von R|G gegenüber G|G. Aus dem Fit 1/S = Ω + Σ·E über die FRET-Subpopulationen oder aus der G|G-Lebensdauer. Ausschalten, um ein an einer Referenzprobe bestimmtes γ zu behalten.</translation>
+        </message>
+        <message>
+            <source>Direct excitation: R|G signal from the acceptor excited by the green laser, relative to R|R. Taken from the acceptor-only population, so it needs one.</source>
+            <translation>Direktanregung: R|G-Signal des vom grünen Laser angeregten Akzeptors, relativ zu R|R. Aus der Nur-Akzeptor-Population, braucht also eine.</translation>
+        </message>
+        <message>
+            <source>Donor-only lifetime τ_D(0) on G|G, which anchors the static FRET line. Only used by the lifetime route; a wrong value there shows up as γ disagreeing between the two routes.</source>
+            <translation>Nur-Donor-Lebensdauer τ_D(0) auf G|G, die die statische FRET-Linie verankert. Nur vom Lebensdauer-Weg verwendet; ein falscher Wert zeigt sich als γ, das zwischen den beiden Wegen abweicht.</translation>
+        </message>
+        <message>
+            <source>E-S fit</source>
+            <translation>E-S-Fit</translation>
+        </message>
+        <message>
+            <source>E-S fit: the 1/S = Ω + Σ·E fit, needs at least two FRET sub-populations. Lifetime: the static FRET line through Tau (G|G); works on a single population, but needs a per-burst Tau (G|G) and a trustworthy τ_D(0). Combined: the precision-weighted mean. Auto: the E-S fit, else the lifetime. The two routes are independent, so their disagreement is itself a diagnostic.</source>
+            <translation>E-S-Fit: der Fit 1/S = Ω + Σ·E, braucht mindestens zwei FRET-Subpopulationen. Lebensdauer: die statische FRET-Linie durch Tau (G|G); funktioniert mit einer einzigen Population, braucht aber ein Tau (G|G) pro Burst und ein verlässliches τ_D(0). Kombiniert: das präzisionsgewichtete Mittel. Auto: der E-S-Fit, sonst die Lebensdauer. Die beiden Wege sind unabhängig, ihre Abweichung ist also selbst eine Diagnose.</translation>
+        </message>
+        <message>
+            <source>Excitation-flux and cross-section ratio of the two lasers (R|R against G|G + R|G). Comes from the same E-S fit as γ.</source>
+            <translation>Verhältnis von Anregungsfluss und Wirkungsquerschnitt der beiden Laser (R|R gegenüber G|G + R|G). Kommt aus demselben E-S-Fit wie γ.</translation>
+        </message>
+        <message>
+            <source>Fit (reference populations)</source>
+            <translation>Fit (Referenzpopulationen)</translation>
+        </message>
+        <message>
+            <source>Fixed (ndX parameters)</source>
+            <translation>Fest (ndX-Parameter)</translation>
+        </message>
+        <message>
+            <source>How γ, the uncertainties and the static FRET line are obtained.</source>
+            <translation>Wie γ, die Unsicherheiten und die statische FRET-Linie bestimmt werden.</translation>
+        </message>
+        <message>
+            <source>Leakage: the fraction of the G|G signal (donor emission) detected on R|G. Taken from the donor-only population, so it needs one.</source>
+            <translation>Leakage: der Anteil des G|G-Signals (Donoremission), der auf R|G detektiert wird. Aus der Nur-Donor-Population, braucht also eine.</translation>
+        </message>
+        <message>
+            <source>Lifetime</source>
+            <translation>Lebensdauer</translation>
+        </message>
+        <message>
+            <source>No buffer measurement is stored with these bursts.</source>
+            <translation>Zu diesen Bursts ist keine Puffermessung gespeichert.</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Keine</translation>
+        </message>
+        <message>
+            <source>One scale</source>
+            <translation>Eine Skala</translation>
+        </message>
+        <message>
+            <source>One γ for all FRET populations, or one per population. A local environment can change a dye's quantum yield in one population, and with it that population's γ; β, α and δ stay shared.
+
+'Off' writes one global factor set, as before — the per-population model is not tried.
+'Auto' (default) fits both a shared and a per-population γ and keeps the per-population one only when it lowers the BIC.
+'On' writes the per-population γ whenever it is identifiable, even when the BIC prefers the shared one.
+
+Per-population γ is only identifiable with lifetimes: every FRET population needs a G|G lifetime, Tau (G|G) (the static FRET line pins its E), and there must be at least two populations. Without a Tau (G|G) column all three modes give the same scalar result. Written γ vectors appear in the Parameters tab; right-click &gt; Make scalar removes one again. The test itself is cheap; it is the gating dimensions below that cost time.</source>
+            <translation>Ein γ für alle FRET-Populationen oder eines pro Population. Eine lokale Umgebung kann die Quantenausbeute eines Farbstoffs in einer Population ändern und damit das γ dieser Population; β, α und δ bleiben gemeinsam.
+
+'Aus' schreibt einen globalen Faktorsatz, wie bisher — das Modell pro Population wird nicht versucht.
+'Auto' (Standard) fittet ein gemeinsames und ein γ pro Population und behält das pro Population nur, wenn es das BIC senkt.
+'Ein' schreibt das γ pro Population, sobald es identifizierbar ist, auch wenn das BIC das gemeinsame bevorzugt.
+
+Ein γ pro Population ist nur mit Lebensdauern identifizierbar: jede FRET-Population braucht eine G|G-Lebensdauer, Tau (G|G) (die statische FRET-Linie legt ihr E fest), und es muss mindestens zwei Populationen geben. Ohne Tau (G|G)-Spalte liefern alle drei Modi dasselbe skalare Ergebnis. Geschriebene γ-Vektoren erscheinen im Parameter-Tab; Rechtsklick &gt; Skalar machen entfernt einen wieder. Der Test selbst ist billig; Zeit kosten die Gating-Dimensionen unten.</translation>
+        </message>
+        <message>
+            <source>Per-burst anisotropy on G|G, r (G|G): separates populations whose donor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts).</source>
+            <translation>Anisotropie pro Burst auf G|G, r (G|G): trennt Populationen, deren Donor festsitzt. Kosten: das mehrdimensionale Gating ist etwa zehnmal langsamer als das Stöchiometrie-Gating (25 s statt 2,4 s bei der Messung cal1, 44 270 Bursts).</translation>
+        </message>
+        <message>
+            <source>Per-burst anisotropy on R|R, r (R|R) (else R|G, r (R|G)): separates populations whose acceptor is stuck. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts).</source>
+            <translation>Anisotropie pro Burst auf R|R, r (R|R) (sonst R|G, r (R|G)): trennt Populationen, deren Akzeptor festsitzt. Kosten: das mehrdimensionale Gating ist etwa zehnmal langsamer als das Stöchiometrie-Gating (25 s statt 2,4 s bei der Messung cal1, 44 270 Bursts).</translation>
+        </message>
+        <message>
+            <source>Per-burst lifetime on G|G, Tau (G|G) (the donor). Separates species at equal E but different lifetime (dynamics, a changed quantum yield), and it is what makes population-wise γ identifiable. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts).</source>
+            <translation>Lebensdauer pro Burst auf G|G, Tau (G|G) (der Donor). Trennt Spezies mit gleichem E, aber verschiedener Lebensdauer (Dynamik, geänderte Quantenausbeute), und macht ein γ pro Population erst identifizierbar. Kosten: das mehrdimensionale Gating ist etwa zehnmal langsamer als das Stöchiometrie-Gating (25 s statt 2,4 s bei der Messung cal1, 44 270 Bursts).</translation>
+        </message>
+        <message>
+            <source>Per-burst lifetime on R|R, Tau (R|R) (else R|G, Tau (R|G)). Tracks the acceptor quantum yield of each population, the usual reason a population has its own γ. Cost: the multidimensional gating is about ten times slower than the stoichiometry gating (25 s instead of 2.4 s on the cal1 measurement, 44 270 bursts).</source>
+            <translation>Lebensdauer pro Burst auf R|R, Tau (R|R) (sonst R|G, Tau (R|G)). Verfolgt die Akzeptor-Quantenausbeute jeder Population, der übliche Grund für ein eigenes γ einer Population. Kosten: das mehrdimensionale Gating ist etwa zehnmal langsamer als das Stöchiometrie-Gating (25 s statt 2,4 s bei der Messung cal1, 44 270 Bursts).</translation>
+        </message>
+        <message>
+            <source>Run (Bg_G|G …)</source>
+            <translation>Run (Bg_G|G …)</translation>
+        </message>
+        <message>
+            <source>Smallest donor-only / acceptor-only population accepted when fitting a background (Fit). Below it that detector keeps its Bg_&lt;detector&gt; rather than one guessed from a handful of bursts.</source>
+            <translation>Kleinste Nur-Donor- / Nur-Akzeptor-Population, die beim Fitten eines Hintergrunds (Fit) akzeptiert wird. Darunter behält dieser Detektor sein Bg_&lt;detector&gt;, statt eines aus einer Handvoll Bursts geratenen.</translation>
+        </message>
+        <message>
+            <source>Tau (G|G) column</source>
+            <translation>Spalte Tau (G|G)</translation>
+        </message>
+        <message>
+            <source>Tau (R|R) or Tau (R|G) column</source>
+            <translation>Spalte Tau (R|R) oder Tau (R|G)</translation>
+        </message>
+        <message>
+            <source>The detectors' background rates Bg_&lt;detector&gt; (kHz) are an input to the calibration, not one of its factors. Each burst loses rate × its duration.</source>
+            <translation>Die Hintergrundraten Bg_&lt;detector&gt; (kHz) der Detektoren sind eine Eingabe der Kalibrierung, keiner ihrer Faktoren. Jeder Burst verliert Rate × seine Dauer.</translation>
+        </message>
+        <message>
+            <source>This run stores no background record.</source>
+            <translation>Dieser Run speichert keinen Hintergrund-Datensatz.</translation>
+        </message>
+        <message>
+            <source>What the populations are told apart by. S alone is the stoichiometry gating (fast, the default); any other ticked dimension switches to the multidimensional mixture over all ticked ones, about ten times slower (25 s instead of 2.4 s on cal1). Lifetimes and anisotropies are named after the detector column they are read from; dimensions this measurement has no column for are disabled, their tooltip says which column is missing.</source>
+            <translation>Wodurch die Populationen unterschieden werden. S allein ist das Stöchiometrie-Gating (schnell, der Standard); jede weitere angehakte Dimension schaltet auf die mehrdimensionale Mischung über alle angehakten um, etwa zehnmal langsamer (25 s statt 2,4 s bei cal1). Lebensdauern und Anisotropien heißen nach der Detektorspalte, aus der sie gelesen werden; Dimensionen, für die diese Messung keine Spalte hat, sind deaktiviert, ihr Tooltip nennt die fehlende Spalte.</translation>
+        </message>
+        <message>
+            <source>Where Bg_G|G, Bg_R|G and Bg_R|R come from. Rates in kHz, subtracted as rate × the burst's duration, so a 4 ms burst carries four times the background of a 1 ms one.
+
+Run: the run's own background record (&lt;run&gt;/background: the strict selection of background photons around its bursts). The default when the run has one.
+Buffer: a buffer measurement's rates (Data Selection's Buffer row).
+Fixed: the window's Bg_&lt;detector&gt; parameters as they stand (Parameters tab); the calibration never changes them.
+Fit: from the reference populations — an acceptor-only burst has nothing on G|G but background, a donor-only burst nothing on R|R, and the leakage line R|G = α·G|G + Bg_R|G·T gives the third. Needs well-populated donor-only and acceptor-only populations; costs a second calibration pass.
+None: subtracts nothing.
+
+This is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population.</source>
+            <translation>Woher Bg_G|G, Bg_R|G und Bg_R|R kommen. Raten in kHz, abgezogen als Rate × Dauer des Bursts, ein 4-ms-Burst trägt also viermal so viel Hintergrund wie einer von 1 ms.
+
+Run: der eigene Hintergrund-Datensatz des Runs (&lt;run&gt;/background: die strikte Auswahl von Hintergrundphotonen um seine Bursts). Der Standard, wenn der Run einen hat.
+Puffer: die Raten einer Puffermessung (Zeile Buffer der Data Selection).
+Fest: die Bg_&lt;detector&gt;-Parameter des Fensters, wie sie sind (Parameter-Tab); die Kalibrierung ändert sie nie.
+Fit: aus den Referenzpopulationen — ein Nur-Akzeptor-Burst hat auf G|G nur Hintergrund, ein Nur-Donor-Burst nichts auf R|R, und die Leakage-Gerade R|G = α·G|G + Bg_R|G·T liefert den dritten. Braucht gut besetzte Nur-Donor- und Nur-Akzeptor-Populationen; kostet einen zweiten Kalibrierdurchlauf.
+Keine: zieht nichts ab.
+
+Dies ist die Korrektur, deren Fehler am schwersten zu sehen ist: sie verschiebt die schwachen Bursts und lässt die hellen, was genau wie eine echte Subpopulation aussieht.</translation>
+        </message>
+        <message>
+            <source>Where the result is kept. The measurement container is the default: it already holds the photons, the burst table and the run's background record, and a calibration determined from them belongs in the same file.</source>
+            <translation>Wo das Ergebnis gespeichert wird. Der Messcontainer ist der Standard: er enthält schon die Photonen, die Bursttabelle und den Hintergrund-Datensatz des Runs, und eine daraus bestimmte Kalibrierung gehört in dieselbe Datei.</translation>
+        </message>
+        <message>
+            <source>Write the corrected per-burst columns under new names (FRET efficiency (accurate), Stoichiometry (accurate), R_DA (accurate)). Not redundant with applying the constants: ndX's own efficiency equation has no direct-excitation term, so constants alone cannot make its native column accurate. Its own columns are left untouched.</source>
+            <translation>Die korrigierten Spalten pro Burst unter neuen Namen schreiben (FRET efficiency (accurate), Stoichiometry (accurate), R_DA (accurate)). Nicht überflüssig neben dem Anwenden der Konstanten: ndX' eigene Effizienzgleichung hat keinen Direktanregungsterm, Konstanten allein können ihre eigene Spalte also nicht genau machen. Seine eigenen Spalten bleiben unverändert.</translation>
+        </message>
+        <message>
+            <source>fitted from the donor-only / acceptor-only bursts</source>
+            <translation>aus den Nur-Donor- / Nur-Akzeptor-Bursts gefittet</translation>
+        </message>
+        <message>
+            <source>not stored</source>
+            <translation>nicht gespeichert</translation>
+        </message>
+        <message>
+            <source>r (G|G)</source>
+            <translation>r (G|G)</translation>
+        </message>
+        <message>
+            <source>r (G|G) column (e.g. 'r Scatter (G|G)')</source>
+            <translation>Spalte r (G|G) (z. B. 'r Scatter (G|G)')</translation>
+        </message>
+        <message>
+            <source>r (R|R)</source>
+            <translation>r (R|R)</translation>
+        </message>
+        <message>
+            <source>r (R|R) or r (R|G) column (e.g. 'r Scatter (R|R)')</source>
+            <translation>Spalte r (R|R) oder r (R|G) (z. B. 'r Scatter (R|R)')</translation>
+        </message>
+        <message>
+            <source>the buffer measurement</source>
+            <translation>die Puffermessung</translation>
+        </message>
+        <message>
+            <source>the bursts carry no container, so no stored background</source>
+            <translation>die Bursts haben keinen Container, also keinen gespeicherten Hintergrund</translation>
+        </message>
+        <message>
+            <source>the measurement has no buffer measurement</source>
+            <translation>die Messung hat keine Puffermessung</translation>
+        </message>
+        <message>
+            <source>the run stores no background record</source>
+            <translation>der Run speichert keinen Hintergrund-Datensatz</translation>
+        </message>
+        <message>
+            <source>the run's record</source>
+            <translation>der Datensatz des Runs</translation>
+        </message>
+        <message>
+            <source>{note}: the window's Bg_&lt;detector&gt; were used</source>
+            <translation>{note}: die Bg_&lt;detector&gt; des Fensters wurden verwendet</translation>
+        </message>
+        <message>
+            <source>τ (G|G)</source>
+            <translation>τ (G|G)</translation>
+        </message>
+        <message>
+            <source>τ (R|R)</source>
+            <translation>τ (R|R)</translation>
+        </message>
     </context>
 </TS>
