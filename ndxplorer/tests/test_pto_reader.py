@@ -120,3 +120,43 @@ def test_list_tables_offers_every_burst_search_and_read_takes_the_chosen_one(con
     assert "Number of Photons" in found[0]["columns"]
     assert read_container(path, table=found[0]["name"]).size == 2
     assert read_container(path).size == 3          # no choice: the newest, as before
+
+
+def test_old_2cde_scores_are_excluded_and_marked_but_recomputed_scores_load(container):
+    path, handle = container
+    search = _add(handle, "burst_table", "bursts", _table(n=[1.0, 2.0]), grain="burst",
+                  operation="burst_selection")
+    _add(handle, "burst_table", "old 2cde", _table(**{"FRET-2CDE": [20, 30], "other": [1, 2]}),
+         grain="burst", operation="burst_2cde", parents=[search])
+    _add(handle, "burst_table", "new 2cde", _table(**{"FRET-2CDE": [3, 4]}),
+         grain="burst", operation="burst_2cde", parents=[search],
+         settings={"stream_algorithm_version": 2})
+    _close(handle)
+    with pytest.warns(UserWarning, match="Outdated 2CDE"):
+        source = read_container(path)
+    store = source.store
+    assert list(store.column(store.find("FRET-2CDE")).numpy()) == [3, 4]
+    assert list(store.column(store.find("other")).numpy()) == [1, 2]
+    assert source.provenance["stale_2cde"] == [
+        {"artifact": "old 2cde", "columns": ["FRET-2CDE"]}
+    ]
+
+
+def test_old_scores_in_primary_and_kc4_are_excluded(container):
+    path, handle = container
+    search = _add(handle, "burst_table", "bursts",
+                  _table(**{"n": [1, 2], "ALEX-2CDE": [40, 50]}),
+                  grain="burst", operation="burst_selection")
+    _add(handle, "burst_table", "old kc4",
+         _table(**{"FRET-2CDE": [20, 30], "correlation": [1, 2]}),
+         grain="burst", operation="burst_correlation", parents=[search])
+    _close(handle)
+    with pytest.warns(UserWarning, match="Outdated 2CDE"):
+        source = read_container(path)
+    assert source.store.find("ALEX-2CDE") < 0
+    assert source.store.find("FRET-2CDE") < 0
+    assert source.store.find("correlation") >= 0
+    assert source.provenance["stale_2cde"] == [
+        {"artifact": "bursts", "columns": ["ALEX-2CDE"]},
+        {"artifact": "old kc4", "columns": ["FRET-2CDE"]},
+    ]

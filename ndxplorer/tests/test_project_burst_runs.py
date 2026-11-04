@@ -33,7 +33,8 @@ def _analysis_container(path):
                  _table(**{"Number of Photons": [50, 70]}),
                  operation="burst_selection", parents=[photons], settings={"L": 60})
     _add(handle, "runA#1/2cde fret", _table(**{"FRET-2CDE": [9.0, 31.0]}),
-         operation="burst_2cde", parents=[first])
+         operation="burst_2cde", parents=[first],
+         settings={"stream_algorithm_version": 2})  # as the 2CDE tool records it
     _add(handle, "runB#2/bi4_bur/m000.bur", _table(**{"Number of Photons": [40, 80]}),
          operation="burst_selection", parents=[photons], settings={"L": 30})
     assert handle.commit()

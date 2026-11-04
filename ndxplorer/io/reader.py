@@ -57,7 +57,7 @@ _HDF5_EXTS = (".h5", ".hdf5")
 _DEFAULT_BURST_EXTRA_ENDINGS: List[str] = ["bg4", "br4", "by4", "bv4", "td4", "2c4"]
 
 #: Keys of a detected text layout; a cached layout lacking one is detected again.
-_FORMAT_KEYS = ("delimiter", "header_line", "data_start", "decimal_comma", "width")
+_FORMAT_KEYS = ("delimiter", "header_line", "data_start", "decimal_comma", "width", "has_duplicates")
 
 def _discover_burst_extra_endings(base_path: pathlib.Path) -> List[str]:
     """Companion endings to merge beside each ``.bur`` in *base_path*.
@@ -70,6 +70,8 @@ def _discover_burst_extra_endings(base_path: pathlib.Path) -> List[str]:
     endings = list(_DEFAULT_BURST_EXTRA_ENDINGS)
     try:
         for child in base_path.iterdir():
+            if child.name.startswith("."):
+                continue
             name = child.name.lower()
             if child.is_dir() and name.endswith("4") and name not in endings:
                 endings.append(name)
@@ -172,6 +174,19 @@ def read_burst_analysis(
     if pto_reader.is_container(base_path):
         return pto_reader.read_container(base_path)
 
+    if base_path.is_dir():
+        if not (base_path / "bi4_bur").is_dir() and not (base_path / "bur").is_dir() and not (base_path / "hdf5").is_dir():
+            subdirs = [
+                d for d in base_path.iterdir()
+                if d.is_dir() and not d.name.startswith(".") and (
+                    (d / "bi4_bur").is_dir() or (d / "bur").is_dir() or (d / "hdf5").is_dir()
+                )
+            ]
+            if subdirs:
+                burstwise_subdirs = [d for d in subdirs if d.name.lower().startswith("burstwise")]
+                base_path = burstwise_subdirs[0] if burstwise_subdirs else subdirs[0]
+                logging.info("Resolved burst analysis directory to child: %s", base_path)
+
     if additional_endings is None:
         # Settings *and* whatever the folder actually contains. The configured
         # list was the only source, so a companion nobody had thought to add to
@@ -270,7 +285,7 @@ def _process_burst_analysis_dir(
     # Prefer HDF5
     hdf5_dir = base_path / "hdf5"
     if hdf5_dir.is_dir():
-        h5 = sorted([p for p in hdf5_dir.iterdir() if p.suffix.lower() in _HDF5_EXTS])
+        h5 = sorted([p for p in hdf5_dir.iterdir() if p.suffix.lower() in _HDF5_EXTS and not p.name.startswith(".")])
         if h5:
             logging.info("Found HDF5: %s", h5[0])
             return read_mfd_hdf5([str(h5[0])])
@@ -279,9 +294,11 @@ def _process_burst_analysis_dir(
     dir_main = base_path / "bi4_bur"
     dir_fallback = base_path / "bur"
     if dir_main.is_dir():
-        bur_files = sorted(dir_main.glob("*.bur")) or sorted(dir_fallback.glob("*.bur"))
+        bur_files = [p for p in sorted(dir_main.glob("*.bur")) if not p.name.startswith(".")]
+        if not bur_files:
+            bur_files = [p for p in sorted(dir_fallback.glob("*.bur")) if not p.name.startswith(".")]
     else:
-        bur_files = sorted(dir_fallback.glob("*.bur"))
+        bur_files = [p for p in sorted(dir_fallback.glob("*.bur")) if not p.name.startswith(".")]
 
     if not bur_files:
         raise FileNotFoundError(tr("No .bur files in 'bi4_bur' or 'bur'."))
@@ -916,15 +933,56 @@ def read_csv_file(filename: str) -> "tttrlib.DataStore":
 def _is_plain_layout(layout: Dict) -> bool:
     """Whether tttrlib's CSV reader takes the file as it is.
 
-    A plain layout is delimited by one character, uses a decimal point, and
-    starts with its header (or with data, when there is no header).
+    A plain layout is delimited by one character, uses a decimal point,
+    starts with its header (or with data, when there is no header), and has
+    no duplicate header column names.
     """
     header_line = layout["header_line"]
     return (
         layout["delimiter"] is not None
         and not layout["decimal_comma"]
+        and not layout.get("has_duplicates", False)
         and (header_line == 0 or (header_line is None and layout["data_start"] == 0))
     )
+
+
+def _deduplicate_header(header: List[str]) -> List[str]:
+    """Ensure all column names in `header` are unique.
+
+    Legacy burstwise files contain duplicate column headers where earlier
+    blocks represent dummy/parallel channels (e.g. `(Green)`, `(Red)`) with
+    count rates of 0, while later blocks `(green)`, `(red)` contain the actual
+    burst count rates. To preserve equations expecting `Green Count Rate (KHz)`
+    and `Red Count Rate (KHz)`, the last occurrence retains the original name,
+    and earlier occurrences are disambiguated (e.g. `Green Count Rate (Green) (KHz)`).
+    Other duplicate columns keep their last occurrence and earlier ones are suffixed with `_1`, `_2`, etc.
+    """
+    from collections import Counter
+    counts = Counter(header)
+    if len(counts) == len(header):
+        return header
+
+    result = list(header)
+    total_counts = Counter(header)
+    occurrence = Counter()
+
+    for i, name in enumerate(header):
+        occurrence[name] += 1
+        occ = occurrence[name]
+        tot = total_counts[name]
+        if tot > 1:
+            if occ < tot:
+                if name == "Green Count Rate (KHz)" and any("(Green)" in h for h in header[max(0, i - 6):i]):
+                    result[i] = "Green Count Rate (Green) (KHz)"
+                elif name == "Red Count Rate (KHz)" and any("(Red)" in h for h in header[max(0, i - 6):i]):
+                    result[i] = "Red Count Rate (Red) (KHz)"
+                else:
+                    result[i] = f"{name}_{occ}"
+            else:
+                result[i] = name
+        else:
+            result[i] = name
+    return result
 
 
 def _normalised_text(path: pathlib.Path, layout: Dict) -> str:
@@ -941,6 +999,7 @@ def _normalised_text(path: pathlib.Path, layout: Dict) -> str:
         lines = f.read().splitlines()
     if header_line is not None:
         header = [t.strip() for t in _tokenize(lines[header_line], delimiter)]
+        header = _deduplicate_header(header)
         first = header_line + 1
     else:
         header = [str(i) for i in range(width)]
@@ -960,13 +1019,20 @@ def _normalised_text(path: pathlib.Path, layout: Dict) -> str:
 
 def _read_text_store(path: pathlib.Path, layout: Dict) -> "tttrlib.DataStore":
     """Read one text table with tttrlib, rewriting its layout first when it is not plain."""
+    store = None
     if _is_plain_layout(layout):
         has_header = layout["header_line"] == 0
-        store = tttrlib.read_csv(str(path), delimiter=layout["delimiter"],
-                                 has_header=has_header, use_float32=True)
-        if not has_header:
-            store = tables.rename_columns(store, [str(i) for i in range(store.n_columns())])
-    else:
+        try:
+            store = tttrlib.read_csv(str(path), delimiter=layout["delimiter"],
+                                     has_header=has_header, use_float32=True)
+            if not has_header:
+                store = tables.rename_columns(store, [str(i) for i in range(store.n_columns())])
+        except Exception as exc:
+            logging.debug("Plain read_csv failed for %s (%s), falling back to normalized text",
+                          path.name, exc)
+            store = None
+
+    if store is None:
         with tempfile.TemporaryDirectory() as tdir:
             normalised = pathlib.Path(tdir) / (path.stem + ".tsv")
             normalised.write_text(_normalised_text(path, layout), encoding="utf-8")
@@ -1165,9 +1231,12 @@ def _detect_table_format(lines: List[str]) -> Dict:
         if len(prev_toks) == complete_cols and _has_alpha(prev_toks):
             use_header_idx = header_prev_idx
 
+    has_duplicates = False
     if use_header_idx is not None:
         data_start = use_header_idx + 1
         header_where = f"line {use_header_idx}"
+        header_tokens = [t.strip() for t in _tokenize(lines[use_header_idx], delim)]
+        has_duplicates = len(header_tokens) != len(set(header_tokens))
     else:
         data_start = first_idx
         header_where = "none"
@@ -1178,6 +1247,7 @@ def _detect_table_format(lines: List[str]) -> Dict:
         data_start=data_start,
         decimal_comma=bool(dec_comma),
         width=int(complete_cols),
+        has_duplicates=bool(has_duplicates),
     )
     sep_show = "<whitespace>" if delim is None else repr(delim)
 

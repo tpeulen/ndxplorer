@@ -90,3 +90,49 @@ def test_read_burst_analysis_merges_bv4_and_2c4(tmp_path):
     cols = ds.parameter_names
     assert "Proximity Ratio Std" in cols  # bv4
     assert "FRET-2CDE" in cols            # 2c4
+
+
+def test_read_burst_analysis_deduplicates_headers_and_ignores_appledouble(tmp_path):
+    burst_dir = tmp_path / "burstwise_All 0.3000#20"
+    bi4_bur = burst_dir / "bi4_bur"
+    bi4_bur.mkdir(parents=True)
+
+    # AppleDouble fake file that sorts before real bur file
+    appledouble = bi4_bur / "._Split_DNA-000000.bur"
+    appledouble.write_bytes(b"\x00\x05\x16\x07Mac OS X ... quarantine metadata")
+
+    header = [
+        "First Photon", "Last Photon", "Duration (ms)", "Mean Macro Time (ms)",
+        "First Photon (Green)", "Green Count Rate (KHz)",
+        "First Photon (Red)", "Red Count Rate (KHz)",
+        "First Photon (green)", "Green Count Rate (KHz)",
+        "First Photon (red)", "Red Count Rate (KHz)",
+    ]
+    # Row with zeros (dummy) at index 5 and 7, actual rate at index 9 and 11
+    row_zeros = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    row_data = [10, 50, 1.0, 100.0, 10, 0.0, 20, 0.0, 15, 12.5, 25, 8.5]
+
+    lines = [
+        "\t".join(header) + "\t",
+        "\t".join(map(str, row_zeros)) + "\t",
+        "\t".join(map(str, row_data)) + "\t",
+    ]
+    bur_file = bi4_bur / "Split_DNA-000000.bur"
+    bur_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # 1. Opening the inner burstwise folder must succeed
+    ds1 = R.read_burst_analysis(str(burst_dir), skip_nth_row=2)
+    cols1 = ds1.parameter_names
+    assert "Green Count Rate (KHz)" in cols1
+    assert "Red Count Rate (KHz)" in cols1
+    assert "Green Count Rate (Green) (KHz)" in cols1
+    assert "Red Count Rate (Red) (KHz)" in cols1
+    # Check that Green Count Rate has the real value (12.5), not the dummy 0
+    assert np.isclose(ds1.column_values("Green Count Rate (KHz)")[0], 12.5)
+    assert np.isclose(ds1.column_values("Red Count Rate (KHz)")[0], 8.5)
+
+    # 2. Opening the parent folder must resolve to the inner burstwise folder
+    ds2 = R.read_burst_analysis(str(tmp_path), skip_nth_row=2)
+    assert ds2.size == ds1.size
+    assert np.isclose(ds2.column_values("Green Count Rate (KHz)")[0], 12.5)
+

@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import pathlib
+import warnings
 from typing import Any, Dict, Optional
 
 import tttrlib
@@ -152,6 +153,11 @@ def read_run(
                "first, or point ndX at the analysis folder if one was written.").format(
                    name=path.name)
         )
+    if provenance.get("stale_2cde"):
+        warnings.warn(
+            "Outdated 2CDE results were excluded because their excitation streams were not recorded; recompute them in the 2CDE tool.",
+            UserWarning, stacklevel=2,
+        )
     logging.info("Reading %d burst table(s) from %s: %s", len(frames), path, names)
     return tables.concat_columns(frames), provenance
 
@@ -206,6 +212,24 @@ def _parse_json(val: Any) -> Dict[str, Any]:
     except Exception:
         return {"_raw": str(val)}
 
+def _exclude_stale_2cde(store, settings, name, provenance):
+    """Remove scores whose excitation-stream algorithm cannot be established."""
+    try:
+        version = int(settings.get("stream_algorithm_version", 0))
+    except (TypeError, ValueError):
+        version = 0
+    if version >= 2:
+        return
+    removed = []
+    for column in ("FRET-2CDE", "ALEX-2CDE"):
+        index = store.find(column)
+        if index >= 0:
+            store.remove_column(index)
+            removed.append(column)
+    if removed:
+        provenance["stale_2cde"].append({"artifact": name, "columns": removed})
+
+
 def _burst_frames(
     path: pathlib.Path, table: Optional[str]
 ) -> tuple[list["tttrlib.DataStore"], list[str], Dict[str, Any]]:
@@ -222,6 +246,7 @@ def _burst_frames(
         "operations": {},
         "edges": [],
         "sources": [],
+        "stale_2cde": [],
     }
 
     with open_container(path) as handle:
@@ -296,6 +321,8 @@ def _burst_frames(
             src_uid = tag(primary.uid, "_mmfdb_edge.source_uid") or tag(primary.uid, "_mmfdb_edge.source_node_id")
             primary_settings = _parse_json(tag(primary.uid, "_mmfdb_operation.settings_json"))
             grain = _grain(primary.uid) or _BURST_GRAIN
+            if grain == _BURST_GRAIN:
+                _exclude_stale_2cde(built, primary_settings, primary.name, provenance)
             operation = tag(primary.uid, "_mmfdb_operation.operation_type") or _SEARCH
 
             provenance["artifacts"][primary.uid] = {
@@ -340,10 +367,12 @@ def _burst_frames(
                 companion = _frame(obj)
                 if companion is None or companion.n_rows() != built.n_rows():
                     continue
-                current_frames.append(companion)
-                all_names.append(obj.name)
-
                 comp_settings = _parse_json(tag(obj.uid, "_mmfdb_operation.settings_json"))
+                # Scores can be embedded in any burst table, including kc4.
+                _exclude_stale_2cde(companion, comp_settings, obj.name, provenance)
+                if companion.n_columns():
+                    current_frames.append(companion)
+                    all_names.append(obj.name)
 
                 provenance["artifacts"][obj.uid] = {
                     "name": obj.name,
