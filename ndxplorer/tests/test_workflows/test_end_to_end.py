@@ -17,7 +17,7 @@ from ndxplorer.tests.fixtures.dataset_fixtures import (
 
 @pytest.mark.integration
 def test_export_round_trip_with_synthetic_payload(tmp_path):
-    """Workflow: synthetic payload -> CSV/HDF5 export -> data parity checks."""
+    """Workflow: synthetic payload -> CSV export -> data parity checks."""
     payload = create_synthetic_selection_payload(
         n_points=10_000,
         seed=314,
@@ -25,19 +25,13 @@ def test_export_round_trip_with_synthetic_payload(tmp_path):
     )
 
     csv_path = tmp_path / "synthetic.csv"
-    hdf5_path = tmp_path / "synthetic.h5"
 
     save_selection(payload, csv_path, format="csv")
-    save_selection(payload, hdf5_path, format="hdf5")
 
     csv_table = tttrlib.read_csv(str(csv_path))
-    # No group: the table is written at the root of the file.
-    hdf5_table = tttrlib.read_hdf5(str(hdf5_path))
 
     expected_rows = payload.values.shape[1]
     assert csv_table.n_rows() == expected_rows
-    assert hdf5_table.n_rows() == expected_rows
-    assert list(csv_table.column_names()) == list(hdf5_table.column_names())
     assert list(csv_table.column_names()) == list(payload.columns)
 
     meta_path = csv_path.with_suffix(csv_path.suffix + ".meta.json")
@@ -55,7 +49,7 @@ def test_fixture_bundle_produces_expected_artifacts(tmp_path):
     # presents itself as a mapping of artifact name -> path.
     paths = {key: Path(value) for key, value in summary.as_dict().items() if value}
 
-    required_keys = {"csv", "hdf5", "npz", "metadata"}
+    required_keys = {"csv", "npz", "metadata"}
     assert required_keys.issubset(paths.keys())
 
     for path in paths.values():

@@ -38,7 +38,6 @@ class FixtureSummary:
     """Bookkeeping info returned after writing a dataset bundle."""
 
     csv_path: Path
-    hdf5_path: Path
     image_path: Optional[Path]
     npz_path: Path
     metadata_path: Path
@@ -47,7 +46,6 @@ class FixtureSummary:
     def as_dict(self) -> Dict[str, Optional[str]]:
         return {
             "csv": str(self.csv_path),
-            "hdf5": str(self.hdf5_path),
             "image": str(self.image_path) if self.image_path else None,
             "npz": str(self.npz_path),
             "metadata": str(self.metadata_path),
@@ -164,7 +162,7 @@ def write_fixture_bundle(
     include_corrupted: bool = True,
 ) -> FixtureSummary:
     """
-    Materialize CSV/HDF5/image fixtures plus raw arrays for cross-team testing.
+    Materialize CSV/image fixtures plus raw arrays for cross-team testing.
     """
 
     output_dir = Path(output_dir)
@@ -174,13 +172,11 @@ def write_fixture_bundle(
     )
 
     csv_path = output_dir / "ndx_selection.csv"
-    hdf5_path = output_dir / "ndx_selection.h5"
     image_path = output_dir / "ndx_selection.png"
     npz_path = output_dir / "ndx_selection_values.npz"
     metadata_path = output_dir / "ndx_selection_metadata.json"
 
     save_selection(payload, csv_path, format="csv")
-    save_selection(payload, hdf5_path, format="hdf5")
     if payload.has_drawable():
         save_selection(payload, image_path, format="image")
     else:
@@ -200,7 +196,6 @@ def write_fixture_bundle(
 
     return FixtureSummary(
         csv_path=csv_path,
-        hdf5_path=hdf5_path,
         image_path=image_path,
         npz_path=npz_path,
         metadata_path=metadata_path,

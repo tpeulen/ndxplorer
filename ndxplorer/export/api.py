@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
-from . import csv_export, image_export, hdf5_export
+from . import csv_export, image_export
 from .manifest import write_manifest
 from .models import (
     SelectionExportPayload,
@@ -20,7 +20,6 @@ SelectionInput = Union[SelectionExportPayload, Mapping[str, object]]
 SUPPORTED_FORMATS: Mapping[str, Sequence[str]] = {
     "csv": (".csv", ".tsv", ".txt"),
     "image": (".png", ".jpg", ".jpeg", ".svg"),
-    "hdf5": (".h5", ".hdf5"),
 }
 
 
@@ -61,7 +60,7 @@ def _infer_family(path: Union[str, Path], explicit_format: Optional[str]) -> str
 
 
 def _validate_payload_for_family(family: str, payload: SelectionExportPayload) -> None:
-    if family in {"csv", "hdf5"} and not payload.has_tabular_data():
+    if family == "csv" and not payload.has_tabular_data():
         raise ExportValidationError(
             f"Export format '{family}' requires tabular selection data (table or values)."
         )
@@ -89,7 +88,7 @@ def save_selection(
     path:
         Destination file path.
     format:
-        One of ``'csv'``, ``'image'``, ``'hdf5'``. If omitted, inferred from suffix.
+        One of ``'csv'``, ``'image'`` (tables are exported as CSV, never HDF5). If omitted, inferred from suffix.
     options:
         Extra backend-specific options (delimiter, dpi, compression, ...).
     """
@@ -105,8 +104,6 @@ def save_selection(
         csv_export.export_table(normalized_payload, target, **export_options)
     elif family == "image":
         image_export.export_image(normalized_payload, target, **export_options)
-    elif family == "hdf5":
-        hdf5_export.export_hdf5(normalized_payload, target, **export_options)
     else:
         raise ValueError(f"Unsupported export family '{family}'.")
 

@@ -54,14 +54,12 @@ class TestExportAPI:
             assert filepath.exists()
             assert filepath.suffix == '.png'
     
-    def test_hdf5_export_via_api(self, sample_payload):
-        """Test HDF5 export through API."""
+    def test_tables_are_never_exported_as_hdf5(self, sample_payload):
+        """CSV at most: an .h5 target or format='hdf5' is refused."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            filepath = Path(tmpdir) / "test.h5"
-            save_selection(sample_payload, filepath, format='hdf5')
-
-            assert filepath.exists()
-            assert filepath.suffix == '.h5'
+            for kwargs, name in (({"format": "hdf5"}, "test.csv"), ({}, "test.h5")):
+                with pytest.raises(ValueError):
+                    save_selection(sample_payload, Path(tmpdir) / name, **kwargs)
     
     def test_auto_format_detection(self, sample_payload):
         """Test automatic format detection from file extension."""
@@ -79,9 +77,6 @@ class TestExportAPI:
             save_selection(payload, png_path)
             assert png_path.exists()
 
-            hdf5_path = Path(tmpdir) / "test.h5"
-            save_selection(sample_payload, hdf5_path)
-            assert hdf5_path.exists()
     
     def test_invalid_format_handling(self, sample_payload):
         """Test handling of invalid format."""
