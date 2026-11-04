@@ -1,26 +1,80 @@
 {
- "_comment": "FRET > Phasor reference from IRF...: the constants g_irf/s_irf (and n_bg) the corrected phasor equations read, determined from measurements with tttrlib.",
+ "_comment": "FRET > Phasor reference from IRF...: the constants g_irf/s_irf the corrected phasor equations read, determined from an IRF measurement with tttrlib.",
  "sections": [
-  {"type": "value", "attr": "irf_file", "label": "IRF / reference:", "kind": "str",
-   "description": "TTTR file (.ptu, .ht3, ...) of the instrument response: scatter, a mirror, or a dye of known lifetime."},
-  {"type": "value", "attr": "measurement_file", "label": "Measurement:", "kind": "str",
-   "description": "Optional: the TTTR file the pixel table was made from; its flat background gives n_bg per pixel and frame."},
-  {"type": "button_row", "buttons": [
-   {"label": "Choose IRF…", "action": "choose_irf", "description": "Pick the IRF measurement that serves as the phasor reference."},
-   {"label": "Choose measurement…", "action": "choose_measurement", "description": "Pick a measurement of a reference dye of known lifetime as the phasor reference."}]},
-  {"type": "value", "attr": "green_channels", "label": "G|G channels:", "kind": "str",
-   "description": "Routing channels of the G|G (donor) detectors (empty: skip G|G)."},
-  {"type": "value", "attr": "red_channels", "label": "R|G channels:", "kind": "str",
-   "description": "Routing channels of the R|G (acceptor) detectors (empty: skip R|G)."},
-  {"type": "value", "attr": "plain_channels", "label": "Channels of g, s:", "kind": "str",
-   "description": "Routing channels of the unlabelled g, s columns (empty: skip)."},
-  {"type": "value", "attr": "tau_ref", "label": "Reference lifetime (ns):", "kind": "float",
-   "description": "0 for scatter / a mirror; the lifetime of a reference dye otherwise."},
-  {"type": "toggle", "attr": "subtract_background", "label": "Remove the reference's flat background", "description": "Subtract the flat background of the reference decay before computing the phasor reference."},
-  {"type": "info", "source": "result_text"},
-  {"type": "button_row", "buttons": [
-   {"label": "Compute", "action": "compute", "description": "Compute the phasor reference calibration from the chosen reference."},
-   {"label": "Apply", "action": "apply", "description": "Apply the computed reference calibration to the loaded data."},
-   {"label": "Close", "action": "cancel", "description": "Discard the changes and close the dialog."}]}
+  {
+   "type": "value",
+   "attr": "irf_file",
+   "label": "IRF / reference:",
+   "kind": "str",
+   "description": "TTTR file (.ptu, .ht3, ...) of the instrument response: scatter, a mirror, or a dye of known lifetime."
+  },
+  {
+   "type": "button_row",
+   "buttons": [
+    {
+     "label": "Choose IRF…",
+     "action": "choose_irf",
+     "description": "Pick the IRF measurement that serves as the phasor reference."
+    }
+   ]
+  },
+  {
+   "type": "value",
+   "attr": "green_channels",
+   "label": "G|G channels:",
+   "kind": "str",
+   "description": "Routing channels of the G|G (donor) detectors (empty: skip G|G)."
+  },
+  {
+   "type": "value",
+   "attr": "red_channels",
+   "label": "R|G channels:",
+   "kind": "str",
+   "description": "Routing channels of the R|G (acceptor) detectors (empty: skip R|G)."
+  },
+  {
+   "type": "value",
+   "attr": "plain_channels",
+   "label": "Channels of g, s:",
+   "kind": "str",
+   "description": "Routing channels of the unlabelled g, s columns (empty: skip)."
+  },
+  {
+   "type": "value",
+   "attr": "tau_ref",
+   "label": "Reference lifetime (ns):",
+   "kind": "float",
+   "description": "0 for scatter / a mirror; the lifetime of a reference dye otherwise."
+  },
+  {
+   "type": "toggle",
+   "attr": "subtract_background",
+   "label": "Remove the reference's flat background",
+   "description": "Subtract the flat background of the reference decay before computing the phasor reference."
+  },
+  {
+   "type": "info",
+   "source": "result_text"
+  },
+  {
+   "type": "button_row",
+   "buttons": [
+    {
+     "label": "Compute",
+     "action": "compute",
+     "description": "Compute the phasor reference calibration from the chosen reference."
+    },
+    {
+     "label": "Apply",
+     "action": "apply",
+     "description": "Apply the computed reference calibration to the loaded data."
+    },
+    {
+     "label": "Close",
+     "action": "cancel",
+     "description": "Discard the changes and close the dialog."
+    }
+   ]
+  }
  ]
 }

@@ -50,22 +50,17 @@ def test_the_fret_menu_has_the_entry(app):
     assert feature(app).available("phasor_reference")
 
 
-def test_a_pixel_table_knows_its_pixels_and_frames(app):
-    assert feature(app).image_rows() == 256 * 256
-
-
 @pytest.mark.skipif(not (MIRROR.exists() and CLSM.exists()), reason="tttr-data not here")
 def test_compute_and_apply_move_the_green_phasor_inside_the_circle(app):
     f = feature(app)
     f.write_constants({"f_rep": 32.0})   # the clsm data: 32 MHz
     dialog = f.open_dialog()
-    f._file_answers = [str(MIRROR), str(CLSM)]
+    f._file_answers = [str(MIRROR)]
     dialog.choose_irf()
-    dialog.choose_measurement()
     _frame(app)
     dialog.compute()
-    assert set(dialog.values) == {"g_irf (G|G)", "s_irf (G|G)", "n_bg (G|G)"}, dialog.notes
-    assert 0.1 < dialog.values["n_bg (G|G)"] < 0.5
+    # the IRF only: a pixel table has no burst duration, so no background rate x duration
+    assert set(dialog.values) == {"g_irf (G|G)", "s_irf (G|G)"}, dialog.notes
     dialog.apply()
     _frame(app)
     source = app.model.source

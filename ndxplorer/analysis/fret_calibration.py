@@ -117,7 +117,7 @@ class CalibrationOptions:
         #: Förster radius. Not a correction factor; the distances depend on it.
         self.fit_r0: bool = False
         #: Where the channel backgrounds come from: "fixed" holds the window's rates
-        #: (B_G|G, B_R|G, B_R|R), "measurement" the container's estimate, "fit" fits them
+        #: (Bg_G|G, Bg_R|G, Bg_R|R), "measurement" the container's estimate, "fit" fits them
         #: from the reference populations, "none" subtracts nothing.
         self.background: str = "fixed"
         #: Smallest reference population accepted when fitting a background.

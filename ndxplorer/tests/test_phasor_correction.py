@@ -3,8 +3,9 @@
 Synthetic TCSPC: mono-exponential decays convolved with a shifted Gaussian IRF,
 plus flat background, Poisson-sampled. Their raw phasor (tttrlib
 ``DecayPhasor``) lies off the universal circle; with ``g_irf``/``s_irf`` from
-the IRF histogram and ``n_bg`` the background photons, the shipped equations
-put ``g corr``/``s corr`` on the circle at the right lifetime.
+the IRF histogram and the background as a rate ``Bg_G|G`` (kHz) times the
+burst's ``Duration (ms)``, the shipped equations put ``g corr (G|G)``/``s corr
+(G|G)`` on the circle at the right lifetime.
 """
 
 from __future__ import annotations
@@ -87,17 +88,22 @@ def test_the_raw_phasor_is_off_the_circle(measured):
 
 
 def test_the_corrected_phasor_is_on_the_circle_at_tau(measured):
+    """The background photons of a row are its detector's rate times the burst's duration."""
     irf, rows = measured
     rows = dict(rows)
     constants, equations = shipped()
-    n_bg = float(np.mean(rows.pop("n_bg")))  # the same background in every row
-    store = table(rows)
-    constants.update({"f_rep": F_MHZ, "g_irf": irf["g"], "s_irf": irf["s"], "n_bg": n_bg})
+    n_bg = np.asarray(rows.pop("n_bg"))  # the background photons of each row
+    rate = 2.0  # kHz
+    store = table({"g (G|G)": rows["g"], "s (G|G)": rows["s"],
+                   "Number of Photons (G|G)": rows["Number of Photons"],
+                   "Duration (ms)": n_bg / rate})
+    constants.update({"f_rep": F_MHZ, "g_irf (G|G)": irf["g"], "s_irf (G|G)": irf["s"],
+                      "Bg_G|G": rate})
     compute_values(store, constants, equations)
-    g, s = column(store, "g corr"), column(store, "s corr")
+    g, s = column(store, "g corr (G|G)"), column(store, "s corr (G|G)")
     np.testing.assert_allclose((g - 0.5) ** 2 + s ** 2, 0.25, atol=4e-3)
-    np.testing.assert_allclose(column(store, "tau_phi"), TAUS, rtol=0.03)
-    np.testing.assert_allclose(column(store, "tau_m"), TAUS, rtol=0.03)
+    np.testing.assert_allclose(column(store, "tau_phi (G|G)"), TAUS, rtol=0.03)
+    np.testing.assert_allclose(column(store, "tau_m (G|G)"), TAUS, rtol=0.03)
 
 
 def test_the_equations_are_tttrlibs_complex_division(measured):

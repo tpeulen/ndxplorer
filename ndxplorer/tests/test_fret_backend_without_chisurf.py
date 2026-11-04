@@ -20,7 +20,7 @@ import pytest
 DATA = os.environ.get("TTTRLIB_DATA", "/Users/tpeulen/dev/tttr-data")
 CAL1 = os.path.join(DATA, "sm", "cal1", "001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto")
 BH = os.path.join(DATA, "bh", "bh_spc132_sm_dna", "m000.pto")
-CONSTANTS = {"B_G|G": 1.2, "B_R|G": 0.6, "B_R|R": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
+CONSTANTS = {"Bg_G|G": 1.2, "Bg_R|G": 0.6, "Bg_R|R": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,
              "beta": 0.005, "forster_radius": 52.0, "gG/gR": 0.6, "r": 1.0, "tauD0": 4.0}
 
 BLOCK = textwrap.dedent("""
@@ -77,7 +77,7 @@ ROUND_TRIP = BLOCK + textwrap.dedent("""
 
     window = type("W", (), {"data_source": read(sys.argv[1])})()
     before = len(cio.stored_calibrations(window))
-    constants = {"gG/gR": 0.4321, "B_G|G": 1.5, "alpha": 0.123}
+    constants = {"gG/gR": 0.4321, "Bg_G|G": 1.5, "alpha": 0.123}
     saved = cio.save_calibration(constants, ndx=window, note="round trip", embed=True)
     stored = cio.stored_calibrations(window)
     loaded = cio.load_calibration(ndx=window)
@@ -137,9 +137,11 @@ def test_cal1_calibration_without_chisurf(tmp_path):
     _needs(CAL1)
     out = _child(CALIBRATE, CAL1, json.dumps(CONSTANTS), "fit", cwd=tmp_path)
     assert out["ok"], out["error"]
-    assert out["factors"]["gamma"] == pytest.approx(0.7502, abs=5e-4)
-    assert out["factors"]["alpha"] == pytest.approx(0.1570, abs=5e-4)
-    assert out["factors"]["delta"] == pytest.approx(0.0674, abs=5e-4)
+    # The background is fitted against the bursts' Duration (ms), the time it accumulates over
+    # (it was each detector's photon span: gamma 0.7502, alpha 0.1570, delta 0.0674).
+    assert out["factors"]["gamma"] == pytest.approx(0.7175, abs=5e-4)
+    assert out["factors"]["alpha"] == pytest.approx(0.1460, abs=5e-4)
+    assert out["factors"]["delta"] == pytest.approx(0.0553, abs=5e-4)
 
 
 def test_cal1_measured_background_without_chisurf(tmp_path):
@@ -150,8 +152,8 @@ def test_cal1_measured_background_without_chisurf(tmp_path):
     assert not any("background" in note for note in out["notes"] or []), out["notes"]
     assert out["per_burst"] == ["i_aa", "i_da", "i_dd"]
     stored = _stored_rates(CAL1)
-    assert {k: out["constants"][k] for k in ("B_G|G", "B_R|G", "B_R|R")} == \
-        {"B_G|G": stored["G|G"], "B_R|G": stored["R|G"], "B_R|R": stored["R|R"]}
+    assert {k: out["constants"][k] for k in ("Bg_G|G", "Bg_R|G", "Bg_R|R")} == \
+        {"Bg_G|G": stored["G|G"], "Bg_R|G": stored["R|G"], "Bg_R|R": stored["R|R"]}
 
 
 def _stored_rates(path):
@@ -211,7 +213,7 @@ def test_calibration_round_trip_through_a_copied_pto(tmp_path):
     assert out["saved"]["ok"] and out["saved"]["where"] == "container", out["saved"]
     assert out["after"] == out["before"] + 1
     assert out["where"] == "container" and out["note"] == "round trip"
-    assert out["loaded"] == {"gG/gR": 0.4321, "B_G|G": 1.5, "alpha": 0.123}
+    assert out["loaded"] == {"gG/gR": 0.4321, "Bg_G|G": 1.5, "alpha": 0.123}
     assert not (tmp_path / "m000.pto.lock").exists()
 
 
@@ -231,7 +233,7 @@ def test_a_fixed_background_is_subtracted_per_burst_and_kept():
     from ndxplorer.analysis.fret_backend import calibrate_columns, fixed_background
 
     columns = _synthetic()
-    rates = {"B_G|G": 1.5, "B_R|G": 0.7, "B_R|R": 0.4}
+    rates = {"Bg_G|G": 1.5, "Bg_R|G": 0.7, "Bg_R|R": 0.4}
     start = {"bg_dd": 1.5, "bg_da": 0.7, "bg_aa": 0.4}
     notes = []
     counts, kept = fixed_background(columns, start, notes)

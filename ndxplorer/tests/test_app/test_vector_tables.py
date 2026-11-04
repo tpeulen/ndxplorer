@@ -160,14 +160,14 @@ def test_a_vector_constant_in_the_parameters_tab_takes_a_typed_element(tmp_path,
     run = replay([])
     try:
         feature = _feature(run, "overlays")
-        feature.constants.set_vector("B_G|G", [1.5, 2.5], ["HF", "LF"])
+        feature.constants.set_vector("Bg_G|G", [1.5, 2.5], ["HF", "LF"])
         run.app.docks.focus("Parameters")
         run.settle(3)
         control = feature.constants.form.tables["table.rows"].control
-        _commit(run, control, "B_G|G[HF]", "−1.25")
-        assert feature.constants.values()["B_G|G[HF]"] == pytest.approx(-1.25)
+        _commit(run, control, "Bg_G|G[HF]", "−1.25")
+        assert feature.constants.values()["Bg_G|G[HF]"] == pytest.approx(-1.25)
         run.settle(5)
-        assert value_of(feature.constants.table, "B_G|G[HF]") == pytest.approx(-1.25)
+        assert value_of(feature.constants.table, "Bg_G|G[HF]") == pytest.approx(-1.25)
         _shot(run, "parameters")
     finally:
         run.app.close()

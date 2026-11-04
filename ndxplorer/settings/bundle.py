@@ -138,7 +138,8 @@ def read_settings(path: Union[str, pathlib.Path, None] = None) -> SettingsBundle
 
             with open(fn_constants, "r", encoding="utf-8") as handle:
                 # Accept both legacy flat and rich per-parameter state formats.
-                user_constants = values_from_data(json.load(handle))
+                user_constants = defaults.drop_retired(values_from_data(json.load(handle)),
+                                                       fn_constants)
             bundle.constants.update(
                 _with_shipped(bundle, "constants", fn_constants, user_constants, defaults,
                               read=lambda data: values_from_data(data)))

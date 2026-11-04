@@ -88,7 +88,7 @@ def test_the_constants_are_the_data_managers_and_an_edit_recomputes_the_columns(
     f = feature(app)
     assert app.model.manager.constants is f.constants.mapping
     rows = f.constants.table.rows()
-    assert [r["name"] for r in rows][:3] == ["gG/gR", "B_G|G", "B_R|G"]
+    assert [r["name"] for r in rows][:3] == ["gG/gR", "Bg_G|G", "Bg_R|G"]
     before = column(app, "Fd/Fa")
     gamma = next(r for r in rows if r["name"] == "gG/gR")
     f.constants.table.edit(gamma, "value", gamma["value"] * 2.0)
@@ -113,9 +113,9 @@ def test_add_parameter_asks_for_a_name_then_a_value_and_refuses_a_duplicate(app)
     draw(app)
     assert f.window is None and dict(f.constants.mapping)["k_new"] == 2.5
     f.constants.add_parameter()
-    f.window.name = "B_G|G"
+    f.window.name = "Bg_G|G"
     f.window.ok()
-    assert app.message == ("Add parameter", "A parameter named 'B_G|G' already exists.")
+    assert app.message == ("Add parameter", "A parameter named 'Bg_G|G' already exists.")
 
 
 def test_save_writes_value_bounds_and_fixed(app, tmp_path):
@@ -221,7 +221,7 @@ def test_view_equations_reaches_the_equations_tab(app):
     assert app.run_action("toggle_equations")
     assert app.docks.is_shown("Equations") and app.panel.show_equations
     draw(app)
-    assert f.equations.status_text() == "74 equation(s), all valid"
+    assert f.equations.status_text() == "75 equation(s), all valid"
 
 
 def test_a_bad_equation_is_marked_and_apply_recomputes(app):
@@ -246,8 +246,8 @@ def test_names_insert_a_quoted_name_and_list_only_the_engines_functions(app):
     labels = [r["label"] for r in dialog.rows()]
     assert labels[0] == "— Constants —" and "— Columns —" in labels
     assert labels[labels.index("— Functions —") + 1:] == ["abs()"]
-    dialog.insert(next(r for r in dialog.rows() if r["label"] == "B_G|G"))
-    assert panel.table.rows[panel.selected]["expression"] == "'B_G|G'"
+    dialog.insert(next(r for r in dialog.rows() if r["label"] == "Bg_G|G"))
+    assert panel.table.rows[panel.selected]["expression"] == "'Bg_G|G'"
 
 
 # ------------------------------------------------------------- table editor
@@ -256,7 +256,7 @@ def test_the_table_editor_stages_edits_and_apply_writes_them(app):
     app.run_action("show_data")
     editor = f.window
     draw(app)
-    assert editor.status_text() == "12,237 rows × 61 columns"
+    assert editor.status_text() == "12,237 rows × 59 columns"
     first = app.model.source.column_values("Number of Photons")[0]
     editor.edit_cell(0, "Number of Photons", first + 1000)
     assert app.model.source.column_values("Number of Photons")[0] == first   # staged
@@ -303,7 +303,7 @@ def test_the_table_editor_hides_colours_filters_and_exports(app, tmp_path):
 def test_a_right_click_menu_copies_and_pastes_a_value(app):
     f = feature(app)
     rows = f.constants.table.rows()
-    bg = next(r for r in rows if r["name"] == "B_G|G")
+    bg = next(r for r in rows if r["name"] == "Bg_G|G")
     f.constants.table.menu(bg, "value", (100.0, 200.0))
     popup, _on_choose = app.popup
     assert [i.label for i in popup.entries][:3] == ["Copy", "Paste", "Link…"]

@@ -621,7 +621,7 @@
     {
       "id": "parameters_panel",
       "title": "Parameters tab (constants)",
-      "description": "The constants table (gG/gR, Bg, Br, By, PhiA, PhiD, alpha, tauD0, beta, r, forster_radius, ...) with Name/Value/Fixed/Lo/Hi/Bounds, 'Add parameter' and 'Save'.",
+      "description": "The constants table (gG/gR, Bg_G|G, Bg_R|G, Bg_R|R, PhiA, PhiD, alpha, tauD0, beta, r, forster_radius, ...) with Name/Value/Fixed/Lo/Hi/Bounds, 'Add parameter' and 'Save'.",
       "data": "mfd",
       "setup": "mfd",
       "steps": [

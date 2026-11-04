@@ -129,7 +129,8 @@ def test_model_opens_tables_on_their_view():
 
     model = ExplorerModel()
     model.set_source(table(ALEX))
-    assert (model.x.name, model.y.name) == ("Proximity ratio", "Stoichiometry")
+    # photon counts and the burst duration: ndX computes the corrected E, which is preferred
+    assert (model.x.name, model.y.name) == ("FRET efficiency", "Stoichiometry")
     model.set_source(table(IMAGE))
     assert model.data_kind == "image"
     # ndX's equations add the IRF-corrected phasor, which is preferred.

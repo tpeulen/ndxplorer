@@ -38,7 +38,7 @@ except Exception:  # pragma: no cover
 def _load_equations_file(path: str) -> List[Dict[str, str]]:
     """
     Load equations from a YAML or JSON file. The file is expected to contain a list
-    of mappings like: [{"Fg": "'Sg' - 'B_G|G'"}, {"Proximity ratio": "'Sr' / ('Sg' + 'Sr')"}]
+    of mappings like: [{"Fg": "'Number of Photons (G|G)' - 'Bg_G|G' * 'Duration (ms)'"}, {"Proximity ratio": "'Sr' / ('Sg' + 'Sr')"}]
     """
     with open(path, "r", encoding="utf-8") as fp:
         text = fp.read()
@@ -79,7 +79,7 @@ def compute_values(
     Notes
     -----
     Expressions refer to columns or constants using *quoted* names:
-    ``'Sg' / 'Sr'`` reads two columns, ``'B_G|G'`` reads a constant when
+    ``'Sg' / 'Sr'`` reads two columns, ``'Bg_G|G'`` reads a constant when
     `constants` has one of that name.
     """
     equations = equations or []

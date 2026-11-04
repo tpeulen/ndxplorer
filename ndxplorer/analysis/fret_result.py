@@ -147,7 +147,7 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
             if accurate["S"] is not None:
                 new_columns["Stoichiometry (accurate)"] = np.asarray(species["S"], dtype=float)
 
-    # ndX's B_G|G / B_R|G / B_R|R are rates: push the ones the per-burst subtraction used
+    # ndX's Bg_G|G / Bg_R|G / Bg_R|R are rates: push the ones the per-burst subtraction used
     for attribute, value in rates.items():
         final[attribute] = float(value)
     applied = constants_from_factors(final)

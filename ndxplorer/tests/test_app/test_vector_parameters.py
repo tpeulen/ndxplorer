@@ -80,7 +80,7 @@ def test_a_vector_is_an_expandable_row(app):
 def test_make_vector_from_the_menu_and_back(app):
     f = feature(app)
     panel = f.constants
-    f.constants.table.menu(_row(panel, "B_G|G"), "value", (100.0, 200.0))
+    f.constants.table.menu(_row(panel, "Bg_G|G"), "value", (100.0, 200.0))
     popup, _ = app.popup
     labels = [i.label for i in popup.entries]
     assert labels[-1] == "Make vector…"
@@ -89,19 +89,19 @@ def test_make_vector_from_the_menu_and_back(app):
     assert isinstance(dialog, _overlays.VectorDialog)
     dialog.populations = "3"
     dialog.ok()
-    assert [r["name"] for r in panel.table.rows() if r["parent"] == "B_G|G[]"] == \
+    assert [r["name"] for r in panel.table.rows() if r["parent"] == "Bg_G|G[]"] == \
         ["(global)", "0", "1", "2"]
     f.clipboard = "1\t2\t3"
-    panel.table.menu(_row(panel, "B_G|G[]"), "value", (100.0, 200.0))
+    panel.table.menu(_row(panel, "Bg_G|G[]"), "value", (100.0, 200.0))
     popup, _ = app.popup
     assert [i.label for i in popup.entries] == ["Copy values", "Paste values",
                                                 "Populations…", "Make scalar"]
     pick(app, popup, 1)
-    assert [panel.values()[f"B_G|G[{i}]"] for i in range(3)] == [1.0, 2.0, 3.0]
-    panel.table.menu(_row(panel, "B_G|G[]"), "value", (100.0, 200.0))
+    assert [panel.values()[f"Bg_G|G[{i}]"] for i in range(3)] == [1.0, 2.0, 3.0]
+    panel.table.menu(_row(panel, "Bg_G|G[]"), "value", (100.0, 200.0))
     pick(app, app.popup[0], 3)
-    assert "B_G|G[]" not in [r["key"] for r in panel.table.rows()]
-    assert _row(panel, "B_G|G")["value"] == 1.2
+    assert "Bg_G|G[]" not in [r["key"] for r in panel.table.rows()]
+    assert _row(panel, "Bg_G|G")["value"] == 0.0  # the shipped default: nothing subtracted
 
 
 def test_add_parameter_can_add_a_vector(app):
@@ -123,14 +123,14 @@ def test_add_parameter_can_add_a_vector(app):
 
 def test_lo_and_hi_show_infinity_until_a_bound_is_typed(app):
     panel = feature(app).constants
-    bg = _row(panel, "B_G|G")
+    bg = _row(panel, "Bg_G|G")
     assert (bg["lo"], bg["hi"]) == ("−∞", "∞")
     panel.table.edit(bg, "lo", "0.5")
-    bg = _row(panel, "B_G|G")
+    bg = _row(panel, "Bg_G|G")
     assert (bg["lo"], bg["hi"]) == ("0.5", "∞")
     panel.table.edit(bg, "lo", "")
-    assert not panel.group.parameters_all_dict["B_G|G"].bounds_on
-    assert _row(panel, "B_G|G")["lo"] == "−∞"
+    assert not panel.group.parameters_all_dict["Bg_G|G"].bounds_on
+    assert _row(panel, "Bg_G|G")["lo"] == "−∞"
 
 
 def test_save_keeps_the_vector_and_its_axis(app, tmp_path):

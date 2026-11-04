@@ -20,11 +20,11 @@ SHIPPED = defaults.SHIPPED_DIR
 OLD = time.mktime((2026, 4, 15, 10, 40, 0, 0, 0, -1))  # before the phasor names shipped
 CHANNELS = ("", " (G|G)", " (R|G)")
 #: The phasor equations in shipped order: the corrected coordinates, then the lifetimes.
-PHASOR_EQUATIONS = ([n for c in CHANNELS for n in (f"f_bg{c}", f"g corr{c}", f"s corr{c}")]
+PHASOR_EQUATIONS = (["g corr", "s corr"]
+                    + [n for c in CHANNELS[1:] for n in (f"f_bg{c}", f"g corr{c}", f"s corr{c}")]
                     + [n for c in CHANNELS for n in (f"tau_phi{c}", f"tau_m{c}")])
 PHASOR_CONSTANTS = (["f_rep", "harmonic"]
-                    + [n for c in CHANNELS for n in (f"g_irf{c}", f"s_irf{c}")]
-                    + [f"n_bg{c}" for c in CHANNELS] + ["g_bg", "s_bg"])
+                    + [n for c in CHANNELS for n in (f"g_irf{c}", f"s_irf{c}")])
 PHASOR_AXES = {"re:g( \\(.+\\))?", "re:s( \\(.+\\))?", "re:g corr( \\(.+\\))?",
                "re:s corr( \\(.+\\))?", "re:f_bg( \\(.+\\))?"}
 
@@ -78,7 +78,8 @@ def test_old_folder_gets_new_shipped_entries_without_writing(home):
     assert bundle.constants["f_rep"] == 80.0 and bundle.constants["alpha"] == 0.5
     names = [next(iter(e)) for e in bundle.equations]
     assert bundle.added["equations"] == PHASOR_EQUATIONS
-    assert names[-len(PHASOR_EQUATIONS):] == PHASOR_EQUATIONS
+    # (f_bg (<det>) is shipped twice: from the burst duration, else 0 -- alternatives)
+    assert list(dict.fromkeys(names))[-len(PHASOR_EQUATIONS):] == PHASOR_EQUATIONS
     assert "Sapp(PIE,S)" not in names  # shipped long before the file was written: a deletion
     assert bundle.axis_settings["Fd/Fa"]["max"] == 99.0  # the user's value wins
     assert set(bundle.added["axis"]) == PHASOR_AXES

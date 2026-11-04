@@ -7,9 +7,10 @@ fills their constants from TTTR files with tttrlib
 (:mod:`ndxplorer.analysis.phasor_reference`):
 
 * ``g_irf``, ``s_irf`` per channel from an IRF (scatter, mirror) measurement,
-  or from a reference dye of known lifetime;
-* ``n_bg`` per channel from the measurement a *pixel* table was made from: its
-  flat background spread over pixels x lines x frames.
+  or from a reference dye of known lifetime.
+
+The background is not set here: the per-detector equations take it as the
+detector's rate ``Bg_<detector>`` (kHz) times the burst's ``Duration (ms)``.
 
 Nothing is written until Apply; the values then go into the window's
 constants, and every equation reading them recomputes.
@@ -56,7 +57,6 @@ class ReferenceDialog:
         self.form = FormState()
         self.done = False
         self.irf_file = ""
-        self.measurement_file = ""
         self.green_channels = "0 1"
         self.red_channels = ""
         self.plain_channels = ""
@@ -72,7 +72,7 @@ class ReferenceDialog:
         if name == "apply":
             return bool(self.values)
         if name == "compute":
-            return bool(self.irf_file.strip() or self.measurement_file.strip())
+            return bool(self.irf_file.strip())
         return True
 
     def draw(self, frame) -> None:
@@ -90,14 +90,11 @@ class ReferenceDialog:
     def result_text(self) -> str:
         rows = [f"{name} = {value:.6g}" for name, value in self.values.items()]
         return "\n".join(rows + self.notes) or tr(
-            "Choose an IRF (and a measurement), then Compute.")
+            "Choose an IRF, then Compute.")
 
     def choose_irf(self) -> None:
         self.feature.ask_open(tr("IRF / reference measurement"),
                               lambda p: setattr(self, "irf_file", p))
-
-    def choose_measurement(self) -> None:
-        self.feature.ask_open(tr("Measurement"), lambda p: setattr(self, "measurement_file", p))
 
     def compute(self) -> None:
         from ...analysis import phasor_reference as ref
@@ -105,7 +102,6 @@ class ReferenceDialog:
         constants = self.feature.constants()
         f_rep = float(constants.get("f_rep", 80.0))
         harmonic = float(constants.get("harmonic", 1.0))
-        rows = self.feature.image_rows()
         self.values, self.notes = {}, []
         for attr, suffix in CHANNELS.items():
             try:
@@ -130,21 +126,6 @@ class ReferenceDialog:
                             suffix=suffix or "", photons=f"{r['n']:.0f}",
                             percent=f"{100 * r['f_bg']:.1f}",
                             header=f"{r['f_rep_header']:.3f}", f_rep=f"{f_rep:g}"))
-                if self.measurement_file.strip():
-                    if rows is None:
-                        self.notes.append(tr("n_bg: the table is not a pixel table (no x "
-                                             "pixel, y pixel); set n_bg or edit the f_bg "
-                                             "equation"))
-                    else:
-                        photons = self.feature.table_photons(f"Number of Photons{suffix}")
-                        b = ref.background_per_row(self.measurement_file.strip(), channels,
-                                                   rows, photons)
-                        self.values[f"n_bg{suffix}"] = b["n_bg"]
-                        self.notes.append(
-                            tr("background{suffix}: {percent} % of the photons, over {rows} "
-                               "pixels x frames").format(suffix=suffix,
-                                                         percent=f"{100 * b['f_bg']:.1f}",
-                                                         rows=rows))
             except Exception as exc:  # noqa: BLE001 - shown in the dialog
                 self.notes.append(str(exc))
 
@@ -173,23 +154,6 @@ class PhasorReferenceFeature(Feature):
 
     def constants(self) -> dict:
         return dict(self.app.model.manager.constants or {})
-
-    def image_rows(self) -> Optional[int]:
-        from ...analysis.phasor_reference import image_rows
-
-        model = self.app.model
-        if not model.has_data:
-            return None
-        return image_rows(list(model.parameter_names), model.source.column_values)
-
-    def table_photons(self, column: str) -> float:
-        """The sum of the count *column* of the table (0 when it has none)."""
-        import numpy as np
-
-        if column not in self.app.model.parameter_names:
-            return 0.0
-        values = np.asarray(self.app.model.source.column_values(column), dtype=float)
-        return float(np.nansum(values))
 
     def write_constants(self, values: Dict[str, float]) -> None:
         """Into the window's constants (the Parameters tab's group when there is one)."""
@@ -237,9 +201,8 @@ class PhasorReferenceFeature(Feature):
         return [(("FRET",), None),
                 (("FRET",), {"label": mark("Phasor reference from IRF…"),
                              "action": "phasor_reference",
-                             "description": mark("Set g_irf, s_irf (and n_bg) of the corrected "
-                                                 "phasor columns from an IRF and the "
-                                                 "measurement.")})]
+                             "description": mark("Set g_irf, s_irf of the corrected phasor "
+                                                 "columns from an IRF.")})]
 
     def draw_windows(self) -> bool:
         dialog = self.window

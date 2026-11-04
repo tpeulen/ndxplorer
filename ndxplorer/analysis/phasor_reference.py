@@ -7,9 +7,10 @@ taken out, then the phasor is divided by the instrument response phasor
 are determined here from measurements:
 
 * :func:`reference_phasor` -- ``g_irf``, ``s_irf`` from an IRF (scatter,
-  mirror) measurement, or from a reference dye of known lifetime ``tau_ref``;
-* :func:`background_per_row` -- ``n_bg``: the background photons of the
-  measurement a pixel table was made from, per pixel and frame.
+  mirror) measurement, or from a reference dye of known lifetime ``tau_ref``.
+
+The background of a burst's phasor is the detector's rate ``Bg_<detector>``
+(kHz) times the burst's duration, in the equations; nothing is set here for it.
 
 The phasor is tttrlib's: ``DecayPhasor.phasor_of_bincounts`` of the micro-time
 histogram at ``frequency`` = f_rep * harmonic * micro-time resolution (cycles
@@ -29,7 +30,7 @@ from typing import Dict, Iterable, Optional, Sequence
 import numpy as np
 
 __all__ = ["phasor_frequency", "flat_level", "histogram_phasor", "microtime_histogram",
-           "reference_phasor", "background_per_row", "image_rows"]
+           "reference_phasor"]
 
 
 def phasor_frequency(f_rep_mhz: float, harmonic: float, micro_time_resolution_s: float) -> float:
@@ -139,41 +140,3 @@ def reference_phasor(path: str, channels: Sequence[int], f_rep_mhz: float, harmo
     return {"g_irf": z.real, "s_irf": z.imag, "g_raw": raw["g"], "s_raw": raw["s"],
             "n": ref["n"], "f_bg": ref["n_bg"] / ref["n"], "frequency": frequency,
             "f_rep_header": (1e-6 / macro) if macro > 0 else float("nan")}
-
-
-def image_rows(columns: Sequence[str], column_values) -> Optional[int]:
-    """Pixels x lines x frames of a pixel table, or ``None`` when it is not one.
-
-    *column_values(name)* returns a column. A pixel table has ``x pixel``,
-    ``y pixel`` and (optionally) ``Frame`` columns.
-    """
-    lower = {str(c).lower(): c for c in columns}
-    if "x pixel" not in lower or "y pixel" not in lower:
-        return None
-    n = 1
-    for name in ("x pixel", "y pixel", "frame"):
-        if name in lower:
-            values = np.asarray(column_values(lower[name]), dtype=float)
-            values = values[np.isfinite(values)]
-            n *= int(values.max()) + 1 if values.size else 1
-    return n
-
-
-def background_per_row(path: str, channels: Sequence[int], n_rows: int,
-                       table_photons: float) -> Dict[str, float]:
-    """``n_bg``: the flat background photons of a measurement per table row.
-
-    The background *fraction* of the micro-time histogram of *channels* (its
-    flat level times the channels, over all photons) applied to the photons
-    the table holds (*table_photons*, the sum of its count column) and spread
-    evenly over its *n_rows* pixels x frames -- what a pixel collects in dark
-    counts and uncorrelated background at a constant dwell time. Taking the
-    fraction rather than the count keeps it right for a table made from some
-    of the frames. Returns ``{"n_bg", "f_bg", "n"}``.
-    """
-    import tttrlib
-
-    counts = microtime_histogram(tttrlib.TTTR(str(path)), channels)
-    n = float(counts.sum())
-    f_bg = flat_level(counts) * counts.size / n if n else float("nan")
-    return {"n_bg": f_bg * float(table_photons) / max(int(n_rows), 1), "f_bg": f_bg, "n": n}

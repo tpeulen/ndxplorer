@@ -363,7 +363,7 @@ behaviour in the port or drop it deliberately with `[-]`; do not copy the bug.
 
 ## parameters_panel — Parameters tab (constants)
 
-- [x] Constants table: gG/gR, Bg, Br, By, PhiA, PhiD, alpha, tauD0, beta, r, forster_radius, omega_r_um, T_K, eta_Pa_s, KB
+- [x] Constants table: gG/gR, Bg_G|G, Bg_R|G, Bg_R|R, PhiA, PhiD, alpha, tauD0, beta, r, forster_radius, omega_r_um, T_K, eta_Pa_s, KB
 - [x] Columns Name / Value / Fixed / Lo / Hi / Bounds; an edit recomputes only the dependent columns (debounced) and redraws
 - [x] Row context menu: Copy, Paste, Link / Unlink (crosslink to fit parameters)
 - [x] "Add parameter" button (tooltip "Add a new constant (name + value)")
@@ -521,7 +521,7 @@ from `chisurf/plugins/ndxplorer/__init__.py` and `rpc_bridge.py`:
 - [~] Toolbar "Accurate FRET" (🎯 FRET calibration, 💾 Save calibration, 📂 Load calibration, ⟲ Sync constants) — the **FRET** menu (before Help): FRET calibration…, Save calibration…, Load calibration…, in the app whether or not ChiSurf hosts it; no toolbar button (the toolbar's space was just given to the map)
 - [-] "⟲ Sync constants" (Global View -> window, then back) — not needed: the emtk constants *are* the registered parameter group (`overlays.ConstantsPanel` registers it as owner `ndxplorer`, the slot the Qt window publishes in too), so a Global View edit is the window's value; there is no copy to sync
 - [~] Toolbar "ChiSurf Phasor" (◐ Phasor / FRET…, ✕ Clear) — deliberately unified: phasor geometry is overlay entries and equations, in and outside ChiSurf (see chisurf_phasor)
-- [x] Opening a `.pto` restores its stored calibration — `AccurateFretFeature.restore_stored()` on every opened table; status "Restored 16 constants stored in …" (values follow the container's newest saved calibration, which is newer than the Qt shot's: gG/gR 0.533, PhiA/PhiD 0.32/0.8, gamma 0.739, alpha 0.157, beta 0.0674, r 0.9435, Bg/Br/By 4.24/0.538/2.02)
+- [x] Opening a `.pto` restores its stored calibration — `AccurateFretFeature.restore_stored()` on every opened table; status "Restored 16 constants stored in …" (values follow the container's newest saved calibration, which is newer than the Qt shot's: gG/gR 0.533, PhiA/PhiD 0.32/0.8, gamma 0.739, alpha 0.157, beta 0.0674, r 0.9435, Bg_G|G/Bg_R|G/Bg_R|R 4.24/0.538/2.02)
 - [x] Global View publishing — ChiSurf's window hosts the app in-process (2026-09-28): the constants group is in the slot `ndxplorer` (group "ndX"), withdrawn when the window closes
 
 ## accurate_fret_options — Accurate FRET > FRET calibration: the options dialog

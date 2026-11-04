@@ -139,8 +139,8 @@ def factors_from_constants(constants: Mapping[str, Any],
             return None
         return value if np.isfinite(value) else None
 
-    for key, name in (("PhiA", "phi_a"), ("PhiD", "phi_d"), ("alpha", "alpha"), ("B_G|G", "bg_dd"),
-                      ("B_R|G", "bg_da"), ("B_R|R", "bg_aa"), ("forster_radius", "r0"),
+    for key, name in (("PhiA", "phi_a"), ("PhiD", "phi_d"), ("alpha", "alpha"), ("Bg_G|G", "bg_dd"),
+                      ("Bg_R|G", "bg_da"), ("Bg_R|R", "bg_aa"), ("forster_radius", "r0"),
                       ("beta", "delta")):
         if get(key) is not None:
             f[name] = _clamp(name, get(key))
@@ -157,7 +157,7 @@ def constants_from_factors(f: Mapping[str, float]) -> Dict[str, float]:
     return {
         "gG/gR": (f["phi_a"] / f["phi_d"]) / gamma if gamma else 1.0,
         "alpha": float(f["alpha"]), "beta": float(f["delta"]), "r": 1.0 / beta if beta else 1.0,
-        "B_G|G": float(f["bg_dd"]), "B_R|G": float(f["bg_da"]), "B_R|R": float(f["bg_aa"]),
+        "Bg_G|G": float(f["bg_dd"]), "Bg_R|G": float(f["bg_da"]), "Bg_R|R": float(f["bg_aa"]),
         "PhiA": float(f["phi_a"]), "PhiD": float(f["phi_d"]), "forster_radius": float(f["r0"]),
     }
 
@@ -166,7 +166,7 @@ def fixed_background(table: Mapping[str, np.ndarray], start: Mapping[str, float]
                      notes: List[str]) -> tuple:
     """The window's background rates held fixed: per-burst counts and the rates.
 
-    ``B_G|G`` / ``B_R|G`` / ``B_R|R`` are rates (kHz), so a burst's background is
+    ``Bg_G|G`` / ``Bg_R|G`` / ``Bg_R|R`` are rates (kHz), so a burst's background is
     the rate times its duration (kHz x ms = counts). The calibration subtracts
     these and never changes them, and the window keeps them as they are.
 

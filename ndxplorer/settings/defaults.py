@@ -38,6 +38,9 @@ __all__ = [
     "SHIPPED_DIR",
     "SHIPPED_SINCE",
     "SEEN_FILE",
+    "REDEFINED",
+    "RETIRED",
+    "drop_retired",
     "shipped_file",
     "merge_values",
     "offered_names",
@@ -129,7 +132,6 @@ SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
         'tau_m (G|G)': '2026-09-29',
         'tau_phi (R|G)': '2026-09-29',
         'tau_m (R|G)': '2026-09-29',
-        'f_bg': '2026-09-29',
         'g corr': '2026-09-29',
         's corr': '2026-09-29',
         'f_bg (G|G)': '2026-09-29',
@@ -163,6 +165,38 @@ SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
         'Iso-modulation arc': '2026-09-29',
     },
 }
+
+
+#: The day the shipped definitions of a file last changed meaning. A user file
+#: written before it holds the definitions it replaced, so the shipped
+#: definition of every shipped name replaces the user's on load (the user's own
+#: names, and their order, stay). 2026-11-04: the background is a rate per
+#: detector, ``Bg_<detector>`` (kHz) x the burst's ``Duration (ms)``, and E, S
+#: and the proximity ratio are ratios of photon counts.
+REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-11-04'}
+
+#: Constants that are no longer ndX's, and the day they went: a user file
+#: written before that day loses them on load. 2026-11-04: the background
+#: constants are ``Bg_<detector>`` rates (kHz) only -- no ``Bg``/``Br``/``By``,
+#: no ``B_<detector>``, no photon numbers ``n_bg`` and no background phasor.
+RETIRED: Dict[str, Tuple[str, Tuple[str, ...]]] = {
+    'mfd.constants.json': ('2026-11-04', (
+        'Bg', 'Br', 'By', 'B_G|G', 'B_R|G', 'B_R|R',
+        'n_bg', 'n_bg (G|G)', 'n_bg (R|G)', 'g_bg', 's_bg')),
+}
+
+
+def _older_than(path: PathLike, day: str) -> bool:
+    written = _file_date(path)
+    return written is not None and written <= datetime.date.fromisoformat(day)
+
+
+def drop_retired(values: Mapping[str, Any], user_path: PathLike) -> Dict[str, Any]:
+    """*values* without the constants :data:`RETIRED` for a file written before they went."""
+    day, names = RETIRED.get(pathlib.Path(user_path).name, ("", ()))
+    if not day or is_shipped(user_path) or not _older_than(user_path, day):
+        return dict(values)
+    return {k: v for k, v in values.items() if k not in names}
 
 
 def shipped_file(name: Optional[PathLike]) -> Optional[pathlib.Path]:
@@ -242,20 +276,37 @@ def offered_names(user_path: PathLike) -> Set[str]:
 
 
 def merge_named(user: Sequence[Any], shipped: Sequence[Any], name_of: Callable[[Any], Optional[str]],
-                offered: Iterable[str] = ()) -> Tuple[List[Any], List[str]]:
+                offered: Iterable[str] = (), replace: bool = False) -> Tuple[List[Any], List[str]]:
     """*user*'s entries, then the shipped ones it never had nor was offered.
+
+    With *replace*, a user entry of a shipped name takes the shipped definition
+    (:data:`REDEFINED`).
 
     Returns the merged list and the names appended.
     """
-    merged = list(user or [])
+    # a name may be shipped more than once (alternatives, in order): all of them go together
+    by_name: Dict[str, List[Any]] = {}
+    for entry in shipped or []:
+        name = name_of(entry)
+        if name is not None:
+            by_name.setdefault(name, []).append(entry)
+    merged: List[Any] = []
+    replaced: Set[str] = set()
+    for entry in user or []:
+        name = name_of(entry)
+        if replace and name in by_name:
+            if name not in replaced:
+                merged.extend(by_name[name])
+                replaced.add(name)
+            continue
+        merged.append(entry)
     have = {name_of(e) for e in merged}
     offered = set(offered)
     added: List[str] = []
-    for entry in shipped or []:
-        name = name_of(entry)
-        if name is None or name in have or name in offered:
+    for name, entries in by_name.items():
+        if name in have or name in offered:
             continue
-        merged.append(entry)
+        merged.extend(entries)
         have.add(name)
         added.append(name)
     return merged, added
@@ -281,7 +332,9 @@ def _merge_file(user: Sequence[Any], user_path: PathLike,
     except Exception as exc:  # noqa: BLE001 - a broken shipped file merges nothing
         logging.warning("Could not read the shipped %s: %s", source, exc)
         return list(user or []), []
-    return merge_named(user, shipped, name_of, offered_names(user_path))
+    day = REDEFINED.get(pathlib.Path(user_path).name)
+    replace = bool(day) and _older_than(user_path, day)
+    return merge_named(user, shipped, name_of, offered_names(user_path), replace=replace)
 
 
 def merge_equations(user: Sequence[Any], user_path: PathLike) -> Tuple[List[Any], List[str]]:

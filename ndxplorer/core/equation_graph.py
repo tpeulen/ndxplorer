@@ -223,7 +223,13 @@ class EquationGraph:
 
         # Resolvability: an output can be computed once every data ref resolves to
         # a real column or another resolvable output, and every constant exists.
+        #
+        # A name may be defined more than once: alternatives, in order. The
+        # first whose inputs the table has is the one computed (``f_bg (G|G)``
+        # from the burst's duration, else 0 for a table that has none, a pixel
+        # table); the others are dropped.
         resolvable: Set[str] = set()
+        chosen: Dict[str, int] = {}
         grew = True
         while grew:
             grew = False
@@ -236,11 +242,17 @@ class EquationGraph:
                 if all(
                     dr.lower() in cols_lower
                     or _normalize_left(dr).lower() in cols_left
-                    or dr.lower() in resolvable
+                    or (dr.lower() in resolvable and dr.lower() != okl)
                     for dr in e.data_refs
                 ):
                     resolvable.add(okl)
+                    chosen[okl] = id(e)
                     grew = True
+        first: Dict[str, int] = {}
+        for e in self._entries:
+            first.setdefault(str(e.out_key).lower(), id(e))
+        self._entries = [e for e in self._entries
+                         if chosen.get(str(e.out_key).lower(), first[str(e.out_key).lower()]) == id(e)]
         self._resolvable = resolvable
 
         # Topological order among resolvable outputs. Edge A->B when B's data refs

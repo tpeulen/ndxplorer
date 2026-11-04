@@ -12,10 +12,10 @@ import numpy as np
 from ndxplorer.core.data_source import DataSource, RectangularDataSelection
 
 EQUATIONS = [
-    {"Fg": "'Sg' - 'B_G|G'"},
+    {"Fg": "'Sg' - 'Bg_G|G'"},
     {"E": "'Fg' / ('Fg' + 'Sr')"},
 ]
-CONSTANTS = {"B_G|G": 1.0}
+CONSTANTS = {"Bg_G|G": 1.0}
 N = 64
 
 
@@ -45,8 +45,8 @@ def test_a_changed_constant_reaches_the_store():
     ds.compute_columns(constants=CONSTANTS, equations=EQUATIONS)
     before = _store_column(ds, "E").copy()
 
-    ds.compute_columns(constants={"B_G|G": 40.0}, equations=EQUATIONS,
-                       changed_constants={"B_G|G"})
+    ds.compute_columns(constants={"Bg_G|G": 40.0}, equations=EQUATIONS,
+                       changed_constants={"Bg_G|G"})
 
     after = _store_column(ds, "E")
     assert not np.allclose(before, after), "the store kept the old values"
@@ -58,8 +58,8 @@ def test_the_store_follows_every_edit():
     ds.compute_columns(constants=CONSTANTS, equations=EQUATIONS)
     positions = list(ds.parameter_names)
     for bg in (2.0, 15.0, 40.0, 0.5):
-        ds.compute_columns(constants={"B_G|G": bg}, equations=EQUATIONS,
-                           changed_constants={"B_G|G"})
+        ds.compute_columns(constants={"Bg_G|G": bg}, equations=EQUATIONS,
+                           changed_constants={"Bg_G|G"})
         np.testing.assert_allclose(
             _store_column(ds, "E"), _expected_e(bg), rtol=1e-12,
             err_msg=f"store is stale at Bg={bg}",
@@ -91,7 +91,7 @@ def test_a_new_column_is_appended_after_the_gate_scratch_is_dropped():
     assert ds.store.n_columns() > ds.n_parameters
 
     ds.compute_columns(constants=CONSTANTS, equations=EQUATIONS,
-                       changed_constants={"B_G|G"})
+                       changed_constants={"Bg_G|G"})
     assert ds.parameter_names == ["Sg", "Sr", "Fg", "E"]
     np.testing.assert_allclose(ds.column_view(3), _expected_e(1.0), rtol=1e-12)
 
@@ -103,8 +103,8 @@ def test_a_gate_sees_the_recomputed_column():
     gate = RectangularDataSelection(index, 0.0, 0.5)
     kept_before = int(ds.selection_mask([gate]).sum())
 
-    ds.compute_columns(constants={"B_G|G": 40.0}, equations=EQUATIONS,
-                       changed_constants={"B_G|G"})
+    ds.compute_columns(constants={"Bg_G|G": 40.0}, equations=EQUATIONS,
+                       changed_constants={"Bg_G|G"})
     kept_after = int(ds.selection_mask([gate]).sum())
     e = _expected_e(40.0)
     assert kept_after == int(np.count_nonzero((e >= 0.0) & (e <= 0.5)))

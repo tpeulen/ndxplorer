@@ -103,7 +103,7 @@ cg = pytest.importorskip("ndxplorer.core.constants_group")
 
 @pytest.fixture
 def group():
-    return cg.build_constants_group(OrderedDict([("gamma", 0.7), ("B_G|G", 1.2)]))
+    return cg.build_constants_group(OrderedDict([("gamma", 0.7), ("Bg_G|G", 1.2)]))
 
 
 def test_set_vector_on_the_group_drives_the_engine(group):
@@ -143,11 +143,11 @@ def test_linked_element_follows_its_master(group):
 
 
 def test_scalar_to_vector_and_back(group):
-    cg.to_vector(group, "B_G|G", ["0", "1"])
-    assert [p.value for _l, p in cg.vector_elements(group, "B_G|G")] == [1.2, 1.2]
-    cg.to_scalar(group, "B_G|G")
-    assert not cg.is_vector(group, "B_G|G")
-    assert [p.name for p in group.parameters_all] == ["gamma", "B_G|G"]
+    cg.to_vector(group, "Bg_G|G", ["0", "1"])
+    assert [p.value for _l, p in cg.vector_elements(group, "Bg_G|G")] == [1.2, 1.2]
+    cg.to_scalar(group, "Bg_G|G")
+    assert not cg.is_vector(group, "Bg_G|G")
+    assert [p.name for p in group.parameters_all] == ["gamma", "Bg_G|G"]
 
 
 def test_rich_file_round_trip_keeps_order_and_axis(group):
@@ -165,7 +165,7 @@ def test_flat_file_carries_a_vector_and_old_files_still_read(group):
     flat = json.loads(json.dumps(dict(cg.group_to_value_dict(group))))
     again = cg.build_group_from_data(flat)
     assert cg.vector_labels(again, "gamma") == ["0", "1"]
-    old = cg.build_group_from_data({"gamma": 0.7, "B_G|G": 1.2})
+    old = cg.build_group_from_data({"gamma": 0.7, "Bg_G|G": 1.2})
     assert cg.vector_names(old) == []
 
 

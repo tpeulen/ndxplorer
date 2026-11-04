@@ -1,15 +1,34 @@
+# =====================================================================
+# Background and the corrected photons of a burst.
+#
+# A background is a RATE: 'Bg_<detector>' in kHz, one per detector of the
+# setup (Bg_G|G, Bg_R|G, Bg_R|R ...), filled from the background the Burst
+# Analysis pipeline stored with the run (a buffer measurement, else the strict
+# selection of background photons around the bursts). A burst collects it for
+# as long as the burst lasts: its background photons in a detector are
+#     'Bg_<detector>' (kHz) x 'Duration (ms)' (ms) = photons,
+# 'Duration (ms)' being the burst's window, the one every detector's photons
+# were counted in (a detector's own 'Duration (<det>) (ms)' is the span between
+# its first and last photon: 0 for one photon, -1 for none -- not a time
+# background accumulates over). The corrected quantities are PHOTON COUNTS,
+# 'Number of Photons (<det>)' minus that; E and S are ratios of counts. Ratios
+# of the per-detector count rates are not: each rate is divided by its own
+# detector's span.
+# =====================================================================
 - Sg: >-
     'G|G Count Rate (KHz)'
 - Sr: >-
     'R|G Count Rate (KHz)'
 - Sg/Sr: >-
-    'Sg' / 'Sr'
+    'Number of Photons (G|G)' / 'Number of Photons (R|G)'
 - Proximity ratio: >-
-    'Sr' / ('Sg' + 'Sr')
+    'Number of Photons (R|G)' / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')
 - Fg: >-
-    'Sg' - 'B_G|G'
+    'Number of Photons (G|G)' - 'Bg_G|G' * 'Duration (ms)'
+# The leakage is a fraction of the donor's fluorescence, so of Fg (the donor
+# channel's background does not leak into the acceptor channel).
 - Fr: >-
-    'Sr' - 'B_R|G' - 'alpha' * 'Sg'
+    'Number of Photons (R|G)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg'
 - Fg/Fr: >-
     'Fg' / 'Fr'
 - Fd/Fa: >-
@@ -18,36 +37,34 @@
     (1.+ 'Fd/Fa' * 'PhiA' / 'PhiD')**(-1.0)
 - R_FRET: >-
     'forster_radius' * (1. / 'FRET efficiency' - 1.)**(1./6.)
+# PIE: the photons of each stream (excitation window x detector) of the burst.
 - Sg(PIE): >-
     'S prompt G|G (kHz)'
 - Fg(PIE): >-
-    'Sg(PIE)' - 'B_G|G'
+    'S prompt G|G (photons)' - 'Bg_G|G' * 'Duration (ms)'
 - Sr(PIE): >-
     'S prompt R|G (kHz)'
 # 'beta' is ndX's name for the direct-excitation coefficient (Hellenkamp's
 # delta): the fraction of the acceptor-excitation signal that the DONOR laser
-# also produces. It was defined, carried and pushed in by the calibration --
-# and never used here, so every efficiency ignored direct excitation however
-# carefully it had been determined. Restoring the term makes this identical to
-# chisurf.core.fluorescence.burst.es.corrected_es.
+# also produces -- as chisurf.core.fluorescence.burst.es.corrected_es.
 - Fr(PIE): >-
-    'Sr(PIE)' - 'B_R|G' - 'alpha' * 'Sg(PIE)' - 'beta' * 'Fy(PIE)'
+    'S prompt R|G (photons)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg(PIE)' - 'beta' * 'Fy(PIE)'
 - Sy(PIE): >-
     'S delayed R|R (kHz)'
 - Fy(PIE): >-
-    'Sy(PIE)' - 'B_R|R'
+    'S delayed R|R (photons)' - 'Bg_R|R' * 'Duration (ms)'
 - Fg/Fr(PIE): >-
     'Fg(PIE)' / 'Fr(PIE)'
 - Sg/Sr(PIE): >-
-    'Sg(PIE)' / 'Sr(PIE)'
+    'S prompt G|G (photons)' / 'S prompt R|G (photons)'
 - Fd/Fa(PIE): >-
     'Fg/Fr(PIE)' / 'gG/gR'
 - Proximity ratio(PIE): >-
-    'Sr(PIE)' / ('Sr(PIE)' + 'Sg(PIE)')
+    'S prompt R|G (photons)' / ('S prompt R|G (photons)' + 'S prompt G|G (photons)')
 - FRET efficiency(PIE): >-
     (1.+ 'Fd/Fa(PIE)' * 'PhiA' / 'PhiD')**(-1.0)
 - R_FRET(PIE): >-
-    'forster_radius' * (1. / 'FRET efficiency' - 1.)**(1./6.)
+    'forster_radius' * (1. / 'FRET efficiency(PIE)' - 1.)**(1./6.)
 - ratioA(PIE): >-
     'Fr(PIE)'/ 'Fy(PIE)'
 - FRET efficiency_AA(PIE): >-
@@ -55,13 +72,11 @@
 - R_FRET,AA(PIE): >-
     'forster_radius' * (1. / 'FRET efficiency_AA(PIE)' - 1.)**(1./6.)
 - Sapp(PIE,S): >-
-    ('Sr(PIE)' + 'Sg(PIE)') / ('Sr(PIE)' + 'Sy(PIE)' + 'Sg(PIE)')
+    ('S prompt R|G (photons)' + 'S prompt G|G (photons)') / ('S prompt R|G (photons)' + 'S delayed R|R (photons)' + 'S prompt G|G (photons)')
 - Sapp(PIE,F): >-
     ('Fr(PIE)' + 'Fg(PIE)') / ('Fr(PIE)' + 'Fy(PIE)' + 'Fg(PIE)')
 # Fr(PIE) already has the leakage and the direct excitation removed, so the
-# numerator must not remove them again -- it used to subtract both a second
-# time here, which is why S disagreed with the accurate value even when every
-# constant was right.
+# numerator does not remove them again.
 - Stoichiometry (PIE): >-
     ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)') / ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)' + 'r' * 'Fy(PIE)')
 - Tg-Tr(ms): >-
@@ -75,7 +90,7 @@
 - 1/Sensitivity: >-
     1./(1. - 'FRET efficiency' * (1. - ('gG/gR' * 'PhiD' / 'PhiA')))
 
-# ---- ALEX-identified rates from counts (+ duration) ----
+# ---- ALEX: photon counts of a burst and its duration 'Tau' (s) ----
 - Sg(ALEX): >-
     'F_Dexc_Dem' / 'Tau' / 1.0e3
 - Sr(ALEX): >-
@@ -85,35 +100,33 @@
 - Sx(ALEX): >-
     'F_Aexc_Dem' / 'Tau' / 1.0e3  # acceptor-excitation donor-emission (usually leakage)
 
-# ---- Background / leakage corrected ALEX channels ----
-# expects same constants as PIE: B_G|G, B_R|G, B_R|R, alpha, beta, r, gG/gR, PhiA, PhiD
+# ---- Background / leakage corrected ALEX photons: Bg (kHz) x Tau (s) x 1e3 ----
 - Fg(ALEX): >-
-    'Sg(ALEX)' - 'B_G|G'
-# The direct-excitation term, as in Fr(PIE) above -- it was missing here too.
+    'F_Dexc_Dem' - 'Bg_G|G' * 'Tau' * 1.0e3
 - Fr(ALEX): >-
-    'Sr(ALEX)' - 'B_R|G' - 'alpha' * 'Sg(ALEX)' - 'beta' * 'Fy(ALEX)'
+    'F_Dexc_Aem' - 'Bg_R|G' * 'Tau' * 1.0e3 - 'alpha' * 'Fg(ALEX)' - 'beta' * 'Fy(ALEX)'
 - Fy(ALEX): >-
-    'Sy(ALEX)' - 'B_R|R'
+    'F_Aexc_Aem' - 'Bg_R|R' * 'Tau' * 1.0e3
 
 # ---- Derived ALEX ratios and efficiencies ----
 - Fg/Fr(ALEX): >-
     'Fg(ALEX)' / 'Fr(ALEX)'
 - Sg/Sr(ALEX): >-
-    'Sg(ALEX)' / 'Sr(ALEX)'
+    'F_Dexc_Dem' / 'F_Dexc_Aem'
 - Fd/Fa(ALEX): >-
     'Fg/Fr(ALEX)' / 'gG/gR'
 - Proximity ratio(ALEX): >-
-    'Sr(ALEX)' / ('Sr(ALEX)' + 'Sg(ALEX)')
+    'F_Dexc_Aem' / ('F_Dexc_Aem' + 'F_Dexc_Dem')
 - FRET efficiency(ALEX): >-
     (1. + 'Fd/Fa(ALEX)' * 'PhiA' / 'PhiD')**(-1.0)
 
-# ---- Apparent stoichiometry from signals and from corrected fluxes (ALEX) ----
+# ---- Apparent stoichiometry from photons and from corrected photons (ALEX) ----
 - Sapp(ALEX,S): >-
-    ('Sr(ALEX)' + 'Sg(ALEX)') / ('Sr(ALEX)' + 'Sy(ALEX)' + 'Sg(ALEX)')
+    ('F_Dexc_Aem' + 'F_Dexc_Dem') / ('F_Dexc_Aem' + 'F_Aexc_Aem' + 'F_Dexc_Dem')
 - Sapp(ALEX,F): >-
     ('Fr(ALEX)' + 'Fg(ALEX)') / ('Fr(ALEX)' + 'Fy(ALEX)' + 'Fg(ALEX)')
 
-# ---- Full ALEX stoichiometry (same form as PIE, just using ALEX channels) ----
+# ---- Full ALEX stoichiometry (same form as PIE) ----
 # Fr(ALEX) already has leakage and direct excitation removed; not again here.
 - Stoichiometry (ALEX): >-
     ('Fr(ALEX)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(ALEX)') /
@@ -194,37 +207,41 @@
 
 # =====================================================================
 # Phasor coordinates referenced to the instrument and cleared of background,
-# in tttrlib's DecayPhasor form (modules/imaging/clsm/src/DecayPhasor.cpp):
-# the background is taken out of the measured phasor as tttrlib takes a
-# background histogram out of the counts before the phasor sums (N_bg of the
-# row's N photons are background: f_bg = n_bg / N), and the result is divided
-# by the instrument response phasor (DecayPhasor::g / DecayPhasor::s):
-#   z = g + i s,  z_bg = g_bg + i s_bg,  z_irf = g_irf + i s_irf,
+# in tttrlib's DecayPhasor form (modules/imaging/clsm/src/DecayPhasor.cpp),
+# divided by the instrument response phasor z_irf = g_irf + i s_irf:
 #   z_corr = (z - f_bg z_bg) / ((1 - f_bg) z_irf)
-#   g corr = (g_irf (g - f_bg g_bg) + s_irf (s - f_bg s_bg)) / ((1 - f_bg) |z_irf|^2)
-#   s corr = (g_irf (s - f_bg s_bg) - s_irf (g - f_bg g_bg)) / ((1 - f_bg) |z_irf|^2)
-# The defaults (g_irf, s_irf) = (1, 0), n_bg = 0 leave g, s unchanged. g_bg,
-# s_bg are the background's own phasor as measured; uncorrelated background
-# spread evenly over the period is at (0, 0). A burst table can compute its
-# background photons from the rate: 'B_G|G' * 'Duration (ms)' in f_bg (G|G).
-- f_bg: >-
-    'n_bg' / 'Number of Photons'
+# The background of a burst in a detector is its rate times the burst's
+# duration, 'Bg_<det>' (kHz) x 'Duration (ms)' = photons, so its share of the
+# detector's photons is f_bg = Bg_<det> x Duration / N(<det>). A background
+# spread evenly over the period (the uncorrelated background a buffer shows)
+# has the phasor z_bg = 0, so
+#   g corr = (g_irf g + s_irf s) / ((1 - f_bg) |z_irf|^2)
+#   s corr = (g_irf s - s_irf g) / ((1 - f_bg) |z_irf|^2)
+# 'g corr' / 's corr' without a detector are referenced to the IRF only: a row
+# that names no detector has no background rate to take out.
+# The defaults (g_irf, s_irf) = (1, 0) and Bg = 0 leave g, s unchanged.
 - g corr: >-
-    ('g_irf' * ('g' - 'f_bg' * 'g_bg') + 's_irf' * ('s' - 'f_bg' * 's_bg')) / ((1. - 'f_bg') * ('g_irf'**2. + 's_irf'**2.))
+    ('g_irf' * 'g' + 's_irf' * 's') / ('g_irf'**2. + 's_irf'**2.)
 - s corr: >-
-    ('g_irf' * ('s' - 'f_bg' * 's_bg') - 's_irf' * ('g' - 'f_bg' * 'g_bg')) / ((1. - 'f_bg') * ('g_irf'**2. + 's_irf'**2.))
+    ('g_irf' * 's' - 's_irf' * 'g') / ('g_irf'**2. + 's_irf'**2.)
 - f_bg (G|G): >-
-    'n_bg (G|G)' / 'Number of Photons (G|G)'
+    'Bg_G|G' * 'Duration (ms)' / 'Number of Photons (G|G)'
+# a table without a burst duration (a pixel table) has no background to take out
+- f_bg (G|G): >-
+    0.0 * 'g (G|G)'
 - g corr (G|G): >-
-    ('g_irf (G|G)' * ('g (G|G)' - 'f_bg (G|G)' * 'g_bg') + 's_irf (G|G)' * ('s (G|G)' - 'f_bg (G|G)' * 's_bg')) / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
+    ('g_irf (G|G)' * 'g (G|G)' + 's_irf (G|G)' * 's (G|G)') / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
 - s corr (G|G): >-
-    ('g_irf (G|G)' * ('s (G|G)' - 'f_bg (G|G)' * 's_bg') - 's_irf (G|G)' * ('g (G|G)' - 'f_bg (G|G)' * 'g_bg')) / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
+    ('g_irf (G|G)' * 's (G|G)' - 's_irf (G|G)' * 'g (G|G)') / ((1. - 'f_bg (G|G)') * ('g_irf (G|G)'**2. + 's_irf (G|G)'**2.))
 - f_bg (R|G): >-
-    'n_bg (R|G)' / 'Number of Photons (R|G)'
+    'Bg_R|G' * 'Duration (ms)' / 'Number of Photons (R|G)'
+# a table without a burst duration (a pixel table) has no background to take out
+- f_bg (R|G): >-
+    0.0 * 'g (R|G)'
 - g corr (R|G): >-
-    ('g_irf (R|G)' * ('g (R|G)' - 'f_bg (R|G)' * 'g_bg') + 's_irf (R|G)' * ('s (R|G)' - 'f_bg (R|G)' * 's_bg')) / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
+    ('g_irf (R|G)' * 'g (R|G)' + 's_irf (R|G)' * 's (R|G)') / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
 - s corr (R|G): >-
-    ('g_irf (R|G)' * ('s (R|G)' - 'f_bg (R|G)' * 's_bg') - 's_irf (R|G)' * ('g (R|G)' - 'f_bg (R|G)' * 'g_bg')) / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
+    ('g_irf (R|G)' * 's (R|G)' - 's_irf (R|G)' * 'g (R|G)') / ((1. - 'f_bg (R|G)') * ('g_irf (R|G)'**2. + 's_irf (R|G)'**2.))
 
 # Apparent lifetimes from the corrected phasor coordinates of a pixel or a
 # burst, at the modulation frequency 'f_rep' (MHz) and 'harmonic' n:
