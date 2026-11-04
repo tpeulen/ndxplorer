@@ -566,35 +566,71 @@ class AccurateFretFeature(Feature):
     def restore_stored(self) -> dict:
         """Apply the constants the opened measurement stores (as the Qt window does).
 
-        The newest saved calibration (constants and vector constants, as Load
-        applies them) and the background step's rates
-        (:func:`~ndxplorer.io.fret_calibration_io.restorable`), so the window
-        holds the constants determined on the data now loaded. Once per
-        *value*: a container whose stored constants have not moved since they
-        were last restored leaves the window as it is, so anything tuned since
-        stays; a newly stored background or calibration is followed.
+        The background the Burst Analysis pipeline stored for the run the bursts
+        are of, as ``Bg_<detector>`` (kHz; a buffer measurement, else the strict
+        selection around the run's bursts, else the inter-photon times of all
+        photons -- :func:`~ndxplorer.analysis.fret_background.stored_background`),
+        and the newest saved calibration (constants and vector constants, as
+        Load applies them). Where each background came from is the tooltip of
+        its row in the Parameters tab; a detector of the bursts with no stored
+        background gets ``Bg_<detector>`` = 0 and says so. Once per *value*: a
+        container whose stored constants have not moved since they were last
+        restored leaves the window as it is, so anything tuned since stays; a
+        newly stored background or calibration is followed.
         """
-        from ...io.fret_calibration_io import container_of, restorable
+        from ...analysis.fret_background import background_constant
+        from ...io.fret_calibration_io import container_of, restorable, run_of
 
+        model = self.app.model
+        notes = getattr(model, "constant_notes", None)
+        if notes is None:
+            notes = model.constant_notes = {}
+        detectors = self._detectors()
+        missing = {background_constant(d): 0.0 for d in detectors
+                   if background_constant(d) not in self.constants}
         container = container_of(self)
-        if not container:
-            return {}
-        try:
-            stored = restorable(container)
-        except Exception:  # noqa: BLE001 - a window that cannot restore keeps its constants
-            logger.debug("could not read the stored constants of %s", container, exc_info=True)
-            return {}
+        stored = {"saved": {}, "background": {}, "notes": {}, "vectors": {}}
+        if container:
+            try:
+                stored = restorable(container, run_of(self))
+            except Exception:  # noqa: BLE001 - a window that cannot restore keeps its constants
+                logger.debug("could not read the stored constants of %s", container, exc_info=True)
+        for name in [background_constant(d) for d in detectors]:
+            notes[name] = stored["notes"].get(name) or tr(
+                "no background stored with these bursts: {value} kHz, set by hand or by the "
+                "settings").format(value=f"{self.constants.get(name, 0.0):.4g}")
         values = {**stored["background"], **stored["saved"]}
-        if not values or self._restored.get(container) == values:
+        key = container or "<no container>"
+        if missing and not values:
+            self.write_constants(missing)
+        if not values or self._restored.get(key) == values:
             return {}
-        self._restored[container] = values
-        self.write_constants(values)
+        self._restored[key] = values
+        self.write_constants({**missing, **values})
+        for name in stored["background"]:
+            if name in stored["saved"]:
+                notes[name] = tr("{value} kHz: the FRET calibration saved in {name}").format(
+                    value=f"{stored['saved'][name]:.4g}", name=pathlib.Path(container).name)
         for name, vector in stored["vectors"].items():
             if vector.get("values") and vector.get("populations"):
                 self.write_vector(name, vector)
         self.app.show_status(tr("Restored {n} constants stored in {name}").format(
             n=len(values), name=pathlib.Path(container).name))
         return values
+
+    def _detectors(self) -> List[str]:
+        """The detectors of the loaded bursts (``Number of Photons (<det>)`` columns)."""
+        import re
+
+        model = self.app.model
+        if not model.has_data:
+            return []
+        found = []
+        for name in model.parameter_names:
+            match = re.fullmatch(r"Number of Photons \((.+)\)", str(name))
+            if match and match.group(1) not in found:
+                found.append(match.group(1))
+        return found
 
     # --------------------------------------------------------------- hooks
     def on_data_changed(self) -> None:

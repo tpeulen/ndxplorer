@@ -172,13 +172,13 @@ def test_the_newest_calibration_is_what_opening_restores(ndx, container):
 
 
 def test_a_background_measured_after_the_save_wins_bg(ndx, container):
-    """B_G|G / B_R|G / B_R|R come from whichever of the two was stored last."""
+    """Bg_G|G / Bg_R|G / Bg_R|R come from whichever of the two was stored last."""
     import numpy as np
     import tttrlib
 
     from ndxplorer.io import fret_calibration_io as cio
 
-    cio.save_calibration({"gG/gR": 0.5, "B_G|G": 9.0}, ndx=ndx)
+    cio.save_calibration({"gG/gR": 0.5, "Bg_G|G": 9.0}, ndx=ndx)
     store = tttrlib.DataStore()
     store.add("Detector", ["green", "red", "yellow"])
     store.add("Rate", np.array([1.0, 2.0, 3.0]))
@@ -189,5 +189,5 @@ def test_a_background_measured_after_the_save_wins_bg(ndx, container):
     handle.close()
 
     stored = cio.restorable(str(container))
-    assert stored["background"] == {"B_G|G": 1.0, "B_R|G": 2.0, "B_R|R": 3.0}
+    assert stored["background"] == {"Bg_G|G": 1.0, "Bg_R|G": 2.0, "Bg_R|R": 3.0}
     assert stored["saved"] == {"gG/gR": 0.5}

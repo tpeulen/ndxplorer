@@ -301,6 +301,10 @@ def _burst_frames(
         latest = candidates[-1]
         target_hash = tag(latest.uid, "_mmfdb_operation.settings_hash") or ""
         provenance["settings_hash"] = target_hash
+        # The run the bursts are of (``m.pto/<run>``): its own products (the background the
+        # pipeline estimated around its bursts) are read for it.
+        name = str(latest.name)
+        provenance["run"] = name.split("/bi4_bur/")[0] if "/bi4_bur/" in name else name.rpartition("/")[0]
 
         primaries = [
             obj for obj in candidates

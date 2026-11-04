@@ -7449,7 +7449,7 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
             <translation>pas de durée de burst pour {detector} : son bruit de fond fixe de {rate} kHz n'a pas été soustrait</translation>
         </message>
         <message>
-            <source>'fixed' holds the window's B_G|G / B_R|G / B_R|R as they stand: rates in kHz, subtracted as rate × burst duration, so a 4 ms burst carries four times the background of a 1 ms one. The calibration never changes them. Burst Analysis fills them with the background it estimated for this measurement, so they are measured, not guessed; edit them in the Parameters tab to hold other values.
+            <source>'fixed' holds the window's Bg_G|G / Bg_R|G / Bg_R|R as they stand: rates in kHz, subtracted as rate × burst duration, so a 4 ms burst carries four times the background of a 1 ms one. The calibration never changes them. Burst Analysis fills them with the background it estimated for this measurement, so they are measured, not guessed; edit them in the Parameters tab to hold other values.
 
 'measurement' reads the rates stored in this measurement's container instead of the window's (the same estimate, unless the window's were edited). Falls back to 'fixed' when the container has none.
 
@@ -7458,7 +7458,7 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
 'none' subtracts nothing.
 
 This is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population.</source>
-            <translation>'fixe' garde B_G|G / B_R|G / B_R|R de la fenêtre tels quels : des taux en kHz, soustraits comme taux × durée du burst, si bien qu'un burst de 4 ms porte quatre fois le bruit de fond d'un burst de 1 ms. La calibration ne les modifie jamais. Burst Analysis les remplit avec le bruit de fond estimé pour cette mesure : ils sont mesurés, pas devinés ; modifiez-les dans l'onglet Paramètres pour fixer d'autres valeurs.
+            <translation>'fixe' garde Bg_G|G / Bg_R|G / Bg_R|R de la fenêtre tels quels : des taux en kHz, soustraits comme taux × durée du burst, si bien qu'un burst de 4 ms porte quatre fois le bruit de fond d'un burst de 1 ms. La calibration ne les modifie jamais. Burst Analysis les remplit avec le bruit de fond estimé pour cette mesure : ils sont mesurés, pas devinés ; modifiez-les dans l'onglet Paramètres pour fixer d'autres valeurs.
 
 'measurement' lit les taux enregistrés dans le conteneur de cette mesure au lieu de ceux de la fenêtre (la même estimation, sauf si ceux de la fenêtre ont été modifiés). Sans estimation enregistrée, 'fixe' est utilisé.
 
@@ -7467,6 +7467,42 @@ This is the correction whose error is hardest to see: it moves the dim bursts an
 'none' ne soustrait rien.
 
 C'est la correction dont l'erreur est la plus difficile à voir : elle déplace les bursts faibles et laisse les brillants, ce qui ressemble exactement à une vraie sous-population.</translation>
+        </message>
+        <message>
+            <source> ({seconds} s of background)</source>
+            <translation> ({seconds} s de bruit de fond)</translation>
+        </message>
+        <message>
+            <source>Choose an IRF, then Compute.</source>
+            <translation>Choisir une IRF, puis Calculer.</translation>
+        </message>
+        <message>
+            <source>Set g_irf, s_irf of the corrected phasor columns from an IRF.</source>
+            <translation>Définir g_irf, s_irf des colonnes phasor corrigées à partir d'une IRF.</translation>
+        </message>
+        <message>
+            <source>no background stored with these bursts: {value} kHz, set by hand or by the settings</source>
+            <translation>aucun bruit de fond enregistré avec ces bursts : {value} kHz, saisi à la main ou issu des réglages</translation>
+        </message>
+        <message>
+            <source>{rate} kHz: the buffer measurement {files}</source>
+            <translation>{rate} kHz : la mesure du tampon {files}</translation>
+        </message>
+        <message>
+            <source>{rate} kHz: the inter-photon times of all photons of the measurement (Background step; not a strict selection)</source>
+            <translation>{rate} kHz : les temps inter-photons de tous les photons de la mesure (étape Bruit de fond ; pas une sélection stricte)</translation>
+        </message>
+        <message>
+            <source>{rate} kHz: the strict selection of background photons around the bursts of {run}</source>
+            <translation>{rate} kHz : la sélection stricte des photons de bruit de fond autour des bursts de {run}</translation>
+        </message>
+        <message>
+            <source>{rate} kHz: {source}, stored with {run}</source>
+            <translation>{rate} kHz : {source}, enregistré avec {run}</translation>
+        </message>
+        <message>
+            <source>{value} kHz: the FRET calibration saved in {name}</source>
+            <translation>{value} kHz : la calibration FRET enregistrée dans {name}</translation>
         </message>
     </context>
 </TS>

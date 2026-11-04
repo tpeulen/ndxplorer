@@ -293,14 +293,18 @@ class ParameterTable:
         The *Name* column's tooltip.
     on_select, on_delete : callable, optional
         ``(parameter or None)`` when a row is selected, and on Delete.
+    note : callable, optional
+        ``parameter -> str``: the row's tooltip (where its value came from).
     """
 
     def __init__(self, app: Any, parameters: Callable[[], Sequence[Any]], *,
                  changed: Optional[Callable[[], None]] = None,
                  label: Optional[Callable[[Any], str]] = None, name_tooltip: str = "",
                  on_select: Optional[Callable[[Any], None]] = None,
-                 on_delete: Optional[Callable[[Any], None]] = None) -> None:
+                 on_delete: Optional[Callable[[Any], None]] = None,
+                 note: Optional[Callable[[Any], str]] = None) -> None:
         self.app = app
+        self.note = note or (lambda p: "")
         self.parameters = parameters
         self._changed = changed
         self.label = label or (lambda p: plain_label(getattr(p, "label_text", "") or p.name))
@@ -320,7 +324,7 @@ class ParameterTable:
             if getattr(p, "is_vector", False):
                 rows.extend(vector_records(p, self.label(p)))
             else:
-                rows.append(parameter_record(p, name=self.label(p)))
+                rows.append(parameter_record(p, name=self.label(p), note=str(self.note(p) or "")))
         return rows
 
     def rows(self) -> List[dict]:

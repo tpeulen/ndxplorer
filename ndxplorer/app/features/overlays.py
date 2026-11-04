@@ -2,7 +2,7 @@
 
 What this feature adds to the window:
 
-* the **Parameters** tab -- nDXplorer's constants (``gG/gR``, ``B_G|G``, ``PhiA``…)
+* the **Parameters** tab -- nDXplorer's constants (``gG/gR``, ``Bg_G|G``, ``PhiA``…)
   as a :class:`~ndxplorer.core.parameters.ParameterGroup`: value, fixed,
   bounds, a link to another parameter (a curve's, a Gaussian's, a fit's). An
   edit re-derives only the columns that read the constant, once per frame
@@ -129,6 +129,7 @@ class ConstantsPanel:
         self.table = ParameterTable(
             feature.app, lambda: self.group.parameters_all, changed=self.changed,
             label=lambda p: p.name,
+            note=lambda p: (getattr(feature.app.model, "constant_notes", None) or {}).get(p.name, ""),
             name_tooltip=tr("A vector (▸ gamma [2]) holds one value per population; "
                             "open it for the elements."))
 
@@ -142,6 +143,13 @@ class ConstantsPanel:
         values = OrderedDict(model.bundle.constants)
         data = self._constants_file_data()
         self.group = cg.build_group_from_data(data if data else values)
+        # Constants the file still has but the bundle dropped (retired names).
+        from ...settings.defaults import RETIRED
+
+        retired = {n for _day, names in RETIRED.values() for n in names}
+        for name in [n for n in self.group.parameters_all_dict
+                     if n in retired and n not in values]:
+            cg.remove_parameter(self.group, name)
         # Constants the settings name but the file lacks (a newer bundle).
         cg.apply_value_dict(self.group, {k: v for k, v in values.items()
                                          if k not in self.group.parameters_all_dict})

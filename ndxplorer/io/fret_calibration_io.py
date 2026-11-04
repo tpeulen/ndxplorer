@@ -46,6 +46,7 @@ __all__ = [
     "FORMAT",
     "SUFFIX",
     "container_of",
+    "run_of",
     "payload",
     "read_payload",
     "save_calibration",
@@ -85,6 +86,16 @@ def container_of(ndx) -> str:
         metadata = getattr(data_source, "metadata", None) or {}
         container = (metadata.get("provenance") or {}).get("container_path", "")
     return str(container or "")
+
+
+def run_of(ndx) -> str:
+    """The run of the container the window's bursts are of (``m.pto/<run>``), or ``""``."""
+    data_source = getattr(ndx, "data_source", None)
+    provenance = getattr(data_source, "provenance", None) or {}
+    if not provenance:
+        metadata = getattr(data_source, "metadata", None) or {}
+        provenance = metadata.get("provenance") or {}
+    return str(provenance.get("run") or "")
 
 
 def payload(constants: dict, *, result: dict | None = None, note: str = "",
@@ -352,27 +363,38 @@ def _numeric(constants) -> dict:
             if isinstance(v, (int, float)) and math.isfinite(float(v))}
 
 
-def restorable(container: str) -> dict:
+def restorable(container: str, run: str = "") -> dict:
     """What a measurement stores for ndX's constants, to restore when it is opened.
 
     Returns
     -------
     dict
-        ``{"saved": {...}, "background": {...}, "vectors": {...}}``: the newest
-        saved calibration (its constants as :func:`saved_constants` reads
-        them, and its vector constants) and the background step's rates as
-        ``B_G|G``/``B_R|G``/``B_R|R``. Both name B_G|G / B_R|G / B_R|R, so one has to win: the
-        *newer* of the two objects. A background re-measured after the
-        calibration was saved is the ordinary order of work, and then the saved
-        values for those constants are dropped. Applied, ``saved`` goes over
-        ``background``.
+        ``{"saved": {...}, "background": {...}, "notes": {...}, "vectors": {...}}``:
+        the newest saved calibration (its constants as :func:`saved_constants`
+        reads them, without the constants ndX no longer has, and its vector
+        constants) and the background the pipeline stored for *run* as
+        ``Bg_<detector>`` (kHz), with ``notes`` saying where each came from
+        (:func:`~ndxplorer.analysis.fret_background.stored_background`). Both
+        may name a ``Bg_<detector>``, so one has to win: the *newer* of the two
+        objects. A background re-measured after the calibration was saved is
+        the ordinary order of work, and then the saved values for those
+        constants are dropped. Applied, ``saved`` goes over ``background``.
     """
-    from ..analysis.fret_background import stored_background_constants
+    from ..analysis.fret_background import RUN_BACKGROUND, background_constant, stored_background
+    from ..settings.defaults import RETIRED
 
+    retired = {n for _day, names in RETIRED.values() for n in names}
     stored = stored_calibrations(container=container)
     saved = _numeric(stored[-1].get("constants")) if stored else {}
+    saved = {k: v for k, v in saved.items() if k not in retired}
     vectors = dict(stored[-1].get("vectors") or {}) if stored else {}
-    background = stored_background_constants(container)
+    try:
+        found = stored_background(container, run)
+    except Exception:  # noqa: BLE001
+        logging.debug("could not read a background from %s", container, exc_info=True)
+        found = {}
+    background = {background_constant(d): float(v["rate"]) for d, v in found.items()}
+    notes = {background_constant(d): str(v["note"]) for d, v in found.items()}
     if saved and background:
         try:
             with open_container(container) as handle:
@@ -380,12 +402,15 @@ def restorable(container: str) -> dict:
         except Exception:  # noqa: BLE001
             names = []
 
-        def last(name: str) -> int:
-            return max((i for i, n in enumerate(names) if n == name), default=-1)
+        def last(match) -> int:
+            return max((i for i, n in enumerate(names) if match(str(n))), default=-1)
 
-        if last("background") > last(CALIBRATION_ARTIFACT) >= 0:
+        newest_background = last(lambda n: n == RUN_BACKGROUND
+                                 or n.endswith("/" + RUN_BACKGROUND)
+                                 or n.rpartition("/")[2] == "burst_calibration")
+        if newest_background > last(lambda n: n == CALIBRATION_ARTIFACT) >= 0:
             saved = {k: v for k, v in saved.items() if k not in background}
-    return {"saved": saved, "background": background, "vectors": vectors}
+    return {"saved": saved, "background": background, "notes": notes, "vectors": vectors}
 
 
 def read_payload(data, *, target: str = "") -> dict:

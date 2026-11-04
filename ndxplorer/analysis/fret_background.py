@@ -1,51 +1,74 @@
-"""Channel backgrounds for the accurate-FRET calibration: fitted or measured.
+"""Channel backgrounds for the accurate-FRET calibration and ndX's ``Bg_<detector>``.
 
 A background only ever enters the correction as ``counts - background``, and a
 burst's background is a **rate** times its **duration** -- a 4 ms burst carries
-four times the background of a 1 ms one. Both routes here therefore return
-rates (kHz, what ndX's ``B_G|G``/``B_R|G``/``B_R|R`` hold) and per-burst counts derived
-from the burst durations.
+four times the background of a 1 ms one. Everything here therefore holds rates
+(kHz, what ndX's ``Bg_<detector>`` constants hold, one per detector of the
+setup: ``Bg_G|G``, ``Bg_R|G``, ``Bg_R|R``) and derives per-burst counts as rate x
+the burst's ``Duration (ms)`` (kHz x ms = photons).
 
+* :func:`stored_background` -- what the Burst Analysis pipeline stored for the
+  run the bursts are of, read with tttrlib (:mod:`ndxplorer.io.container`), in
+  this order per detector: a **buffer** measurement's rate (the container's
+  calibration report), the run's own background (``<run>/background``: the
+  strict selection of background photons around its bursts), the container's
+  ``background`` table (the inter-photon tail of all photons, Background step);
 * :func:`fitted_background` -- from the measurement's own reference
-  populations, when nobody knows the background (most of the time);
-* :func:`measured_background` -- the rates the background step stored in the
-  ``.pto`` container, read with tttrlib (:mod:`ndxplorer.io.container`).
+  populations, when nobody knows the background.
 
 Nothing here imports Qt or ChiSurf.
 """
 from __future__ import annotations
 
+import json
 import logging
-from typing import Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, Mapping, Optional, Tuple
 
 import numpy as np
 
 from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR, canonical, spellings
 from ..i18n import tr
 
-__all__ = ["burst_durations_ms", "fitted_background", "measured_background",
-           "stored_rates", "stored_background_constants",
-           "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES", "ROLE_TO_BG"]
+__all__ = ["background_constant", "burst_durations_ms", "fitted_background",
+           "measured_background", "stored_background", "stored_rates",
+           "stored_background_constants", "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES",
+           "ROLE_TO_BG", "RUN_BACKGROUND", "REPORT_NAME"]
 
-#: Detector name (``emission|excitation``) in a measurement's background
-#: artifact -> the channel role.
+#: Detector name (``emission|excitation``) -> the channel role of the calibration.
 BACKGROUND_ROLES = {DONOR: "i_dd", ACCEPTOR: "i_da", ACCEPTOR_DIRECT: "i_aa"}
 
-#: Detector -> the ndX constant holding its rate. ndX's B_G|G / B_R|G / B_R|R are subtracted
-#: from the kHz stream columns, so a stored rate goes in as it stands.
-BACKGROUND_CONSTANTS = {DONOR: "B_G|G", ACCEPTOR: "B_R|G", ACCEPTOR_DIRECT: "B_R|R"}
+
+def background_constant(detector: str) -> str:
+    """ndX's constant for *detector*'s background rate: ``Bg_<detector>`` (``Bg_G|G``)."""
+    return f"Bg_{canonical(detector)}"
+
+
+#: The two-colour detectors' constants (the calibration's three channels).
+BACKGROUND_CONSTANTS = {d: background_constant(d) for d in (DONOR, ACCEPTOR, ACCEPTOR_DIRECT)}
 
 #: Channel role -> the calibration's background factor.
 ROLE_TO_BG = {"i_dd": "bg_dd", "i_da": "bg_da", "i_aa": "bg_aa"}
 
+#: A run's background table (``<run>/background``), as ChiSurf's
+#: ``chisurf.core.fio.fluorescence.run_background`` writes it.
+RUN_BACKGROUND = "background"
 
-def burst_durations_ms(table: Mapping[str, np.ndarray], detector: str):
-    """That detector's per-burst durations in ms, else the burst's, else ``None``.
+#: The calibration report of Burst Analysis' Data Selection (its buffer rates).
+REPORT_NAME = "burst_calibration"
 
-    The detector's column is ``Duration (G|G) (ms)``, or ``Duration (green) (ms)`` in
-    a table written before the detector names.
+
+def burst_durations_ms(table: Mapping[str, np.ndarray], detector: str = ""):
+    """The bursts' durations in ms: the time each burst's background accumulates over.
+
+    The burst's ``Duration (ms)`` -- the window every detector's photons of the
+    burst were counted in -- for every detector. A detector's own ``Duration
+    (<det>) (ms)`` is the span between its first and last photon (0 for a single
+    photon, -1 for none), a statistic of the photons rather than a time, and is
+    read only from a table without the burst's duration.
     """
-    for name in [f"Duration ({d}) (ms)" for d in spellings(detector)] + ["Duration (ms)"]:
+    if "Duration (ms)" in table:
+        return np.asarray(table["Duration (ms)"], dtype=float)
+    for name in [f"Duration ({d}) (ms)" for d in spellings(detector)] if detector else []:
         if name in table:
             return np.asarray(table[name], dtype=float)
     return None
@@ -118,56 +141,149 @@ def fitted_background(i_dd, i_da, i_aa, split, *, durations=None,
     return out
 
 
-def stored_rates(container: str) -> Dict[str, float]:
-    """The newest background the measurement stores: ``{detector: kHz}``.
+#: The text columns of a background table.
+_TEXT = ("Detector", "Source")
 
-    Detector names ``G|G``, ``R|G``, ``R|R`` (an older container's ``green``,
-    ``red``, ``yellow`` read as those); empty when the
-    container holds no ``background`` table. The newest, because re-running
-    the background step adds a table rather than replacing one; and each
-    object is tried on its own, so a JSON blob before it cannot hide it.
+
+def _table(handle, uid) -> Optional[Dict[str, Any]]:
+    """Object *uid* as ``{column: values}`` (lists of str for the text columns), or ``None``."""
+    from ..io.container import read_store
+
+    store = read_store(handle, uid)
+    if store is None:
+        return None
+    out: Dict[str, Any] = {}
+    for i in range(store.n_columns()):
+        column = store.column(i)
+        name = column.name()
+        out[name] = ([column.string_at(r) for r in range(store.n_rows())] if name in _TEXT
+                     else np.asarray(column.numpy()))
+    return out
+
+
+def _rates(table: Optional[Mapping[str, Any]]) -> Dict[str, Tuple[float, str, float]]:
+    """``{detector: (kHz, source, seconds)}`` of a ``Detector``/``Rate`` table."""
+    if not table or "Detector" not in table or "Rate" not in table:
+        return {}
+    rates = np.asarray(table["Rate"], dtype=float)
+    sources = table.get("Source")
+    seconds = table.get("Seconds")
+    out = {}
+    for row, detector in enumerate(table["Detector"]):
+        source = str(sources[row]) if sources is not None else ""
+        time = float(np.asarray(seconds, dtype=float)[row]) if seconds is not None else float("nan")
+        out[canonical(str(detector))] = (float(rates[row]), source, time)
+    return out
+
+
+def _report_buffer(handle, run: str = "") -> Tuple[Dict[str, float], str]:
+    """The buffer rates (``{detector: kHz}``) and files of the calibration report, if any: the
+    run's (``<run>/burst_calibration``), else the measurement's."""
+    import tttrlib
+
+    objects = list(handle.objects())
+    own = [o for o in objects if run and o.name == f"{run}/{REPORT_NAME}"]
+    for obj in own + [o for o in reversed(objects) if o.name == REPORT_NAME]:
+        try:
+            report = json.loads(tttrlib.pto_read_blob(handle, obj.uid).decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        buffer = report.get("buffer") or {}
+        rates = {canonical(str(d)): float(v.get("B_kHz")) for d, v in (buffer.get("rates") or {}).items()
+                 if isinstance(v, Mapping) and v.get("B_kHz") is not None}
+        files = ", ".join(str(f).rsplit("/", 1)[-1] for f in buffer.get("files") or [])
+        return {d: v for d, v in rates.items() if np.isfinite(v)}, files
+    return {}, ""
+
+
+def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]]:
+    """The background the pipeline stored for *run*: ``{detector: {"rate", "source", "note"}}``.
+
+    Per detector, the first of:
+
+    1. ``buffer`` -- the rate of a buffer measurement (Data Selection's Buffer
+       row, in the run's calibration report ``<run>/burst_calibration``, else
+       the container's);
+    2. the run's own record ``<run>/background`` (its ``Source``: the strict
+       selection of background photons around the run's bursts, or what Burst
+       MLE took); with no *run*, the newest such record;
+    3. ``inter-photon times`` -- the container's ``background`` table (the
+       exponential tail of all photons' inter-photon times, Background step).
+
+    ``note`` says, in words, where the rate came from (the Parameters tooltip).
+    A rate that is not finite is left out: "not measured" is not "measured as
+    nothing".
 
     Raises
     ------
     OSError
         When the container cannot be opened.
     """
-    from ..io.container import open_container, read_store
+    from ..io.container import open_container
 
+    out: Dict[str, Dict[str, Any]] = {}
     with open_container(container) as handle:
-        for obj in reversed(list(handle.objects())):
-            if obj.name != "background":
-                continue
-            store = read_store(handle, obj.uid)
-            if store is None:
-                continue
-            names = [store.column(i).name() for i in range(store.n_columns())]
-            if "Detector" not in names or "Rate" not in names:
-                continue
-            detectors = store.column(names.index("Detector"))
-            values = np.asarray(store.column(names.index("Rate")).numpy(), dtype=float)
-            return {canonical(detectors.string_at(row)): float(values[row])
-                    for row in range(store.n_rows())}
-    return {}
+        objects = list(handle.objects())
+        buffer, files = _report_buffer(handle, run)
+        wanted = f"{run}/{RUN_BACKGROUND}" if run else ""
+        runs = [o for o in objects if (o.name == wanted if run else
+                                       str(o.name).endswith("/" + RUN_BACKGROUND))]
+        own = _rates(_table(handle, runs[-1].uid)) if runs else {}
+        flat = {}
+        for obj in reversed(objects):
+            if obj.name == RUN_BACKGROUND:
+                flat = _rates(_table(handle, obj.uid))
+                if flat:
+                    break
+    run_name = (runs[-1].name.rsplit("/", 1)[0] if runs else run) or ""
+    for detector, rate in buffer.items():
+        out[detector] = {"rate": rate, "source": "buffer",
+                         "note": tr("{rate} kHz: the buffer measurement {files}").format(
+                             rate=f"{rate:.4g}", files=files).strip()}
+    for detector, (rate, source, seconds) in own.items():
+        if detector in out or not np.isfinite(rate):
+            continue
+        where = (tr("{rate} kHz: the strict selection of background photons around the bursts of "
+                    "{run}").format(rate=f"{rate:.4g}", run=run_name)
+                 if source in ("strict selection", "strict", "") else
+                 tr("{rate} kHz: {source}, stored with {run}").format(
+                     rate=f"{rate:.4g}", source=source, run=run_name))
+        if np.isfinite(seconds):
+            where += tr(" ({seconds} s of background)").format(seconds=f"{seconds:.3g}")
+        out[detector] = {"rate": rate, "source": source or "strict selection", "note": where}
+    for detector, (rate, _source, _seconds) in flat.items():
+        if detector in out or not np.isfinite(rate):
+            continue
+        out[detector] = {"rate": rate, "source": "inter-photon times",
+                         "note": tr("{rate} kHz: the inter-photon times of all photons of the "
+                                    "measurement (Background step; not a strict selection)").format(
+                                        rate=f"{rate:.4g}")}
+    return out
 
 
-def stored_background_constants(container: str) -> Dict[str, float]:
-    """The stored rates as ndX constants (``B_G|G``/``B_R|G``/``B_R|R``, kHz); ``{}`` when none.
+def stored_rates(container: str, run: str = "") -> Dict[str, float]:
+    """The stored background of *run* as ``{detector: kHz}`` (:func:`stored_background`).
 
-    A rate that is not finite is left out rather than written as zero: "not
-    measured" and "measured as nothing" are different claims.
+    Raises
+    ------
+    OSError
+        When the container cannot be opened.
     """
+    return {d: float(v["rate"]) for d, v in stored_background(container, run).items()}
+
+
+def stored_background_constants(container: str, run: str = "") -> Dict[str, float]:
+    """The stored rates as ndX constants (``Bg_<detector>``, kHz); ``{}`` when none."""
     try:
-        rates = stored_rates(container)
+        rates = stored_rates(container, run)
     except Exception:  # noqa: BLE001
         logging.debug("could not read a background from %s", container, exc_info=True)
         return {}
-    return {BACKGROUND_CONSTANTS[d]: float(v) for d, v in rates.items()
-            if d in BACKGROUND_CONSTANTS and np.isfinite(v)}
+    return {background_constant(d): float(v) for d, v in rates.items() if np.isfinite(v)}
 
 
-def measured_background(table: Mapping[str, np.ndarray],
-                        container: str) -> Tuple[Dict[str, np.ndarray], Dict[str, float], str]:
+def measured_background(table: Mapping[str, np.ndarray], container: str,
+                        run: str = "") -> Tuple[Dict[str, np.ndarray], Dict[str, float], str]:
     """Per-burst background counts from the rates stored in the measurement.
 
     Returns
@@ -180,7 +296,7 @@ def measured_background(table: Mapping[str, np.ndarray],
     if not container:
         return {}, {}, tr("the bursts carry no container, so no measured background")
     try:
-        rates = stored_rates(container)
+        rates = stored_rates(container, run)
     except Exception:  # noqa: BLE001
         logging.debug("could not read a background from %s", container, exc_info=True)
         return {}, {}, tr("could not read a background from {container}").format(
