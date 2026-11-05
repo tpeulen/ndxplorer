@@ -268,7 +268,7 @@ class OptionsDialog(Dialog):
         for source in SOURCES:
             if source in ("run", "buffer"):
                 found = dict(self.stored.get(source) or {})
-                out.append("\n".join(f"Bg_{d}: {note}" for d, (_v, note) in found.items())
+                out.append("\n".join(f"Bg_{d}: {v[1]}" for d, v in found.items())
                            or (tr("This run stores no background record.") if source == "run"
                                else tr("No buffer measurement is stored with these bursts.")))
             else:
