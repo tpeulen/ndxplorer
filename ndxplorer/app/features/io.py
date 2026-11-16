@@ -623,9 +623,7 @@ class IoFeature(Feature):
         from ...io.writer import find_bst_files
 
         if question.microtime_histogram:
-            self._report(tr("Plugin Not Available"),
-                         tr("The Microtime Histogram plugin (chisurf) is not available in this "
-                            "standalone build."))
+            self._microtime_histogram()
         if question.correlate:
             files = find_bst_files(question.folder)
             if not files:
@@ -637,6 +635,24 @@ class IoFeature(Feature):
                                 "in this window. Open the {n} .bst file(s) in {folder} with "
                                 "ChiSurf's FCS correlator.").format(n=len(files),
                                                                    folder=question.folder))
+
+    def _microtime_histogram(self) -> None:
+        """"Compute microtime histogram": the gated bursts' decay, through ChiSurf.
+
+        The same photons *Send selection to > TCSPC decay* hands over (the gate, not the
+        ``.bst`` files just written), so the result opens where that route's does -- ChiSurf
+        shows it in its Microtime Histogram tool. Without ChiSurf (a standalone ndX, a
+        browser) it says why it cannot.
+        """
+        selection = next((f for f in self.app.features if f.name == "selection"), None)
+        reason, targets = selection.send_state() if selection is not None else (None, [])
+        if selection is not None and reason is None and any(t.key == "tcspc" for t in targets):
+            selection.send("tcspc")
+            return
+        why = reason or tr("ChiSurf offers no TCSPC decay here")
+        self._report(tr("Microtime Histogram Not Available"),
+                     tr("The microtime histogram is computed by ChiSurf: {reason}").format(
+                         reason=why))
 
     # --------------------------------------------------------- selections
     def _selection_axes(self) -> tuple:

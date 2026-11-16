@@ -192,7 +192,43 @@ def test_burst_ids_are_written_and_what_next_is_asked(app, tmp_path):
     question.ok()
     draw(app)
     titles = [app.message[0]] + [m[0] for m in io_feature(app).messages]
-    assert titles == ["Plugin Not Available", "Plugin Not Available"]
+    # No ChiSurf here: the histogram cannot be computed, and it says why.
+    assert titles == ["Microtime Histogram Not Available", "Plugin Not Available"]
+
+
+def test_the_microtime_histogram_of_saved_burst_ids_is_the_selections_decay(app, tmp_path):
+    """With ChiSurf attached, "Compute microtime histogram" sends the gate to its TCSPC decay.
+
+    It used to say "not available in this standalone build" inside ChiSurf too.
+    """
+    calls, opened = [], []
+
+    class Rpc:
+        def call(self, method, params):
+            if method == "bursts.consumers":
+                return {"ok": True, "result": {"consumers": [
+                    {"key": "tcspc", "title": "TCSPC decay", "rpc": "tcspc.from_bursts"}]}}
+            calls.append((method, params))
+            return {"ok": True, "result": {"decays": [{"name": "green", "counts": [1, 2],
+                                                       "n_photons": 3}]}}
+
+    app.chisurf_rpc = Rpc()
+    app.send_result_opener = lambda target, reply: opened.append((target, reply)) or "Opened"
+    assert app.open_path(str(MFD))
+    draw(app)
+    app.model.add_interval("Number of Photons", 0.0, 1e12)  # a gate: a selection is sent
+    app.run_action("save_burst_ids")
+    app.io_service.answer(str(tmp_path))
+    finish(app)
+    question = io_feature(app).dialog
+    assert question.microtime_histogram
+    question.ok()
+    draw(app)
+    [(method, params)] = calls
+    assert method == "tcspc.from_bursts" and params["burst_slices"]
+    [(target, reply)] = opened
+    assert target == "tcspc" and reply["burst_slices"] == params["burst_slices"]
+    assert app.status == "Opened"
 
 
 def test_saved_burst_ids_go_to_the_hosts_recorder(app, tmp_path):

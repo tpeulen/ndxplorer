@@ -5368,9 +5368,19 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>L'assistant du corrélateur FCS est un plugin ChiSurf et ne s'exécute pas dans cette fenêtre. Ouvrir les {n} fichier(s) .bst de {folder} avec le corrélateur FCS de ChiSurf.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/io.py" line="615" />
-            <source>The Microtime Histogram plugin (chisurf) is not available in this standalone build.</source>
-            <translation>Le plugin Histogramme de micro-temps (ChiSurf) n'est pas disponible dans cette version autonome.</translation>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>ChiSurf offers no TCSPC decay here</source>
+            <translation>ChiSurf ne propose pas ici de déclin TCSPC</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>Microtime Histogram Not Available</source>
+            <translation>Histogramme de micro-temps non disponible</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>The microtime histogram is computed by ChiSurf: {reason}</source>
+            <translation>L'histogramme de micro-temps est calculé par ChiSurf : {reason}</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/overlays/add_parameter.view.json" line="0" />

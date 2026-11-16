@@ -5368,9 +5368,19 @@ Populationsweises γ ist nur mit Lebensdauern identifizierbar: Jede FRET-Populat
             <translation>Der FCS-Korrelator-Assistent ist ein ChiSurf-Plugin und läuft nicht in diesem Fenster. Die {n} .bst-Datei(en) in {folder} mit dem FCS-Korrelator von ChiSurf öffnen.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/io.py" line="615" />
-            <source>The Microtime Histogram plugin (chisurf) is not available in this standalone build.</source>
-            <translation>Das Plugin Mikrozeit-Histogramm (ChiSurf) ist in diesem eigenständigen Build nicht verfügbar.</translation>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>ChiSurf offers no TCSPC decay here</source>
+            <translation>ChiSurf bietet hier keinen TCSPC-Zerfall an</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>Microtime Histogram Not Available</source>
+            <translation>Mikrozeit-Histogramm nicht verfügbar</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/io.py" line="620" />
+            <source>The microtime histogram is computed by ChiSurf: {reason}</source>
+            <translation>Das Mikrozeit-Histogramm berechnet ChiSurf: {reason}</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/overlays/add_parameter.view.json" line="0" />

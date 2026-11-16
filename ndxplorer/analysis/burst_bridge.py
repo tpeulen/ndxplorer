@@ -480,7 +480,8 @@ class BurstAnalysisBridge:
         Returns
         -------
         dict
-            ``{"target", "result", "n_files", "n_bursts", "provenance"}``.
+            ``{"target", "result", "n_files", "n_bursts", "burst_slices", "provenance"}``;
+            ``burst_slices`` is ``{file: [[first, last], ...]}``, the photons that were sent.
             ``provenance`` is the store's reply, ``None`` when *record* is false
             or no store is attached, or ``{"ok": False, "error": ...}`` when the
             write failed.
@@ -531,6 +532,9 @@ class BurstAnalysisBridge:
             "result": result,
             "n_files": len(slices),
             "n_bursts": n_bursts,
+            # What was sent, so a host opening the result (``send_result_opener``) can
+            # reach the same photons -- a decay shown in a tool that recomputes it.
+            "burst_slices": {p: [[a, b] for a, b in r] for p, r in slices.items()},
             "provenance": None,
         }
         if record:
