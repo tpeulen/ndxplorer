@@ -419,6 +419,8 @@ class SettingsHubDialog:
         ("language", "🌐", mark("Language")),
     ]
 
+    categories = ("Display", "Performance", "Axes", "Physical Constants", "Equations", "Language")
+
     def __init__(self, feature: "SettingsFeature") -> None:
         from emtk.dialog_window import DialogWindow
         from ...utils.performance_config import get_performance_config
@@ -429,7 +431,10 @@ class SettingsHubDialog:
         self.frame.show()
         self.done = False
         self.selected_category = "plot"
+        self.category = "Display"
         self.search_filter = ""
+        self.filter = ""
+        self.density_view = feature.app.model.density_view
         # Performance fields
         self.perf_config = get_performance_config()
         self.use_fast_histogram = bool(self.perf_config.use_fast_histogram)
@@ -437,6 +442,10 @@ class SettingsHubDialog:
         self.histogram_threads = int(self.perf_config.histogram_threads)
         self.aggressive_caching = bool(self.perf_config.aggressive_caching)
         self.general_cache_mb = int(self.perf_config.general_cache_memory_mb)
+
+    def apply_current(self) -> None:
+        if self.category == "Display" or self.selected_category == "plot":
+            self.feature.app.model.density_view = self.density_view
 
     def close(self) -> None:
         self.done = True
@@ -1140,6 +1149,9 @@ class SettingsFeature(Feature):
         return get_settings_path()
 
     # ------------------------------------------------------------ Settings
+    def open_settings(self) -> None:
+        self.settings_hub()
+
     def settings_hub(self) -> None:
         """Settings > Settings...: Two-sided Settings Hub dialog with categories."""
         self.window = SettingsHubDialog(self)

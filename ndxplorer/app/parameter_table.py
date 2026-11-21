@@ -437,14 +437,6 @@ class ParameterTable:
         return not (key == "value" and getattr(parameter, "is_linked", False))
 
     def edit(self, record: Any, key: str, value: Any) -> None:
-<<<<<<< ours
-        if isinstance(record, dict) and str(record.get("key", "")).startswith("group:"):
-            if key == "fixed":
-                from ..core.parameter_registry import get_parameter_info
-                gname = record.get("name", "")
-                for p in self.parameters():
-                    match = (get_parameter_info(p.name).group == gname)
-=======
         if not isinstance(record, dict):
             return
         if str(record.get("key", "")).startswith("group:"):
@@ -454,7 +446,6 @@ class ParameterTable:
                 for p in self.parameters():
                     g = get_parameter_info(p.name).group
                     match = (g == group_name) or (group_name == "Custom Parameters" and g not in PARAMETER_GROUPS)
->>>>>>> theirs
                     if match:
                         if getattr(p, "is_vector", False):
                             for element in p.elements:

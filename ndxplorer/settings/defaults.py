@@ -67,11 +67,6 @@ SEEN_FILE = "defaults_seen.json"
 #: (``test_settings_defaults`` checks); a new one gets the day it ships.
 SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
     'mfd.equations.yaml': {
-        **{name: '2025-07-22' for name in (
-            'Sy', 'S_G|G', 'S_R|G', 'S_R|R', 'S_G|G (kHz)',
-            'S_R|G (kHz)', 'S_R|R (kHz)', 'Fy', 'ratioA',
-            'FRET efficiency_AA', 'R_FRET,AA', 'Sapp(S)', 'Sapp(F)',
-            'Stoichiometry')},
         'Sg': '2025-08-11',
         'Sr': '2025-08-11',
         'Sg/Sr': '2021-03-01',
@@ -82,12 +77,45 @@ SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
         'Fd/Fa': '2021-03-01',
         'FRET efficiency': '2021-03-01',
         'R_FRET': '2025-09-20',
+        'Sg(PIE)': '2025-08-11',
+        'Fg(PIE)': '2025-07-21',
+        'Sr(PIE)': '2025-08-11',
+        'Fr(PIE)': '2025-07-21',
+        'Sy(PIE)': '2025-08-11',
+        'Fy(PIE)': '2025-07-22',
+        'Fg/Fr(PIE)': '2025-07-22',
+        'Sg/Sr(PIE)': '2025-07-22',
+        'Fd/Fa(PIE)': '2025-07-22',
+        'Proximity ratio(PIE)': '2025-08-11',
+        'FRET efficiency(PIE)': '2025-08-11',
+        'R_FRET(PIE)': '2025-11-03',
+        'ratioA(PIE)': '2025-11-03',
+        'FRET efficiency_AA(PIE)': '2025-11-03',
+        'R_FRET,AA(PIE)': '2025-11-03',
+        'Sapp(PIE,S)': '2025-08-11',
+        'Sapp(PIE,F)': '2025-08-11',
+        'Stoichiometry (PIE)': '2025-07-22',
         'Tg-Tr(ms)': '2025-08-11',
         '<tauD(A)>x': '2021-03-01',
         'Var_tauD(A))': '2021-03-01',
         'Total count rate G|G + R|G': '2025-07-17',
-        'Total count rate green + red': '2025-07-17',
         '1/Sensitivity': '2025-07-21',
+        'Sg(ALEX)': '2025-09-01',
+        'Sr(ALEX)': '2025-09-01',
+        'Sy(ALEX)': '2025-09-01',
+        'Sx(ALEX)': '2025-09-01',
+        'Fg(ALEX)': '2025-09-01',
+        'Fr(ALEX)': '2025-09-01',
+        'Fy(ALEX)': '2025-09-01',
+        'Fg/Fr(ALEX)': '2025-09-01',
+        'Sg/Sr(ALEX)': '2025-09-01',
+        'Fd/Fa(ALEX)': '2025-09-01',
+        'Proximity ratio(ALEX)': '2025-09-01',
+        'FRET efficiency(ALEX)': '2025-09-01',
+        'Sapp(ALEX,S)': '2025-09-01',
+        'Sapp(ALEX,F)': '2025-09-01',
+        'Stoichiometry (ALEX)': '2025-09-01',
+        'Total count rate (ALEX)': '2025-09-01',
         'Rapp': '2025-09-20',
         'kFRET': '2025-09-20',
         'td_': '2025-12-09',
@@ -145,31 +173,16 @@ SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
 #: names, and their order, stay). 2026-11-04: the background is a rate per
 #: detector, ``Bg_<detector>`` (kHz) x the burst's ``Duration (ms)``, and E, S
 #: and the proximity ratio are ratios of photon counts.
-REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-11-19'}
+REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-11-04'}
 
 #: Constants that are no longer ndX's, and the day they went: a user file
 #: written before that day loses them on load. 2026-11-04: the background
 #: constants are ``Bg_<detector>`` rates (kHz) only -- no ``Bg``/``Br``/``By``,
 #: no ``B_<detector>``, no photon numbers ``n_bg`` and no background phasor.  nomenclature: ok
-#: 2026-11-19: retired (ALEX) and (PIE) qualified equations in favor of canonical smFRET equations.
 RETIRED: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     'mfd.constants.json': ('2026-11-04', (
         'Bg', 'Br', 'By', 'B_G|G', 'B_R|G', 'B_R|R',  # nomenclature: ok (dropped on load)
         'n_bg', 'n_bg (G|G)', 'n_bg (R|G)', 'g_bg', 's_bg')),  # nomenclature: ok
-    'mfd.equations.yaml': ('2026-11-19', (
-        'Sg(ALEX)', 'Sr(ALEX)', 'Sy(ALEX)', 'Sx(ALEX)',
-        'Fg(ALEX)', 'Fr(ALEX)', 'Fy(ALEX)',
-        'Fg/Fr(ALEX)', 'Sg/Sr(ALEX)', 'Fd/Fa(ALEX)',
-        'Proximity ratio(ALEX)', 'FRET efficiency(ALEX)',
-        'Sapp(ALEX,S)', 'Sapp(ALEX,F)', 'Stoichiometry (ALEX)',
-        'Total count rate (ALEX)',
-        'Sg(PIE)', 'Sr(PIE)', 'Sy(PIE)',
-        'Fg(PIE)', 'Fr(PIE)', 'Fy(PIE)',
-        'Fg/Fr(PIE)', 'Sg/Sr(PIE)', 'Fd/Fa(PIE)',
-        'Proximity ratio(PIE)', 'FRET efficiency(PIE)',
-        'R_FRET(PIE)', 'ratioA(PIE)', 'FRET efficiency_AA(PIE)', 'R_FRET,AA(PIE)',
-        'Sapp(PIE,S)', 'Sapp(PIE,F)', 'Stoichiometry (PIE)',
-    )),
 }
 
 
@@ -321,34 +334,12 @@ def _merge_file(user: Sequence[Any], user_path: PathLike,
         return list(user or []), []
     day = REDEFINED.get(pathlib.Path(user_path).name)
     replace = bool(day) and _older_than(user_path, day)
-    ret_day, ret_names = RETIRED.get(pathlib.Path(user_path).name, ("", ()))
-    if ret_day and _older_than(user_path, ret_day):
-        user = [e for e in (user or []) if name_of(e) not in ret_names]
     return merge_named(user, shipped, name_of, offered_names(user_path), replace=replace)
 
 
 def merge_equations(user: Sequence[Any], user_path: PathLike) -> Tuple[List[Any], List[str]]:
     """The user's equations (read from *user_path*) with the new shipped ones appended."""
-    merged, added = _merge_file(user, user_path, equation_name)
-    # Some saved equation files still reference the former background-rate
-    # constants even after the settings bundle removed those constants. Replace
-    # the references in memory with the canonical per-channel rate names. This
-    # preserves the original formula and does not rewrite the user's file.
-    aliases = {"Bg": "Bg_G|G", "Br": "Bg_R|G", "By": "Bg_R|R"}
-    normalized = []
-    for entry in merged:
-        if not isinstance(entry, dict):
-            normalized.append(entry)
-            continue
-        updated = {}
-        for name, expression in entry.items():
-            if isinstance(expression, str):
-                for old, new in aliases.items():
-                    expression = expression.replace(f"'{old}'", f"'{new}'")
-                    expression = expression.replace(f'"{old}"', f'"{new}"')
-            updated[name] = expression
-        normalized.append(updated)
-    return normalized, added
+    return _merge_file(user, user_path, equation_name)
 
 
 def merge_curves(user: Sequence[Any], user_path: PathLike) -> Tuple[List[Any], List[str]]:

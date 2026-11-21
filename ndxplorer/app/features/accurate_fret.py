@@ -768,7 +768,7 @@ class AccurateFretFeature(Feature):
                 if det not in ("fit window", "all") and det not in found:
                     det = canonical(det)
                     if det and det not in found:
-                    found.append(det)
+                        found.append(det)
         return found
 
     # --------------------------------------------------------------- hooks
