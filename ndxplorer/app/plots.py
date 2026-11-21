@@ -103,14 +103,16 @@ class PlotArea:
         if hist is None:
             return None
         key = (hist.revision, self.model.colormap, self.model.vmin, self.model.vmax,
-               self.model.log_counts, self.image_revision)
+               self.model.log_counts, self.model.density_view, self.image_revision)
         if key != self._texture_key:
             values = self.model.map_values()
             vmin, vmax = self.model.vmin, self.model.vmax
             if not vmax > vmin:
                 vmax = vmin + 1.0
             rgba = None
-            for feature in self._features():
+            # Cluster-colour images are binned labels, not KDEs: only apply
+            # them to the original histogram rather than misrepresenting them.
+            for feature in self._features() if self.model.density_view == "histogram" else ():
                 rgba = feature.map_image(values)
                 if rgba is not None:
                     rgba = np.flipud(np.asarray(rgba, dtype=np.uint8))
@@ -143,6 +145,10 @@ class PlotArea:
 
         import emtk
 
+        if self.model.density_view == "surface3d" and self.model.histograms is not None:
+            self._draw_surface3d(boxes)
+            return
+
         implot.push_style_var(implot.STYLE_VAR_PLOT_PADDING, (0.0, 0.0))
         try:
             self._draw_xmarginal(boxes["xmarginal"])
@@ -153,6 +159,57 @@ class PlotArea:
         # The axis titles, now: in the frame's paint order, so a dialog drawn
         # later covers them.
         self.draw_overlays(emtk.get_current_context().p)
+
+    def _draw_surface3d(self, boxes: dict) -> None:
+        """Rotatable count surface; 2-D gating is intentionally unavailable here."""
+        import emtk
+        from emtk import implot3d
+
+        hx, hy, hw, hh = boxes["xmarginal"]
+        mx, my, mw, mh = boxes["map"]
+        rx, ry, rw, rh = boxes["ymarginal"]
+        left, top = min(hx, mx, rx), min(hy, my, ry)
+        right = max(hx + hw, mx + mw, rx + rw)
+        bottom = max(hy + hh, my + mh, ry + rh)
+        emtk.set_cursor_screen_pos((left, top))
+        if not implot3d.begin_plot("##histogram3d", (right - left, bottom - top)):
+            return
+        try:
+            hist = self.model.histograms
+            counts = np.nan_to_num(np.asarray(hist.H, dtype=float))
+            # Aggregate dense grids, retaining counts, to bound interactive 3-D cost.
+            sy, sx = max(1, int(np.ceil(counts.shape[0] / 64))), max(1, int(np.ceil(counts.shape[1] / 64)))
+            ix = np.arange(0, counts.shape[1], sx)
+            iy = np.arange(0, counts.shape[0], sy)
+            counts = np.add.reduceat(np.add.reduceat(counts, iy, axis=0), ix, axis=1)
+            xe, ye = np.asarray(hist.x_edges), np.asarray(hist.y_edges)
+            xs = (xe[ix] + xe[np.minimum(ix + sx, len(xe) - 1)]) / 2
+            ys = (ye[iy] + ye[np.minimum(iy + sy, len(ye) - 1)]) / 2
+            xlabel, ylabel = self.model.x.name, self.model.y.name
+            if self.model.x.log and np.all(xs > 0):
+                xs, xlabel = np.log10(xs), f"log10({xlabel})"
+            if self.model.y.log and np.all(ys > 0):
+                ys, ylabel = np.log10(ys), f"log10({ylabel})"
+            xx, yy = np.meshgrid(xs, ys)
+            implot3d.setup_axes(xlabel, ylabel, "Weighted counts" if self.model.weight_enabled else "Counts")
+            zmin, zmax = min(0., float(counts.min())), max(0., float(counts.max()))
+            if not zmax > zmin:
+                zmax = zmin + 1.
+            xmin, xmax = float(xs.min()), float(xs.max())
+            ymin, ymax = float(ys.min()), float(ys.max())
+            implot3d.setup_axes_limits(xmin, xmax if xmax > xmin else xmin + 1.,
+                                      ymin, ymax if ymax > ymin else ymin + 1.,
+                                      zmin, zmax, implot3d.COND_ALWAYS)
+            implot3d.push_colormap("Viridis")
+            try:
+                spec = implot3d.Spec()
+                spec.flags = implot3d.SURFACE_FLAGS_NO_LINES
+                implot3d.plot_surface("##counts", xx.ravel(), yy.ravel(), counts.ravel(),
+                                      len(xs), len(ys), spec=spec)
+            finally:
+                implot3d.pop_colormap()
+        finally:
+            implot3d.end_plot()
 
     def _begin(self, title: str, box, flags_extra: int = 0) -> None:
         import emtk
@@ -249,6 +306,19 @@ class PlotArea:
                                                        "line_weight": 1.5})
             self._gate_lines("x", vertical=True)
             self._feature_items("xmarginal")
+        if implot.is_plot_hovered():
+            import emtk
+            io = emtk.get_io()
+            wheel = io.mouse_wheel if io.mouse_wheel != 0.0 else getattr(io, "mouse_wheel_h", 0.0)
+            if wheel != 0.0:
+                point = implot.get_plot_mouse_pos()
+                scale = float(np.clip(0.85 ** wheel, 0.2, 5.0))
+                self._zoom_axis("x", float(point.x), scale)
+                io.mouse_wheel = 0.0
+                if hasattr(io, "mouse_wheel_h"):
+                    io.mouse_wheel_h = 0.0
+            elif io.mouse_double_clicked[0]:
+                self.model.auto_range("x")
         self.rects["xmarginal"] = rect = self._plot_rect()
         if self._title_shown("xmarginal", "top"):
             self._titles.append(("inset", rect[0] + 4.0, rect[1] + 1.0, rect[2] - 8.0,
@@ -359,6 +429,24 @@ class PlotArea:
         implot.end_plot()
 
     # ------------------------------------------------------- interaction
+    def _zoom_axis(self, key: str, center: float, scale: float) -> None:
+        lo, hi, log = self._range(key)
+        if log:
+            if not (center > 0 and lo > 0 and hi > 0):
+                return
+            log_c = np.log10(center)
+            log_lo = np.log10(lo)
+            log_hi = np.log10(hi)
+            new_log_lo = log_c - (log_c - log_lo) * scale
+            new_log_hi = log_c + (log_hi - log_c) * scale
+            new_lo = float(10 ** new_log_lo)
+            new_hi = float(10 ** new_log_hi)
+        else:
+            new_lo = float(center - (center - lo) * scale)
+            new_hi = float(center + (hi - center) * scale)
+        if new_hi > new_lo and np.isfinite(new_lo) and np.isfinite(new_hi):
+            self.model.set_axis_range(key, new_lo, new_hi)
+
     def _rubber_band(self) -> None:
         """A drag on the map: a rectangle that becomes two gates on release."""
         import emtk
@@ -471,7 +559,14 @@ class PlotArea:
                           self._axis_flags(*self._decorations("zmarginal", True)))
         if log:
             implot.setup_axis_scale(implot.AXIS_X1, implot.SCALE_LOG10)
-        implot.setup_axis_limits(implot.AXIS_X1, lo, hi, implot.COND_ALWAYS)
+        # Keep end handles inside the plot; padding does not change histogram bins.
+        if log and lo > 0 and hi > lo:
+            margin = (np.log10(hi) - np.log10(lo)) * 0.04
+            view_lo, view_hi = 10 ** (np.log10(lo) - margin), 10 ** (np.log10(hi) + margin)
+        else:
+            margin = max(0.0, hi - lo) * 0.04
+            view_lo, view_hi = lo - margin, hi + margin
+        implot.setup_axis_limits(implot.AXIS_X1, view_lo, view_hi, implot.COND_ALWAYS)
         implot.setup_axis(implot.AXIS_Y1,
                           COUNTS_TITLE if self._title_shown("zmarginal", "left") else None,
                           self._axis_flags(*self._decorations("zmarginal", False)))
@@ -488,9 +583,9 @@ class PlotArea:
                 implot.plot_shaded("##z-fill", xs, ys, spec={"fill_color": theme.axis_colour("z", 110)})
                 implot.plot_line("##z-line", xs, ys, spec={"line_color": theme.axis_colour("z"),
                                                            "line_weight": 1.5})
-            first = implot.drag_line_x(20, zlo, theme.gate_colour(), 1.5,
+            first = implot.drag_line_x(20, zlo, theme.gate_colour(), 2.5,
                                        implot.DRAG_TOOL_FLAGS_NO_FIT)
-            second = implot.drag_line_x(21, zhi, theme.gate_colour(), 1.5,
+            second = implot.drag_line_x(21, zhi, theme.gate_colour(), 2.5,
                                         implot.DRAG_TOOL_FLAGS_NO_FIT)
             if first.modified or second.modified:
                 model.set_z_range(first.value, second.value)

@@ -197,6 +197,34 @@ def test_the_map_menu_has_every_row_and_fits_a_gate_where_clicked(app):
     assert app.status.startswith("Gate fitted")
 
 
+def test_send_persists_and_opens_the_selected_intervals_before_rpc(app, monkeypatch):
+    from ndxplorer.analysis import burst_bridge
+
+    events = []
+
+    class Bridge:
+        def __init__(self, *_args):
+            pass
+
+        def burst_slices(self, selections, *, keep_mask=None):
+            events.append("slices")
+            return {"m.pto": [(3, 8)]}
+
+        def send(self, *_args, **_kwargs):
+            raise AssertionError("opening a tool must not synchronously run an RPC")
+
+    monkeypatch.setattr(burst_bridge, "BurstAnalysisBridge", Bridge)
+    f = feature(app)
+    monkeypatch.setattr(f, "send_state", lambda: (None, []))
+    app.persist_burst_selection = lambda **kwargs: events.append("persist") or {"uid": "s1"}
+    app.send_selection_opener = lambda target, selections, ranges, artifact: (
+        events.append((target, ranges, artifact)) or "Opened selection"
+    )
+    f.send("pda")
+    assert events == ["slices", "persist", ("pda", {"m.pto": [(3, 8)]}, {"uid": "s1"})]
+    assert app.status == "Opened selection"
+
+
 def test_copying_the_histograms_reaches_the_clipboard(app, monkeypatch):
     from emtk import clipboard
 

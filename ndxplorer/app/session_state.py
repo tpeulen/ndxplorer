@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 AXES = ("x", "y", "z")
 AXIS_FIELDS = ("bins_1d", "bins_2d", "lo", "hi", "log", "norm", "auto_scale")
-VIEW_FIELDS = ("colormap", "log_counts", "vmin", "vmax", "mask_inf", "mask_nan",
+VIEW_FIELDS = ("colormap", "log_counts", "density_view", "vmin", "vmax", "mask_inf", "mask_nan",
                "z_gate_enabled", "z_dynamic", "weight_enabled")
 
 

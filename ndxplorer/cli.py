@@ -18,34 +18,9 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(me
 
 def _load_settings_and_equations():
     """Load default equations and constants without Qt GUI dependencies."""
-    from ndxplorer.settings import get_settings_path, ensure_default_settings
-    
-    ensure_default_settings()
-    settings_path = get_settings_path()
-    
-    equations = None
-    equations_path = settings_path / "mfd.equations.yaml"
-    if equations_path.exists():
-        try:
-            import yaml
-            with open(equations_path, "r", encoding="utf-8") as f:
-                equations = yaml.safe_load(f)
-        except Exception as e:
-            logging.warning(f"Failed to load equations: {e}")
-            
-    constants = None
-    constants_path = settings_path / "mfd.constants.json"
-    if constants_path.exists():
-        try:
-            from ndxplorer.core.constants_group import values_from_data
-            with open(constants_path, "r", encoding="utf-8") as f:
-                # Accept both the legacy flat {name: value} file and the rich
-                # per-parameter state format the GUI now writes.
-                constants = dict(values_from_data(json.load(f)))
-        except Exception as e:
-            logging.warning(f"Failed to load constants: {e}")
-            
-    return constants, equations
+    from ndxplorer.settings.bundle import read_settings
+    bundle = read_settings()
+    return dict(bundle.constants), list(bundle.equations)
 
 
 def _apply_filter_logic(data_source, select, query):

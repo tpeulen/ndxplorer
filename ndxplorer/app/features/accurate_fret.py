@@ -195,8 +195,26 @@ class OptionsDialog(Dialog):
         from ...analysis.fret_calibration import CalibrationOptions
 
         constants = dict(feature.app.model.manager.constants or {})
-        object.__setattr__(self, "options", CalibrationOptions(
-            donor_lifetime=float(constants.get("tauD0", 4.0) or 4.0)))
+        donor_tau = float(constants.get("tauD0", 4.0) or 4.0)
+        source = getattr(feature.app.model, "source", None)
+        if abs(donor_tau - 4.0) < 1e-4 and source is not None:
+            try:
+                tau_col = next((c for c in ("Tau (G|G)", "Tau (green)", "tau_d", "tau_f") if hasattr(source, "has_column") and source.has_column(c)), None)
+                if tau_col:
+                    tau_arr = np.asarray(source.column_values(tau_col), dtype=float)
+                    s_col = next((c for c in ("Stoichiometry", "Sraw", "S", "Stoichiometry (ALEX)", "Stoichiometry (PIE)") if hasattr(source, "has_column") and source.has_column(c)), None)
+                    if s_col:
+                        s_arr = np.asarray(source.column_values(s_col), dtype=float)
+                        do_mask = (s_arr > 0.8) & np.isfinite(tau_arr) & (tau_arr > 0.1)
+                        if np.count_nonzero(do_mask) >= 15:
+                            med_tau = float(np.median(tau_arr[do_mask]))
+                            if 0.2 <= med_tau <= 6.0 and abs(med_tau - 4.0) > 0.3:
+                                donor_tau = med_tau
+            except Exception:
+                pass
+        opts = CalibrationOptions(donor_lifetime=donor_tau)
+        opts.population_method = "likelihood"
+        object.__setattr__(self, "options", opts)
         #: gating dimension -> why it cannot be ticked here ("" when it can)
         object.__setattr__(self, "missing", {})
         object.__setattr__(self, "method_reason", "")
@@ -310,8 +328,8 @@ class OptionsDialog(Dialog):
                 if label:
                     self.labels[attr] = label
         object.__setattr__(self, "method_reason", population_method_reason())
-        if self.method_reason:
-            self.options.population_method = "gmm"
+        if self.method_reason and self.options.population_method == "hdbscan":
+            self.options.population_method = "likelihood"
             notes["population_method"] = tr("Unavailable: {reason}.").format(
                 reason=tr(self.method_reason))
         return notes
@@ -346,7 +364,7 @@ class OptionsDialog(Dialog):
         if name == "calibrate":
             return self.runnable
         if name == "population_method":
-            return not self.method_reason
+            return True
         dim = next((d for d, attr in DIMENSION_ATTRS.items() if attr == name), None)
         if dim is not None:
             return dim not in self.missing
@@ -704,6 +722,13 @@ class AccurateFretFeature(Feature):
                 stored = restorable(container, run_of(self))
             except Exception:  # noqa: BLE001 - a window that cannot restore keeps its constants
                 logger.debug("could not read the stored constants of %s", container, exc_info=True)
+        # Prune any corrupted parameters (e.g. from greedy detector regexes)
+        if hasattr(self, "constants") and hasattr(self.constants, "group"):
+            for name in list(self.constants.group.parameters_all_dict):
+                if "fit window" in name or (name.startswith("Bg_") and (")" in name or "(" in name)):
+                    from ...core import constants_group as cg
+                    cg.remove_parameter(self.constants.group, name)
+
         for name in [background_constant(d) for d in detectors]:
             notes[name] = stored["notes"].get(name) or tr(
                 "no background stored with these bursts: {value} kHz, set by hand or by the "
@@ -737,10 +762,12 @@ class AccurateFretFeature(Feature):
             return []
         found = []
         for name in model.parameter_names:
-            match = re.search(r"\(([A-Za-z]\|[A-Za-z])\)", str(name))
+            match = re.search(r"Number of Photons (?:.*\s+)?\(([A-Za-z0-9_]+(?:\|[A-Za-z0-9_]+)?)\)$", str(name))
             if match:
-                det = canonical(match.group(1))
-                if det and det not in found:
+                det = match.group(1)
+                if det not in ("fit window", "all") and det not in found:
+                    det = canonical(det)
+                    if det and det not in found:
                     found.append(det)
         return found
 

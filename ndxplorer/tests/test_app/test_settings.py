@@ -67,6 +67,21 @@ def open_mfd(app):
     draw(app, 2)
 
 
+def test_settings_hub_displays_categories_and_applies_view(app, caplog):
+    settings = feature(app)
+    settings.open_settings()
+    hub = settings.window
+    for category in hub.categories:
+        hub.category = category
+        draw(app)
+    assert "failed to draw" not in caplog.text
+    hub.category = "Display"
+    hub.density_view = "hexbin"
+    hub.apply_current()
+    assert app.model.density_view == "hexbin"
+    assert hub.filter == ""
+
+
 # ------------------------------------------------------------------ menus
 def test_every_settings_view_and_help_entry_is_provided(app):
     for action in ("performance_settings", "load_settings", "save_axis_settings",

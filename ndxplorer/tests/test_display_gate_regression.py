@@ -28,6 +28,20 @@ roi = pytest.importorskip("chisurf.core.roi", reason="chisurf is not importable"
 RectangleROI = roi.RectangleROI
 
 
+def test_unused_nan_z_does_not_hide_scalar_bursts():
+    manager = DataManager()
+    manager.data_source = DataSource.from_columns({
+        "lifetime": np.array([1.5, 2.5, np.nan]),
+        "proximity": np.array([0.2, 0.6, 0.5]),
+        "anisotropy": np.array([np.nan, np.nan, np.nan]),
+    })
+    manager.mask_state = MaskState(axis_indices=(0, 1, 2), mask_nan=True, mask_inf=True)
+    np.testing.assert_array_equal(manager.get_value_mask(), [False, False, True])
+    manager.mask_state = MaskState(axis_indices=(0, 1, 2), mask_nan=True, mask_inf=True,
+                                   z_range=(0, 1))
+    assert manager.get_value_mask().all()
+
+
 @pytest.fixture
 def manager():
     rng = np.random.default_rng(5)

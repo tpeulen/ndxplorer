@@ -28,6 +28,42 @@ def feature_of(run):
     return next(f for f in run.app.features if f.name == "analysis")
 
 
+def test_umap_column_rows_keep_the_feature_groups():
+    from ndxplorer.app.features.analysis import ColumnChooser
+
+    chooser = ColumnChooser.__new__(ColumnChooser)
+    chooser.names = ["Tau (G|G)", "Number of Photons", "Proximity Ratio", "Duration (ms)", "Anisotropy"]
+    chooser.chosen = set()
+    chooser.filter = ""
+    chooser._rows = []
+    chooser._token = None
+    assert [row["group"] for row in chooser.column_rows()] == [
+        "🟣 Lifetimes", "🔵 Intensity and counts", "🟢 FRET", "🟠 Anisotropy", "🟡 Times",
+    ]
+    chooser.filter = "fret"
+    chooser._token = None
+    assert [row["name"] for row in chooser.column_rows()] == ["Proximity Ratio"]
+
+
+def test_feature_labels_group_and_shorten_without_changing_values():
+    from ndxplorer.app.model import ExplorerModel
+    from ndxplorer.core.data_source import DataSource
+
+    model = ExplorerModel()
+    model.set_source(DataSource.from_columns({
+        "S prompt G|G (kHz) | 10:250": np.array([1., 2.]),
+        "Tau (G|G)": np.array([3., 4.]),
+        "Proximity Ratio": np.array([0.2, 0.5]),
+    }))
+    options = model.parameter_options()
+    labels = dict(options)
+    assert "10:250" not in labels["S prompt G|G (kHz) | 10:250"]
+    assert labels["Tau (G|G)"].startswith("🟣") and labels["Proximity Ratio"].startswith("🟢")
+    ordered = [value for value, _label in options]
+    assert ordered.index("Tau (G|G)") < ordered.index("S prompt G|G (kHz) | 10:250")
+    assert ordered.index("S prompt G|G (kHz) | 10:250") < ordered.index("Proximity Ratio")
+
+
 @pytest.fixture
 def closing():
     runs = []
@@ -106,6 +142,21 @@ def test_column_chooser_filters_selects_and_answers(closing):
     chooser.ok()
     assert feature.structure.columns == {"petal width"}
     assert feature.structure.columns_label() == "▦ Columns (1)"
+
+
+def test_column_chooser_checkbox_toggles_with_a_pointer_click(closing):
+    run = replay([OPEN, {"op": "click", "widget": "button('Columns', win.clustering_dialog)"}])
+    closing(run)
+    chooser = feature_of(run).modal[-1]
+    chooser.deselect_all()
+    run.settle()
+    table = chooser.form.tables["column_rows"].control
+    assert table.columns[0].editable
+    x, y, _w, _h = table._body_box
+    first = chooser.column_rows()[0]["name"]
+    run.click_at(x + 12, y + table._row_h / 2)
+    run.settle()
+    assert first in chooser.chosen
 
 
 def test_a_labelling_without_columns_asks_first(closing):

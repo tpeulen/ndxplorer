@@ -562,6 +562,12 @@ class DataSource:
         #: so a bare file name in a ``First File`` column can be found again.
         #: Empty for a table that was built in memory.
         self.source_paths: List[str] = []
+        #: Per-row source address; required when tables from different
+        #: measurements are stacked and photon indices start over in each.
+        self.row_source_paths: Optional[np.ndarray] = None
+        #: Measurement container -> selected burst run address.
+        self.source_runs: Dict[str, str] = {}
+        self.source_provenances: Dict[str, Any] = {}
         self._data_version = 0
         self._parameter_names: Optional[List[str]] = None
         self._cached_values_array: Optional[np.ndarray] = None
@@ -663,6 +669,13 @@ class DataSource:
         names = self.parameter_names
         if name in names:
             return names.index(name)
+        _aliases = {
+            "FRET efficiency (accurate)": "FRET efficiency",
+            "Stoichiometry (accurate)": "Stoichiometry",
+            "R_DA (accurate)": "R_DA",
+        }
+        if name in _aliases and _aliases[name] in names:
+            return names.index(_aliases[name])
         wanted = _left_of_pipe(name)
         for i, candidate in enumerate(names):
             if _left_of_pipe(candidate) == wanted:
@@ -798,12 +811,26 @@ class DataSource:
             rows = np.flatnonzero(rows)
         taken = self._store.take(np.ascontiguousarray(rows, dtype=np.int32))
         source = DataSource(taken, is_computed=self.is_computed)
+        source.source_paths = list(self.source_paths)
+        source.source_runs = dict(self.source_runs)
+        source.source_provenances = dict(self.source_provenances)
+        if self.row_source_paths is not None:
+            source.row_source_paths = self.row_source_paths[rows].copy()
+        if hasattr(self, "provenance"):
+            source.provenance = self.provenance
         source._drop_gate_scratch()
         return source
 
     def copy(self) -> "DataSource":
         """An independent copy of the table, without its row selection."""
         source = DataSource(self._store.copy(), is_computed=self.is_computed)
+        source.source_paths = list(self.source_paths)
+        source.source_runs = dict(self.source_runs)
+        source.source_provenances = dict(self.source_provenances)
+        if self.row_source_paths is not None:
+            source.row_source_paths = self.row_source_paths.copy()
+        if hasattr(self, "provenance"):
+            source.provenance = self.provenance
         source._store.clear_row_mask()
         source._drop_gate_scratch()
         return source
@@ -1052,6 +1079,13 @@ class DataSource:
             return True
 
         if mode == 'rows':
+            own_size, other_size = self.size, other_source.size
+            for path in self.source_runs.keys() & other_source.source_runs.keys():
+                if self.source_runs[path] != other_source.source_runs[path]:
+                    raise ValueError(
+                        "Cannot merge burst runs from the same measurement: "
+                        "their per-row run identities would be ambiguous"
+                    )
             new_unique = set(other_names) - set(own_names)
             if new_unique:
                 _warn(
@@ -1075,6 +1109,16 @@ class DataSource:
                         column.set_numpy(np.asarray(column.numpy(), dtype=np.float64))
             combined.append_rows(appended, tttrlib.DataStore.Join_Inner)
             self.replace_store(combined)
+            def row_sources(source, count):
+                if source.row_source_paths is not None:
+                    return source.row_source_paths
+                origin = source.source_paths[0] if len(source.source_paths) == 1 else ""
+                return np.full(count, origin, dtype=object)
+            self.row_source_paths = np.concatenate((row_sources(self, own_size),
+                                                    row_sources(other_source, other_size)))
+            self.source_paths = list(dict.fromkeys(self.source_paths + other_source.source_paths))
+            self.source_runs.update(other_source.source_runs)
+            self.source_provenances.update(other_source.source_provenances)
             return True
 
         _warn(tr("Invalid Merge Mode"),

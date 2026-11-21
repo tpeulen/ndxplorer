@@ -100,7 +100,8 @@ def vector_labels(vectors: Mapping[str, Mapping[str, Any]]) -> List[str]:
 
 def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, counts,
            tau_f, line, rates, per_burst, fitted, notes, background,
-           species_mode: str = "auto", dimensions=(), population_method: str = "gmm") -> dict:
+           species_mode: str = "auto", dimensions=(), population_method: str = "gmm",
+           tau_d0: float = 4.0) -> dict:
     """Assemble the contract's result dict (see ``fret_calibration.calibrate``)."""
     from .fret_backend import FACTOR_NAMES, constants_from_factors
 
@@ -132,10 +133,10 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
         accurate = tttrlib.accurate_fret(
             counts("i_dd"), counts("i_da"), counts("i_aa"), factors=final,
             uncertainties=result["uncertainties"], tau_f=tau_f, line=line, labels=labels)
-        new_columns["FRET efficiency (accurate)"] = np.asarray(accurate["E"], dtype=float)
+        new_columns["FRET efficiency"] = np.asarray(accurate["E"], dtype=float)
         if accurate["S"] is not None:
-            new_columns["Stoichiometry (accurate)"] = np.asarray(accurate["S"], dtype=float)
-        new_columns["R_DA (accurate)"] = np.asarray(accurate["distance"], dtype=float)
+            new_columns["Stoichiometry"] = np.asarray(accurate["S"], dtype=float)
+        new_columns["R_DA"] = np.asarray(accurate["distance"], dtype=float)
         new_columns["Population"] = labels.astype(float)
         if accurate["deviation"] is not None:
             new_columns["Off static FRET line"] = np.asarray(accurate["deviation"], dtype=float)
@@ -143,15 +144,18 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
         vectors = species_vectors(species, new_columns, injected) if write_vectors else {}
         if "gamma" in vectors:
             # the species model won: the accurate columns use each burst's gamma
-            new_columns["FRET efficiency (accurate)"] = np.asarray(species["E"], dtype=float)
+            new_columns["FRET efficiency"] = np.asarray(species["E"], dtype=float)
             if accurate["S"] is not None:
-                new_columns["Stoichiometry (accurate)"] = np.asarray(species["S"], dtype=float)
+                new_columns["Stoichiometry"] = np.asarray(species["S"], dtype=float)
 
     # ndX's Bg_G|G / Bg_R|G / Bg_R|R are rates: push the ones the per-burst subtraction used
     for attribute, value in rates.items():
         final[attribute] = float(value)
+    final["tau_d0"] = float(result.get("tau_d0", tau_d0))
     applied = constants_from_factors(final)
     report = tttrlib.calibration_report(result)
+    if "tau_d0" in final and np.isfinite(final["tau_d0"]):
+        report += f"\n  donor lifetime tau_D(0) = {final['tau_d0']:.4f} ns"
     if notes:
         report += "\n" + "\n".join(f"  ! {note}" for note in notes)
     return {

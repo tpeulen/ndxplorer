@@ -38,8 +38,22 @@
       "editable": true, "tooltip": "Tick to include this column in the analysis."
      },
      {
-      "key": "name",
-      "title": "Column", "tooltip": "Name of the parameter or constant."
+      "key": "group",
+      "title": "Group",
+      "width": 168,
+      "background": {
+       "🟣 lifetimes": "#6b4c9a",
+       "🔵 intensity and counts": "#2f6f9f",
+       "🟢 fret": "#2f8f6b",
+       "🟠 anisotropy": "#c47a2a",
+       "🟡 times": "#c4a035",
+       "⚪ other": "#5c5c5c"
+      },
+      "tooltip": "Feature group: lifetimes, intensities, FRET, anisotropy, times."
+     },
+     {
+      "key": "label",
+      "title": "Column", "tooltip": "The feature, without its channel window. The stored name is unchanged."
      }
     ]
    }, "description": "Tick the burst-table columns to include in the analysis."

@@ -301,6 +301,15 @@ def _process_burst_analysis_dir(
         bur_files = [p for p in sorted(dir_fallback.glob("*.bur")) if not p.name.startswith(".")]
 
     if not bur_files:
+        csv_files = [p for p in sorted(base_path.glob("*_alex.csv")) if not p.name.startswith(".")]
+        if not csv_files:
+            csv_files = [p for p in sorted(base_path.glob("*_apbs*.csv")) if not p.name.startswith(".")]
+        if not csv_files:
+            csv_files = [p for p in sorted(base_path.glob("*.csv")) if not p.name.startswith(".")]
+        if csv_files:
+            logging.info("Processing %d burst CSV files from %s", len(csv_files), base_path)
+            return read_csv([str(f) for f in csv_files])
+
         raise FileNotFoundError(tr("No .bur files in 'bi4_bur' or 'bur'."))
 
     n_files = len(bur_files)
@@ -920,12 +929,86 @@ def read_csv_file(filename: str) -> "tttrlib.DataStore":
     # empty. Kept, it filled with FILL_MISSING_VALUE and became a parameter
     # called "" -- which the axis choosers then offered and picked.
     tables.drop_trailing_empty_columns(store)
+    tables.as_numeric(store, fill=FILL_MISSING_VALUE)
+    store = normalize_alex_to_pie(store)
     names = [store.column(i).name() for i in range(store.n_columns())]
     logging.info("[read_csv_file] Read %d rows from %s", store.n_rows(), filename)
     logging.info("[read_csv_file] Columns: %s", ", ".join(names))
-
-    tables.as_numeric(store, fill=FILL_MISSING_VALUE)
     return store
+
+
+def normalize_alex_to_pie(store: "tttrlib.DataStore") -> "tttrlib.DataStore":
+    """Map ALEX/smFRET burst columns into canonical PIE column names.
+
+    ALEX and PIE record the exact same photon channels (DD, DA, AA) and burst
+    durations; ALEX simply does not have sub-nanosecond lifetimes. Mapping
+    ALEX columns into PIE names allows the data to route through the exact
+    same equations and visualization axes without duplication.
+    """
+    col_names = [store.column(i).name() for i in range(store.n_columns())]
+    if not ("F_Dexc_Dem" in col_names and "F_Dexc_Aem" in col_names):
+        return store
+
+    cols: Dict[str, np.ndarray] = {}
+    for i in range(store.n_columns()):
+        c = store.column(i)
+        if c.type() == tttrlib.ColumnType_String:
+            try:
+                arr = tables.text_column_as_float(c)
+            except Exception:
+                arr = c.numpy()
+        else:
+            arr = c.numpy()
+        cols[c.name()] = np.asarray(arr, dtype=np.float64)
+
+    f_dd = cols.get("F_Dexc_Dem")
+    f_da = cols.get("F_Dexc_Aem")
+    f_aa = cols.get("F_Aexc_Aem", np.zeros_like(f_dd))
+    tau = cols.get("Tau", np.ones_like(f_dd))
+
+    dur_ms = tau * 1000.0 if np.nanmax(tau) < 50.0 else tau
+    dur_safe = np.maximum(dur_ms, 1e-6)
+
+    rate_dd = f_dd / dur_safe
+    rate_da = f_da / dur_safe
+    rate_aa = f_aa / dur_safe
+
+    cols["S_G|G"] = rate_dd
+    cols["S_G|G (kHz)"] = rate_dd
+    cols["G|G Count Rate (KHz)"] = rate_dd
+
+    cols["S_R|G"] = rate_da
+    cols["S_R|G (kHz)"] = rate_da
+    cols["R|G Count Rate (KHz)"] = rate_da
+
+    cols["S_R|R"] = rate_aa
+    cols["S_R|R (kHz)"] = rate_aa
+    cols["R|R Count Rate (KHz)"] = rate_aa
+
+    cols["Number of Photons (G|G)"] = f_dd
+    cols["Number of Photons (R|G)"] = f_da
+    cols["Number of Photons (R|R)"] = f_aa
+    cols["Duration (ms)"] = dur_ms
+    cols["Burst Duration (ms)"] = dur_ms
+
+    if "Len" in cols and "Number of Photons" not in cols:
+        cols["Number of Photons"] = cols["Len"]
+    if "BurstStart" in cols and "Burst Start (s)" not in cols:
+        cols["Burst Start (s)"] = cols["BurstStart"]
+    if "BurstEnd" in cols and "Burst End (s)" not in cols:
+        cols["Burst End (s)"] = cols["BurstEnd"]
+    if "Epr" in cols and "Proximity ratio" not in cols:
+        cols["Proximity ratio"] = cols["Epr"]
+    if "Sraw" in cols:
+        if "Stoichiometry" not in cols:
+            cols["Stoichiometry"] = cols["Sraw"]
+        if "Sapp(S)" not in cols:
+            cols["Sapp(S)"] = cols["Sraw"]
+
+    for ugly in ("F_Dexc_Dem", "F_Dexc_Aem", "F_Aexc_Aem", "F_Aexc_Dem", "Tau"):
+        cols.pop(ugly, None)
+
+    return store_from_columns(cols)
 
 
 # --------------------- low-level text-table helpers --------------------------

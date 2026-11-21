@@ -185,12 +185,21 @@ class ColumnChooser(SpecWindow):
         self._token = None
 
     def column_rows(self) -> list:
+        from ..model import parameter_category
+
         text = self.filter.strip().lower()
         token = (text, tuple(sorted(self.chosen)))
         if token != self._token:
             self._token = token
-            self._rows = [{"name": n, "use": n in self.chosen} for n in self.names
-                          if not text or text in n.lower()]
+            rows = []
+            for name in self.names:
+                _order, group = parameter_category(name)
+                label = name.rsplit(" | ", 1)[0]
+                if text and text not in name.lower() and text not in label.lower() and text not in group.lower():
+                    continue
+                rows.append({"name": name, "label": label, "group": group, "use": name in self.chosen})
+            rows.sort(key=lambda row: (parameter_category(row["name"])[0], row["label"].casefold()))
+            self._rows = rows
         return self._rows
 
     def toggle_column(self, record, key, value) -> None:
@@ -599,6 +608,8 @@ class GaussianPanel:
         self.select_point = True
         self.show_marginals = True
         self.log_gauss = False
+        self.overlay_style = "shaded"
+        self.overlay_alpha = 0.30
         self.selected: Optional[int] = None
         self._settings: Optional[dict] = None
         #: Components turned into gates: index -> (gate row, mu, cov). The gate
@@ -612,7 +623,7 @@ class GaussianPanel:
         self.group.default_component = self._default_component
         #: The parameter table (``views/parameter_table.view.json``).
         self.table = ParameterTable(
-            feature.app, self.group.rows,
+            feature.app, self.group.rows, changed=self.group.changed,
             name_tooltip=tr("Component parameter: centre x, y, widths σx, σy, "
                             "correlation ρ and weight w."),
             on_select=self._select_parameter, on_delete=self._delete_parameter)
@@ -928,16 +939,40 @@ class GaussianPanel:
             return
         log_x, log_y = self.log_axes()
         drawn = self.drawn()
+        style = getattr(self, "overlay_style", "both")
+        alpha = float(getattr(self, "overlay_alpha", 0.30) or 0.30)
+        draw_shaded = style in ("both", "shaded")
+        draw_lines = style in ("both", "lines")
+
         if plot == "map":
             for i, label, c, colour in drawn:
                 if label is None and self.is_gate(i, c):
                     continue
-                for level, width in zip(gm.SIGMA_LEVELS, ELLIPSE_WIDTHS):
-                    xs, ys = gm.ellipse(c.mu, c.cov, level, log_x, log_y, n=160)
-                    if i == self.selected and level == 1.0:
-                        width = SELECTED_WIDTH
-                    implot.plot_line(f"##gauss{i}.{label}.{level}", xs, ys,
-                                     spec={"line_color": colour, "line_weight": width})
+                rgb = colour[:3] if isinstance(colour, (tuple, list)) else (255, 100, 100)
+                # 1 sigma ellipse
+                xs, ys = gm.ellipse(c.mu, c.cov, 1.0, log_x, log_y, n=120)
+
+                # Transparent ellipse at 1 sigma
+                if draw_shaded:
+                    fill_a = int(max(10, min(240, alpha * 255.0)))
+                    fill_col = (int(rgb[0]), int(rgb[1]), int(rgb[2]), fill_a)
+                    implot.plot_polygon(
+                        f"##gauss_fill_{i}.{label}",
+                        xs,
+                        ys,
+                        spec={"fill_color": fill_col, "line_color": (0, 0, 0, 0), "line_weight": 0.0},
+                    )
+
+                # Outline contour at 1 sigma (when lines enabled or component selected)
+                if draw_lines or i == self.selected:
+                    line_w = SELECTED_WIDTH if i == self.selected else 1.5
+                    implot.plot_line(
+                        f"##gauss{i}.{label}.1",
+                        xs,
+                        ys,
+                        spec={"line_color": colour, "line_weight": line_w},
+                    )
+
                 if label is not None:
                     # the map has no legend: the population at the component's centre
                     implot.push_style_color(implot.COL_INLAY_TEXT, colour)
@@ -946,21 +981,39 @@ class GaussianPanel:
                     finally:
                         implot.pop_style_color()
             return
+
         if not self.show_marginals or plot not in ("xmarginal", "ymarginal"):
             return
         hist = self.model.histograms
-        curves = gm.component_marginals(self.rows(), hist.x[0], hist.x[1], hist.y[0], hist.y[1],
-                                        self.model.x.norm, self.model.y.norm, log_x, log_y)
+        curves = gm.component_marginals(
+            self.rows(),
+            hist.x[0],
+            hist.x[1],
+            hist.y[0],
+            hist.y[1],
+            self.model.x.norm,
+            self.model.y.norm,
+            log_x,
+            log_y,
+        )
         for i, curve in enumerate(curves):
             if curve is None:
                 continue
             xc, gx, yc, gy = curve
-            spec = {"line_color": drawn[i][3] if i < len(drawn) else gm.colour_of(i),
-                    "line_weight": 1.5}
-            if plot == "xmarginal":
-                implot.plot_line(f"##gauss-x{i}", xc, gx, spec=spec)
-            else:
-                implot.plot_line(f"##gauss-y{i}", gy, yc, spec=spec)
+            c_col = drawn[i][3] if i < len(drawn) else gm.colour_of(i)
+            rgb = c_col[:3] if isinstance(c_col, (tuple, list)) else (100, 200, 100)
+            if draw_shaded:
+                shade_col = (int(rgb[0]), int(rgb[1]), int(rgb[2]), int(max(10, min(200, alpha * 160))))
+                if plot == "xmarginal":
+                    implot.plot_shaded(f"##gauss-xfill{i}", xc, gx, spec={"fill_color": shade_col})
+                else:
+                    implot.plot_shaded(f"##gauss-yfill{i}", gy, yc, spec={"fill_color": shade_col})
+            if draw_lines:
+                spec = {"line_color": c_col, "line_weight": 1.5}
+                if plot == "xmarginal":
+                    implot.plot_line(f"##gauss-x{i}", xc, gx, spec=spec)
+                else:
+                    implot.plot_line(f"##gauss-y{i}", gy, yc, spec=spec)
 
 
 # --------------------------------------------------------------------------- #

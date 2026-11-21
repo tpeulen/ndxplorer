@@ -65,6 +65,21 @@ def draw(app, size=SIZE):
     return painter.frame
 
 
+def test_3d_histogram_surface_draws_without_changing_gates(app, source, caplog):
+    app.model.set_source(source)
+    app.model.set_parameter("x", "E")
+    app.model.set_parameter("y", "S")
+    app.model.add_interval("E", 0.1, 0.8)
+    app.model.update()
+    before = app.model.histograms.H.copy()
+    app.panel.density_view = "surface3d"
+    frame = draw(app, size=(800, 600))
+    assert frame.size == (800, 600)
+    assert "failed to draw" not in caplog.text
+    assert len(app.model.gates) == 1
+    np.testing.assert_array_equal(app.model.histograms.H, before)
+
+
 def click(app, x, y, clicks=1):
     app.pointer_move(x, y)
     draw(app)
@@ -333,7 +348,7 @@ def test_a_choice_opens_a_list_and_takes_the_pick(app, source):
     labels = [entry.label for entry in popup.entries]
     popup.key(0, "tau")                            # type-to-find scrolls it into view
     draw(app)
-    target = popup.row_rect(labels.index("Tau"))
+    target = popup.row_rect(next(i for i, entry in enumerate(popup.entries) if entry.label.endswith("Tau")))
     click(app, *centre(target))
     assert app.model.x.name == "Tau"
     assert open_panels(app.storage) == []

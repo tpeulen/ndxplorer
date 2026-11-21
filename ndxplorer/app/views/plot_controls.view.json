@@ -26,7 +26,7 @@
      "attr": "density_view",
      "label": "2D view",
      "options_source": "density_view_options",
-     "description": "2D density representation: Histogram, Hexbin (Honeycomb), KDE, or 3D Surface."
+     "description": "Histogram counts, hexagonal bins, a binned Gaussian KDE, or a rotatable 3D histogram surface. Gates and exported histograms still use the original data. Switch to a 2D view to draw gates; cluster colours are shown in histogram mode."
     },
     {
      "type": "row",
@@ -37,7 +37,7 @@
        "attr": "x_name",
        "label": "x:",
        "options_source": "parameter_options",
-       "description": "Parameter on the x axis."
+       "description": "Parameter on the x axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
       {
        "type": "value",
@@ -94,7 +94,7 @@
        "attr": "y_name",
        "label": "y:",
        "options_source": "parameter_options",
-       "description": "Parameter on the y axis."
+       "description": "Parameter on the y axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
       {
        "type": "value",
@@ -212,12 +212,6 @@
    "description": "The third axis: its own marginal, and a range slider that gates the plot.",
    "sections": [
     {
-     "type": "toggle",
-     "attr": "z_gate_enabled",
-     "label": "dynamic z-selection",
-     "description": "Gate the plot on the z-range slider"
-    },
-    {
      "type": "row",
      "n_col": 7,
      "sections": [
@@ -226,7 +220,7 @@
        "attr": "z_name",
        "label": "",
        "options_source": "parameter_options",
-       "description": "Parameter on the z axis."
+       "description": "Parameter on the z axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
       {
        "type": "value",
@@ -303,7 +297,7 @@
        "type": "toggle",
        "attr": "z_dynamic",
        "label": "",
-       "description": "Limit histograms to overlay selection, dynamic",
+       "description": "Gate the plot on the z-range slider",
        "wrap_before": true
       },
       {
@@ -395,6 +389,11 @@
     {
      "type": "button_row",
      "buttons": [
+      {
+       "label": "templates",
+       "action": "open_templates",
+       "description": "Apply a predefined cut template (Clean FRET, S cut, |Tg-Tr|, 2CDE, SVA static, Donor-only, Acceptor-only)."
+      },
       {
        "label": "BID",
        "action": "save_burst_ids",

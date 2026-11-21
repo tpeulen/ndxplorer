@@ -465,7 +465,8 @@ class IoFeature(Feature):
         return None
 
     def load(self, paths: List[str], kind: Optional[str] = None, append: bool = False,
-             merge_mode: str = "columns", store: Optional[str] = None) -> Task:
+             merge_mode: str = "columns", store: Optional[str] = None,
+             source_address: Optional[str] = None) -> Task:
         """Read *paths* in the background; replace the table, or merge into it.
 
         *store* names the stored table of a ChiSurf project (``kind="cs_project"``).
@@ -484,7 +485,7 @@ class IoFeature(Feature):
 
         self.app.show_status(tr("Loading {names}…").format(names=names))
         return self._run(tr("Loading"), tr("Loading {names}…").format(names=names), work,
-                         lambda source: self._loaded(paths, source, append, merge_mode),
+                         lambda source: self._loaded(paths, source, append, merge_mode, source_address),
                          lambda exc: self._load_failed(paths, exc))
 
     def _load_failed(self, paths, exc: BaseException) -> None:
@@ -493,7 +494,8 @@ class IoFeature(Feature):
         self.app.show_status(tr("Loading failed: {error}").format(error=exc))
         self._report(tr("Data Load Error"), self.app.model.error)
 
-    def _loaded(self, paths: List[str], source, append: bool, merge_mode: str) -> None:
+    def _loaded(self, paths: List[str], source, append: bool, merge_mode: str,
+                source_address: Optional[str] = None) -> None:
         from ...io import loading
 
         model = self.app.model
@@ -513,7 +515,7 @@ class IoFeature(Feature):
             model.invalidate()
         else:
             model.set_source(source)
-            model.path = paths[0]
+            model.path = source_address or paths[0]
         model.working_path = loading.working_path_for(paths)
         self.app.title = loading.window_title(paths) if not append else getattr(
             self.app, "title", "ndX")
@@ -572,17 +574,43 @@ class IoFeature(Feature):
 
         selections, source = self._selections(), self.app.model.source
         recorder = getattr(self.app, "burst_ids_recorder", None)
+        persist = getattr(self.app, "persist_burst_selection", None)
+        model = self.app.model
+        keep_mask = model._keep_mask()
+        if keep_mask is not None:
+            keep_mask = keep_mask.copy()
+        selection_source = str(getattr(model, "path", "") or "")
+        names = list(model.parameter_names)
+        if callable(persist):
+            from ..session_state import gate_state
+
+            gates = [state for row in model.gates if (state := gate_state(row, names)) is not None]
+        else:
+            gates = None
 
         def work(task: Task):
             def progress(done: int, total: int) -> bool:
                 task.detail_text = tr("{done} / {total} files").format(done=done, total=total)
                 return not task.cancelled
 
-            return save_burst_ids_headless(folder, selections, source, progress=progress)
+            written = save_burst_ids_headless(folder, selections, source, progress=progress, keep_mask=keep_mask)
+            error = None
+            if callable(persist) and not task.cancelled:
+                try:
+                    persist(source=source, selections=selections, source_address=selection_source,
+                            gates=gates, names=names, keep_mask=keep_mask)
+                except Exception as exc:  # noqa: BLE001 - retain the saved files and report the PTO error
+                    logger.exception("saving the burst selection in the measurement failed")
+                    error = str(exc)
+            return written, error
 
-        def finish(written) -> None:
+        def finish(result) -> None:
+            written, error = result
             logger.info("wrote %d burst-ID files to %s", len(written), folder)
             self._record_burst_ids(folder, written, selections, source, recorder)
+            if error:
+                self.app.show_status(tr("Burst IDs saved; saving the selection in the measurement failed: {error}")
+                                     .format(error=error))
             self.dialog = BurstIdQuestion(folder, self._process_burst_ids)
 
         def fail(exc: BaseException) -> None:

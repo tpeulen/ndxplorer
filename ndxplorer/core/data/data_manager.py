@@ -75,7 +75,7 @@ class DataManager:
         if not getattr(v, 'is_computed', False):
             self._data_source.compute_columns(
                 constants=self.constants,
-                equations=self.equations
+                equations=self.active_equations()
             )
         else:
             logging.info("DataManager: Skipping re-computation, data source is already computed.")
@@ -98,8 +98,14 @@ class DataManager:
         logging.debug("DataManager: Computing columns with equations and constants")
         self._data_source.compute_columns(
             constants=self.constants,
-            equations=self.equations
+            equations=self.active_equations()
         )
+
+    def active_equations(self):
+        """Equations applicable to the current source's recorded excitation mode."""
+        from ..excitation_mode import equations_for_mode, excitation_mode
+
+        return equations_for_mode(self.equations, excitation_mode(getattr(self._data_source, "provenance", None)))
         
     def get_raw_values(self) -> np.ndarray:
         """
@@ -230,9 +236,15 @@ class DataManager:
             return cached
 
         source = self.data_source
+        # Z is a separate histogram / optional gate, not a coordinate of the
+        # displayed X/Y map. Scalar lifetime fits have no anisotropy, so an
+        # inactive all-NaN Z must not remove every otherwise valid burst.
+        finite_axes = list(state.axis_indices[:2])
+        if state.z_range is not None and len(state.axis_indices) > 2:
+            finite_axes.append(state.axis_indices[2])
         mask = source.get_mask_subset(
             selections=list(state.selections),
-            axis_indices=list(state.axis_indices),
+            axis_indices=finite_axes,
             mask_nan=state.mask_nan,
             mask_inf=state.mask_inf,
         )

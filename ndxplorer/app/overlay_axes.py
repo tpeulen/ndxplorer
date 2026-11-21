@@ -14,8 +14,7 @@ from ..core.detector_names import to_names
 AXIS_ALIASES = {
     "tau_f": ("tau_f (ns)", "Tau (G|G)", "TauD(A)", "<tauD(A)>f"),
     "tau_x": ("tau_x (ns)", "<tauD(A)>x"),
-    "e_fret": ("E", "FRET efficiency", "FRET efficiency(PIE)",
-               "FRET efficiency(ALEX)", "FRET efficiency (corrected)"),
+    "e_fret": ("E", "FRET efficiency", "FRET efficiency (corrected)"),
 }
 
 

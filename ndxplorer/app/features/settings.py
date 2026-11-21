@@ -1249,12 +1249,15 @@ class SettingsFeature(Feature):
         from ...settings.persist import write_default_axes
 
         model = self.app.model
+        kind = model.data_kind if model.has_data else "bursts"
+        if kind == "bursts" and getattr(model, "excitation_mode", None):
+            kind = f"bursts_{model.excitation_mode}"
         try:
             data = write_default_axes(self.settings_file, model.x.name, model.y.name,
                                       model.z.name, weight=model.weight_name or None,
                                       colormap=model.colormap,
                                       fallback=model.bundle.settings,
-                                      kind=model.data_kind if model.has_data else "bursts")
+                                      kind=kind)
         except OSError as exc:
             self.message(tr("Set default axis"),
                          tr("Failed to save default axis settings:\n{error}").format(error=exc))

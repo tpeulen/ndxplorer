@@ -373,12 +373,13 @@ class NdxApp:
             # A burst run inside a container (``m000.pto/<run>``, what ChiSurf hands over), or
             # inside a project's embedded analysis container (``p.cs.pto/m000.pto/<run>``).
             if kind_for_paths(str(container)) == "cs_project":
-                io_feature.load([str(container)], "cs_project", store=member)
+                io_feature.load([str(container)], "cs_project", store=member, source_address=path)
                 return True
             from ..io.pto_reader import list_tables
 
             names = [t["name"] for t in list_tables(container) if t["run"] == member.strip("/")]
-            io_feature.load([str(container)], "pto", store=names[-1] if names else None)
+            io_feature.load([str(container)], "pto", store=names[-1] if names else None,
+                            source_address=path)
             return True
         if kind_for_paths(path) == "pto":
             # A container holds one burst table per search setting: the io
@@ -825,6 +826,14 @@ class NdxApp:
             return True
         return False
 
+    def _apply_modifiers(self, modifiers: int) -> None:
+        from emtk.events import CONTROL_MODIFIER, SHIFT_MODIFIER, ALT_MODIFIER, META_MODIFIER
+        m = int(modifiers)
+        self.io.key_ctrl = bool(m & CONTROL_MODIFIER)
+        self.io.key_shift = bool(m & SHIFT_MODIFIER)
+        self.io.key_alt = bool(m & ALT_MODIFIER)
+        self.io.key_super = bool(m & META_MODIFIER)
+
     def pointer_press(self, x, y, button, modifiers=0, clicks=1) -> None:
         from emtk.overlays import holding
 
@@ -835,6 +844,7 @@ class NdxApp:
             return
         index = {1: 0, 2: 1, 4: 2}.get(int(button), -1)
         io = self.io
+        self._apply_modifiers(modifiers)
         io.mouse_pos = (float(x), float(y))
         if index < 0:
             return
@@ -844,10 +854,12 @@ class NdxApp:
         io.mouse_clicked_pos[index] = (float(x), float(y))
 
     def pointer_move(self, x, y, buttons=0, modifiers=0) -> None:
+        self._apply_modifiers(modifiers)
         self.io.mouse_pos = (float(x), float(y))
 
     def pointer_release(self, x, y, button, modifiers=0) -> None:
         index = {1: 0, 2: 1, 4: 2}.get(int(button), -1)
+        self._apply_modifiers(modifiers)
         self.io.mouse_pos = (float(x), float(y))
         if index >= 0 and self.io.mouse_down[index]:
             self.io.mouse_down[index] = False
@@ -855,7 +867,22 @@ class NdxApp:
 
     def wheel(self, x, y, steps, modifiers=0) -> None:
         self.io.mouse_pos = (float(x), float(y))
-        self.io.mouse_wheel += float(steps)
+        self._apply_modifiers(modifiers)
+        if isinstance(steps, (tuple, list)):
+            sv = steps[0] if len(steps) > 0 else 0.0
+            sh = steps[1] if len(steps) > 1 else 0.0
+            self.io.mouse_wheel += float(sv)
+            if hasattr(self.io, "mouse_wheel_h"):
+                self.io.mouse_wheel_h += float(sh)
+        else:
+            self.io.mouse_wheel += float(steps)
+        req = getattr(self, "request_frame", None)
+        if callable(req):
+            req()
+
+    def on_wheel(self, x, y, steps, modifiers=0) -> bool:
+        self.wheel(x, y, steps, modifiers)
+        return True
 
     # The classic control contract (tk_host, qt_host): left button only.
     def press(self, px, py, *_box, **_kw) -> None:
@@ -873,6 +900,9 @@ class NdxApp:
 
     def scroll(self, rows: int) -> int:
         self.io.mouse_wheel += -float(rows) / 3.0
+        req = getattr(self, "request_frame", None)
+        if callable(req):
+            req()
         return 0
 
     def shortcut_action(self, key: int, modifiers: int) -> Optional[str]:

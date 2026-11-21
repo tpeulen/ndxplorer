@@ -127,7 +127,8 @@ def _index_like(name: str) -> bool:
 
 def choose_axes(names: Sequence[str], settings: Optional[Mapping] = None,
                 varies: Optional[Callable[[str], bool]] = None,
-                find_saved: Optional[Callable[[Sequence[str], str], Optional[str]]] = None) -> dict:
+                find_saved: Optional[Callable[[Sequence[str], str], Optional[str]]] = None,
+                excitation_mode: Optional[str] = None) -> dict:
     """The default ``x``, ``y``, ``z`` and ``weight`` for a table with *names*.
 
     Parameters
@@ -158,9 +159,25 @@ def choose_axes(names: Sequence[str], settings: Optional[Mapping] = None,
     if not names:
         return out
     views = (settings.get("default_views") or {}).get(kind) or DEFAULT_VIEWS.get(kind, [])
+    if kind == "bursts" and excitation_mode in ("pie", "alex", "single"):
+        tag = f"({excitation_mode.upper()})" if excitation_mode in ("pie", "alex") else ""
+        x_cands = ([f"Proximity ratio{tag}", f"Proximity ratio {tag}", "Proximity ratio", "FRET efficiency", "E"]
+                   if tag else ["Proximity ratio", "FRET efficiency", "E"])
+        y_cands = ([f"Stoichiometry {tag}", f"Stoichiometry{tag}", "Stoichiometry", "Sapp(S)", "S"]
+                   if tag else ["Stoichiometry", "Sapp(S)", "S"])
+        preferred = ({"name": "smFRET: proximity ratio vs stoichiometry",
+                      "x": x_cands,
+                      "y": y_cands,
+                      "z": ["Number of Photons"], "weight": ["Number of Photons"]}
+                     if excitation_mode in ("pie", "alex") else
+                     {"name": "Single excitation: proximity ratio vs lifetime",
+                      "x": ["Proximity ratio", "FRET efficiency"], "y": ["Tau (G|G)"],
+                      "z": ["Number of Photons"], "weight": ["Number of Photons"]})
+        views = [preferred, *views]
     lookup = find_saved or (lambda ns, w: _exact(ns, w))
 
-    saved = settings.get(saved_axes_key(kind)) or {}
+    default_kind = f"bursts_{excitation_mode}" if kind == "bursts" and excitation_mode else kind
+    saved = settings.get(saved_axes_key(default_kind)) or settings.get(saved_axes_key(kind)) or {}
     sx, sy = lookup(names, saved.get("x", "")), lookup(names, saved.get("y", ""))
     if sx and sy and sx != sy:
         out.update(x=sx, y=sy, view="saved")

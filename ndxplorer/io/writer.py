@@ -10,11 +10,14 @@ import tttrlib
 from ..core.data_source import DataSource, DataSelection, float_column
 
 
-def _burst_id_groups(selections: List[DataSelection], data_source: DataSource):
+def _burst_id_groups(selections: List[DataSelection], data_source: DataSource, keep_mask=None):
     """``(file name, first photons, last photons)`` per file, for the kept bursts
     that start and end in the same file, in file-name order."""
     store = data_source.store
-    keep = data_source.selection_mask(selections)
+    keep = (data_source.selection_mask(selections) if keep_mask is None
+            else np.asarray(keep_mask, dtype=bool).copy())
+    if keep.shape != (data_source.size,):
+        raise ValueError("The displayed selection mask does not match the burst table")
     first_file = store.find("First File")
     last_file = store.find("Last File")
     first = store.column(first_file)
@@ -22,10 +25,15 @@ def _burst_id_groups(selections: List[DataSelection], data_source: DataSource):
     first_names = np.asarray(first.labels(), dtype=object)
     first_codes = np.asarray(first.codes())
     last_names = np.asarray(last.labels(), dtype=object)[np.asarray(last.codes())]
-    rows = keep & (first_names[first_codes] == last_names)
+    valid = np.ones(data_source.size, dtype=bool)
     for mask in (first.mask_numpy(), last.mask_numpy()):
         if mask is not None:
-            rows &= mask
+            valid &= mask
+    if np.any(keep & ~valid):
+        raise ValueError("A selected burst has no recorded source file")
+    if np.any(keep & (first_names[first_codes] != last_names)):
+        raise ValueError("The selection includes a burst spanning multiple files; its photon intervals cannot yet be exported without losing data")
+    rows = keep & valid
     first_photon = float_column(store, store.find("First Photon"))
     last_photon = float_column(store, store.find("Last Photon"))
     for code in sorted(np.unique(first_codes[rows]), key=lambda c: first_names[c]):
@@ -39,6 +47,7 @@ def save_burst_ids_headless(
         selections: List[DataSelection],
         data_source: DataSource,
         progress=None,
+        keep_mask=None,
 ) -> List[Path]:
     """Write one ``<measurement>.bst`` of first/last photon per kept burst and file.
 
@@ -63,7 +72,7 @@ def save_burst_ids_headless(
     folder_path.mkdir(parents=True, exist_ok=True)
     logging.info(f"Saving burst IDs to {folder_path}")
 
-    groups = list(_burst_id_groups(selections, data_source))
+    groups = list(_burst_id_groups(selections, data_source, keep_mask=keep_mask))
     written: List[Path] = []
     if progress is not None and progress(0, len(groups)) is False:
         return written

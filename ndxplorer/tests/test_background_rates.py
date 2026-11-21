@@ -69,10 +69,12 @@ def _simulate(seed: int = 7, beta: float = BETA) -> dict:
     columns["Duration (ms)"] = last - first
     columns["Number of Photons"] = sum(columns[f"Number of Photons ({d})"] for d in BG)
     # PIE streams: the detectors of this setup are the streams (prompt G|G, R|G; delayed R|R)
+    # S is the count rate during the burst in kHz (user rule: S is count rate, B is background rate)
+    burst_dur = columns["Duration (ms)"]
     for window, det, r in (("prompt", "G|G", "10-250"), ("prompt", "R|G", "10-250"),
                            ("delayed", "R|R", "250-500")):
         columns[f"S {window} {det} (photons) | {r}"] = columns[f"Number of Photons ({det})"]
-        columns[f"S {window} {det} (kHz) | {r}"] = columns[f"{det} Count Rate (KHz)"]
+        columns[f"S {window} {det} (kHz) | {r}"] = columns[f"Number of Photons ({det})"] / burst_dur
     # ALEX tables: counts and the burst duration Tau in seconds
     columns["F_Dexc_Dem"] = columns["Number of Photons (G|G)"]
     columns["F_Dexc_Aem"] = columns["Number of Photons (R|G)"]
@@ -92,9 +94,11 @@ def _shipped_equations() -> list:
     return yaml.safe_load((SHIPPED / "mfd.equations.yaml").read_text(encoding="utf-8"))
 
 
-def _compute(columns: dict, equations: list, constants: dict) -> dict:
+def _compute(columns: dict, equations: list, constants: dict, mode: str = None) -> dict:
+    from ndxplorer.core.excitation_mode import equations_for_mode
     store = store_from_columns({k: np.asarray(v, dtype=float) for k, v in columns.items()})
-    compute_values(store, constants=constants, equations=equations)
+    active_eqs = equations_for_mode(equations, mode) if mode else equations
+    compute_values(store, constants=constants, equations=active_eqs)
     names = [store.column(i).name() for i in range(store.n_columns())]
     return {n: float_column(store, store.find(n)) for n in names}
 
@@ -102,7 +106,7 @@ def _compute(columns: dict, equations: list, constants: dict) -> dict:
 @pytest.fixture(scope="module")
 def simulated():
     sim = _simulate()
-    sim["out"] = _compute(sim["columns"], _shipped_equations(), _constants())
+    sim["out"] = _compute(sim["columns"], _shipped_equations(), _constants(), mode="pie")
     return sim
 
 
@@ -110,7 +114,10 @@ def simulated():
 def two_colour():
     """Bursts without direct excitation, for the equations of a setup without R|R."""
     sim = _simulate(seed=11, beta=0.0)
-    sim["out"] = _compute(sim["columns"], _shipped_equations(), _constants())
+    for k in list(sim["columns"]):
+        if "R|R" in k or "delayed" in k:
+            del sim["columns"][k]
+    sim["out"] = _compute(sim["columns"], _shipped_equations(), _constants(bg={"G|G": BG["G|G"], "R|G": BG["R|G"]}), mode="single")
     return sim
 
 
@@ -121,41 +128,47 @@ def _pooled(out: dict, num: str, den: list) -> float:
 
 
 def test_corrected_photons_are_the_fluorescence(simulated, two_colour):
-    """``Fg``, ``Fr``, ``Fy`` (and the PIE / ALEX forms): the fluorescence, on average."""
+    """``Fg``, ``Fr``, ``Fy``: the fluorescence (photons in CW, count rate kHz in PIE/ALEX)."""
     out = two_colour["out"]
     assert np.mean(out["Fg"]) == pytest.approx(np.mean(two_colour["d"]), rel=0.01)
     assert np.mean(out["Fr"]) == pytest.approx(np.mean(two_colour["a"]), rel=0.01)
     out = simulated["out"]
-    for suffix in ("(PIE)", "(ALEX)"):
-        assert np.mean(out[f"Fg{suffix}"]) == pytest.approx(np.mean(simulated["d"]), rel=0.01)
-        assert np.mean(out[f"Fr{suffix}"]) == pytest.approx(np.mean(simulated["a"]), rel=0.01)
-        assert np.mean(out[f"Fy{suffix}"]) == pytest.approx(np.mean(simulated["y"]), rel=0.01)
+    dur_burst = simulated["columns"]["Duration (ms)"]
+    assert np.mean(out["Fg"]) == pytest.approx(np.mean(simulated["d"] / dur_burst), rel=0.01)
+    assert np.mean(out["Fr"]) == pytest.approx(np.mean(simulated["a"] / dur_burst), rel=0.01)
+    assert np.mean(out["Fy"]) == pytest.approx(np.mean(simulated["y"] / dur_burst), rel=0.01)
 
 
-@pytest.mark.parametrize("suffix", ["", "(PIE)", "(ALEX)"])
-def test_efficiency_matches_the_truth(simulated, two_colour, suffix):
-    out = (two_colour if suffix == "" else simulated)["out"]
-    pooled = _pooled(out, f"Fr{suffix}", [f"Fr{suffix}", f"Fg{suffix}"])
+@pytest.mark.parametrize("mode", ["single", "pie"])
+def test_efficiency_matches_the_truth(simulated, two_colour, mode):
+    out = (two_colour if mode == "single" else simulated)["out"]
+    pooled = _pooled(out, "Fr", ["Fr", "Fg"])
     assert pooled == pytest.approx(E_TRUE, abs=0.005)
-    e = out[f"FRET efficiency{suffix}"]
+    e = out["FRET efficiency"]
     assert np.nanmedian(e[np.isfinite(e)]) == pytest.approx(E_TRUE, abs=0.03)
 
 
-@pytest.mark.parametrize("suffix", ["(PIE)", "(ALEX)"])
-def test_stoichiometry_matches_the_truth(simulated, suffix):
+def test_stoichiometry_matches_the_truth(simulated):
     out = simulated["out"]
-    num = out[f"Fr{suffix}"] + out[f"Fg{suffix}"]
-    den = num + out[f"Fy{suffix}"]
+    num = out["Fr"] + out["Fg"]
+    den = num + out["Fy"]
     assert float(np.nansum(num) / np.nansum(den)) == pytest.approx(S_TRUE, abs=0.005)
-    s = out[f"Stoichiometry {suffix}"]
+    s = out["Stoichiometry"]
     assert np.nanmedian(s[np.isfinite(s)]) == pytest.approx(S_TRUE, abs=0.03)
 
 
-def test_proximity_ratio_is_a_ratio_of_counts(simulated):
-    out, c = simulated["out"], simulated["columns"]
-    expected = c["Number of Photons (R|G)"] / (c["Number of Photons (G|G)"]
-                                               + c["Number of Photons (R|G)"])
-    assert np.allclose(out["Proximity ratio"], expected, equal_nan=True)
+def test_proximity_ratio_is_a_ratio_of_counts(simulated, two_colour):
+    out_sim, c_sim = simulated["out"], simulated["columns"]
+    # For PIE/ALEX, Proximity ratio uses the gated stream S_R|G / (S_R|G + S_G|G)
+    gated_da = c_sim["S prompt R|G (kHz) | 10-250"]
+    gated_dd = c_sim["S prompt G|G (kHz) | 10-250"]
+    expected_pie = gated_da / (gated_dd + gated_da)
+    assert np.allclose(out_sim["Proximity ratio"], expected_pie, equal_nan=True)
+
+    # For single excitation CW, Proximity ratio uses Number of Photons (R|G) / (Number of Photons (G|G) + Number of Photons (R|G))
+    out_cw, c_cw = two_colour["out"], two_colour["columns"]
+    expected_cw = c_cw["Number of Photons (R|G)"] / (c_cw["Number of Photons (G|G)"] + c_cw["Number of Photons (R|G)"])
+    assert np.allclose(out_cw["Proximity ratio"], expected_cw, equal_nan=True)
 
 
 def test_phasor_background_share_is_rate_times_duration(simulated):

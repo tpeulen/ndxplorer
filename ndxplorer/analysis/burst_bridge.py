@@ -48,6 +48,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -144,6 +145,7 @@ def selection_to_burst_slices(
     last_file_col: str = LAST_FILE_COL,
     first_col: str = FIRST_PHOTON_COL,
     last_col: str = LAST_PHOTON_COL,
+    keep_mask: Any = None,
 ) -> "OrderedDict[str, List[Tuple[int, int]]]":
     """Resolve a gated ndXplorer selection to per-file photon intervals.
 
@@ -183,27 +185,67 @@ def selection_to_burst_slices(
                "resolved to TTTR photon intervals").format(missing=missing)
         )
 
-    if selections:
+    if keep_mask is not None:
+        keep = np.asarray(keep_mask, dtype=bool).copy()
+        if keep.shape != (data_source.size,):
+            raise BurstBridgeError("the displayed selection mask does not match the burst table")
+    elif selections:
         keep = data_source.selection_mask(list(selections))
     else:
         keep = np.ones(data_source.size, dtype=bool)
 
     first_files = data_source.column_items(names.index(file_col))
     last_files = data_source.column_items(names.index(last_file_col))
-    # A burst that straddles two files has no single TTTR source — drop it.
-    keep &= first_files == last_files
+    # Splitting a cross-file burst requires file lengths and intermediate
+    # members; silently omitting it changes the user's selected population.
+    if np.any(keep & (first_files != last_files)):
+        raise BurstBridgeError(
+            "The selection includes a burst spanning multiple files; "
+            "its photon intervals cannot yet be resolved without losing data."
+        )
 
     rows = np.flatnonzero(keep)
     firsts = np.asarray(data_source.column_items(names.index(first_col))[rows], dtype=np.int64)
     lasts = np.asarray(data_source.column_items(names.index(last_col))[rows], dtype=np.int64)
     roots = [str(p) for p in getattr(data_source, "source_paths", ()) or ()]
-    resolved: Dict[str, str] = {}
+    origins = getattr(data_source, "row_source_paths", None)
+    if origins is not None:
+        origins = np.asarray(origins, dtype=object)
+        if origins.shape != (data_source.size,):
+            raise BurstBridgeError("The burst table's per-row source mapping is incomplete")
+        origins = origins[rows]
+    elif len(roots) == 1:
+        origins = np.full(len(rows), roots[0], dtype=object)
+    elif len(roots) > 1:
+        raise BurstBridgeError("The burst table does not record a source for each row")
+    else:
+        origins = np.full(len(rows), "", dtype=object)
+    if len(roots) > 1 and any(not str(origin) for origin in origins):
+        raise BurstBridgeError("Some selected bursts do not record their measurement source")
+    for root in dict.fromkeys(str(origin) for origin in origins if origin):
+        if Path(root).suffix.lower() != ".pto":
+            continue
+        # A bare PTO address opens its default photon stream. Its burst indices
+        # cannot safely name a second member's independent index space.
+        provenance = (getattr(data_source, "source_provenances", {}) or {}).get(root)
+        if provenance is None:
+            provenance = getattr(data_source, "provenance", None) or {}
+        sources = [source for source in provenance.get("sources", ())
+                   if source.get("kind") in ("tttr_photon_stream", "photons", "instrument_file")]
+        file_names = {str(first_files[row]) for row, origin in zip(rows, origins) if str(origin) == root}
+        if len(sources) > 1 or len(file_names) > 1:
+            raise BurstBridgeError(
+                "The selection spans multiple photon streams in one measurement container; "
+                "their photon-index spaces cannot be combined safely."
+            )
+    resolved: Dict[Tuple[str, str], str] = {}
     slices: "OrderedDict[str, List[Tuple[int, int]]]" = OrderedDict()
-    for filename, a, b in zip(first_files[rows], firsts, lasts):
+    for filename, a, b, origin in zip(first_files[rows], firsts, lasts, origins):
         name = str(filename)
-        if name not in resolved:
-            resolved[name] = resolve_source_file(name, roots)
-        slices.setdefault(resolved[name], []).append((int(a), int(b)))
+        key = (name, str(origin))
+        if key not in resolved:
+            resolved[key] = resolve_source_file(name, [str(origin)] if origin else roots)
+        slices.setdefault(resolved[key], []).append((int(a), int(b)))
     return slices
 
 
@@ -233,19 +275,31 @@ def resolve_source_file(name: str, roots: Sequence[str]) -> str:
     import pathlib
 
     direct = pathlib.Path(name)
-    if direct.is_absolute() or not roots:
+    if not roots:
         return name
+    containers = {str(pathlib.Path(root).resolve()) for root in roots
+                  if pathlib.Path(root).is_file() and pathlib.Path(root).suffix.lower() == ".pto"}
+    # A burst table read from one PTO uses that container's photon indices and
+    # setup provenance. The original instrument file may sit beside it, but
+    # choosing it loses the run identity needed by downstream analyses.
+    if len(containers) == 1:
+        return next(iter(containers))
+    if direct.is_absolute():
+        return name
+    candidates = set()
     for root in roots:
         base = pathlib.Path(root)
         folder = base if base.is_dir() else base.parent
         for level in (folder, *list(folder.parents)[:2]):
             candidate = level / name
             if candidate.is_file():
-                return str(candidate)
-    for root in roots:
-        base = pathlib.Path(root)
-        if base.is_file() and base.suffix.lower() == ".pto":
-            return str(base)
+                candidates.add(str(candidate.resolve()))
+    if not candidates:
+        candidates = containers
+    if len(candidates) > 1:
+        raise BurstBridgeError(f"Ambiguous burst source {name!r}; multiple files match")
+    if candidates:
+        return next(iter(candidates))
     return name
 
 
@@ -429,9 +483,9 @@ class BurstAnalysisBridge:
         """True when an RPC client capable of ``call`` is attached."""
         return self._rpc is not None and callable(getattr(self._rpc, "call", None))
 
-    def burst_slices(self, selections: Sequence[Any]) -> "OrderedDict[str, List[Tuple[int, int]]]":
+    def burst_slices(self, selections: Sequence[Any], *, keep_mask: Any = None) -> "OrderedDict[str, List[Tuple[int, int]]]":
         """Resolve *selections* to ``{file: [(first, last), ...]}`` (see the module docstring)."""
-        return selection_to_burst_slices(self._data_source, selections, **self._cols)
+        return selection_to_burst_slices(self._data_source, selections, keep_mask=keep_mask, **self._cols)
 
     # -- dispatch helpers ---------------------------------------------------
 
@@ -461,6 +515,7 @@ class BurstAnalysisBridge:
         selections: Sequence[Any],
         *,
         record: bool = True,
+        keep_mask: Any = None,
         **params: Any,
     ) -> Dict[str, Any]:
         """Hand the gated bursts to an advertised consumer and record it.
@@ -491,7 +546,7 @@ class BurstAnalysisBridge:
         # message rather than "nothing is advertised".
         self._require_rpc()
         spec = self.target(target)
-        slices = self.burst_slices(selections)
+        slices = self.burst_slices(selections, keep_mask=keep_mask)
         if not slices:
             raise BurstBridgeError(
                 tr("selection is empty — no bursts to send to {target}").format(target=spec.title)

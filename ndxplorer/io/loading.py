@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import functools
 import pathlib
+import numpy as np
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -99,6 +100,8 @@ IMPORTERS: Dict[str, Importer] = {
         Importer("pto", mark("PTO Measurement Containers"), "open",
                  ((mark("PTO files"), ("*.pto",)), (mark("All Files"), ("*.*",))),
                  mark("Open PTO Container")),
+        Importer("bcif", mark("BinaryCIF burst tables"), "open",
+                 ((mark("BinaryCIF files"), ("*.bcif",)),), mark("Open BinaryCIF")),
         Importer("cs_project", mark("ChiSurf project"), "open",
                  ((mark("ChiSurf projects"), ("*.cs.pto",)),), mark("Open ChiSurf Project")),
     )
@@ -176,6 +179,8 @@ def kind_for_paths(paths: Paths) -> str:
         return "cs_project"
     if suffix == ".pto":
         return "pto"
+    if suffix == ".bcif":
+        return "bcif"
     return "csv"
 
 
@@ -212,9 +217,36 @@ def reader_for(kind: Optional[str], paths: Paths,
         # *store* names one of the container's tables when it holds several
         # (``pto_reader.list_tables``); none means the newest.
         return functools.partial(read_container, table=store), items[0]
+    if kind == "bcif":
+        return _read_burst_bcif, items[0]
     if any(p.lower().endswith(".er4") for p in items):
         return reader.read_csv_sampling, items
     return reader.read_csv, items
+
+
+def _read_burst_bcif(path):
+    """Read the dictionary-defined burst table and retain its provenance."""
+    from chisurf.plugins.core.formats.fluorescence.burst_bcif import read_burst_bcif
+    from ..core.data_source import DataSource
+
+    store, provenance = read_burst_bcif(path)
+    source = DataSource(store)
+    # T4L files contain the dictionary item names, while ChiSurf's own
+    # calculations currently use the dictionary's declared column labels.
+    for canonical, label in (("file", "First File"), ("last_file", "Last File"),
+                             ("first_photon", "First Photon"), ("last_photon", "Last Photon"),
+                             ("duration_ms", "Duration (ms)"), ("n_photons", "Number of Photons")):
+        if canonical in source.parameter_names and label not in source.parameter_names:
+            source.rename_column(canonical, label)
+    if "First File" in source.parameter_names and "Last File" not in source.parameter_names:
+        source.set_column("Last File", source.column_items(source.parameter_names.index("First File")))
+    if provenance.get("operation_type") == "burst_selection":
+        source.provenance = {"artifacts": {"burst_table": {
+            "operation_type": "burst_selection", "settings": provenance.get("settings") or {}}},
+            "record": provenance}
+    else:
+        source.provenance = {"record": provenance}
+    return source
 
 
 def current_names(source) -> List[str]:
@@ -252,6 +284,13 @@ def read(paths: Paths, kind: Optional[str] = None, merge_mode: str = "columns",
         # process's working directory is not where they are.
         source.source_paths = [str(pathlib.Path(p).expanduser().resolve())
                                for p in _as_list(paths)]
+        if len(source.source_paths) == 1:
+            source.row_source_paths = np.full(source.size, source.source_paths[0], dtype=object)
+            provenance = getattr(source, "provenance", None) or {}
+            source.source_provenances = {source.source_paths[0]: provenance}
+            run = provenance.get("run")
+            if run:
+                source.source_runs = {source.source_paths[0]: str(pathlib.Path(source.source_paths[0]) / str(run))}
     return source
 
 
@@ -283,8 +322,11 @@ def load(paths: Paths, kind: Optional[str] = None, merge_mode: str = "columns",
     """
     source = read(paths, kind, merge_mode, store)
     if source is not None and not source.empty and (equations or constants):
+        from ..core.excitation_mode import equations_for_mode, excitation_mode
+
         logging.info("Computing columns for %s rows", source.size)
-        source.compute_columns(constants=constants or {}, equations=equations or [])
+        mode = excitation_mode(getattr(source, "provenance", None))
+        source.compute_columns(constants=constants or {}, equations=equations_for_mode(equations, mode))
     return source
 
 

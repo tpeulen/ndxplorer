@@ -338,9 +338,18 @@ class SelectionFeature(Feature):
         from emtk.widgets.menus import Menu, MenuItem
 
         reason, targets = self.send_state()
-        items = [MenuItem(t.title, enabled=reason is None) for t in targets]
-        for item, target in zip(items, targets):
-            item.action = ("send", target.key)
+        items = []
+        for target in targets:
+            if target.key == "fcs":
+                ordinary = MenuItem(tr("FCS"), enabled=reason is None)
+                ordinary.action = ("send", "fcs_standard")
+                burstwise = MenuItem(tr("Burstwise FCS"), enabled=reason is None)
+                burstwise.action = ("send", "fcs_burstwise")
+                items.append(Menu(tr("FCS"), [ordinary, burstwise], enabled=reason is None))
+            else:
+                item = MenuItem(target.title, enabled=reason is None)
+                item.action = ("send", target.key)
+                items.append(item)
         label = tr(SEND) if reason is None else f"{tr(SEND)} — {reason.split('.')[0]}"
         menu = Menu(label, items, enabled=reason is None)
         menu.reason = reason
@@ -441,6 +450,12 @@ class SelectionFeature(Feature):
         elif name == "Fit gate to the population here":
             if self.pick_seed is not None:
                 self.pick_population_at(*self.pick_seed)
+        elif kind == "template":
+            if name == "clear":
+                self.app.model.clear_gates()
+                self.status(tr("Cleared all gates."))
+            else:
+                self.apply_cut_template(name)
 
     # ------------------------------------------------------ table actions
     def _table_control(self):
@@ -555,7 +570,25 @@ class SelectionFeature(Feature):
         model = self.app.model
         bridge = BurstAnalysisBridge(getattr(self.app, "chisurf_rpc", None), model.source)
         try:
-            reply = bridge.send(target, model.gates.selections())
+            selections = model.gates.selections()
+            mask = model._keep_mask()
+            slices = bridge.burst_slices(selections, keep_mask=mask)
+            if not slices:
+                raise BurstBridgeError(tr("The selection contains no bursts."))
+            persist = getattr(self.app, "persist_burst_selection", None)
+            artifact = persist(keep_mask=mask) if callable(persist) else None
+            opener = getattr(self.app, "send_selection_opener", None)
+            if callable(opener):
+                status = opener(target, selections, slices, artifact)
+                if status:
+                    self.status(status)
+                    return
+            params = getattr(self.app, "send_selection_parameters", None)
+            if target == "fcs_standard":
+                raise BurstBridgeError("Standard FCS on selected bursts requires the ChiSurf FCS workflow")
+            rpc_target = "fcs" if target == "fcs_burstwise" else target
+            reply = bridge.send(rpc_target, selections, keep_mask=mask,
+                                **(params(target) if callable(params) else {}))
         except (BurstBridgeError, Exception) as exc:  # noqa: BLE001 - reported
             self.status(tr("Could not send to {target}: {error}").format(target=target,
                                                                         error=exc))
@@ -614,6 +647,56 @@ class SelectionFeature(Feature):
         from . import selection_capture
 
         return selection_capture.targets(self)
+
+    # ------------------------------------------------------------- actions
+    def actions(self) -> Dict[str, Callable[[], Any]]:
+        return {
+            "template_clean_fret": lambda: self.apply_cut_template("clean_fret"),
+            "template_s_fret": lambda: self.apply_cut_template("s_fret"),
+            "template_tg_tr": lambda: self.apply_cut_template("tg_tr"),
+            "template_cde": lambda: self.apply_cut_template("cde"),
+            "template_sva_static": lambda: self.apply_cut_template("sva_static"),
+            "template_donor_only": lambda: self.apply_cut_template("donor_only"),
+            "template_acceptor_only": lambda: self.apply_cut_template("acceptor_only"),
+            "open_templates": self.open_templates_menu,
+        }
+
+    def available(self, action: str) -> Optional[bool]:
+        if action.startswith("template_") or action == "open_templates":
+            return bool(self.app.model.has_data)
+        return None
+
+    def apply_cut_template(self, template_key: str, clear_existing: bool = False) -> None:
+        from ..cut_templates import apply_template, CUT_TEMPLATES
+
+        tpl = CUT_TEMPLATES.get(template_key)
+        if tpl is None:
+            return
+        added = apply_template(self.app.model, template_key, clear_existing=clear_existing)
+        name = tr(tpl["name"])
+        self.status(tr("Applied cut template '{name}' ({count} gates added).").format(
+            name=name, count=added
+        ))
+
+    def open_templates_menu(self, x: float = 0.0, y: float = 0.0) -> None:
+        from emtk.widgets.menus import MenuItem
+        from ..cut_templates import CUT_TEMPLATES
+
+        if not x and not y:
+            import emtk
+            mx, my = emtk.get_io().mouse_pos
+            x, y = float(mx), float(my)
+
+        entries = []
+        for key, tpl in CUT_TEMPLATES.items():
+            item = MenuItem(tr(tpl["name"]), tooltip=tr(tpl["description"]))
+            item.action = ("template", key)
+            entries.append(item)
+        entries.append(None)
+        clear_item = MenuItem(tr("Clear all gates"), tooltip=tr("Remove all active gate selections."))
+        clear_item.action = ("template", "clear")
+        entries.append(clear_item)
+        self._open("templates", entries, x, y)
 
 
 def create(app) -> SelectionFeature:

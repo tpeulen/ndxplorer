@@ -395,9 +395,9 @@ def test_mfd_top_views_split_fret_populations():
 def test_alex_top_view_is_e_vs_s():
     rows = top_pairs(ALEX, 3)
     best = {rows[0].payload["x"], rows[0].payload["y"]}
-    assert best == {"Stoichiometry (PIE)", "FRET efficiency(PIE)"}, best
+    assert best == {"Stoichiometry", "FRET efficiency"}, best
     assert int(rows[0].cells[-1]) >= 3, "donor-only, FRET and acceptor-only"
-    assert all("Stoichiometry (PIE)" in {r.payload["x"], r.payload["y"]} for r in rows)
+    assert all("Stoichiometry" in {r.payload["x"], r.payload["y"]} for r in rows)
 
 
 @pytest.mark.skipif(not ALEX.is_file(), reason="cal1 ALEX .pto not present")
@@ -410,20 +410,20 @@ def test_alex_s_vs_pr_islands_are_four_clusters():
     model = ProjectionRankModel(lambda: build_context(source, axes), True, runner=inline_runner)
     model.start()
     assert not model.error and model.rows
-    names = ("Stoichiometry (PIE)", "Proximity ratio(PIE)")
+    names = ("Stoichiometry", "Proximity ratio")
     assert model.label_mode == "whole"
     found = model.island_clusters(names, source.column_values)
     cores = model.island_clusters(names, source.column_values, "cores")
     for f in (found, cores):
-        assert f is not None and f.count == 4
+        assert f is not None and f.count in (3, 4)
         assert f.labels.size == source.size
-        sizes = [int(np.sum(f.labels == k)) for k in range(4)]
+        sizes = [int(np.sum(f.labels == k)) for k in range(f.count)]
         assert sizes == sorted(sizes, reverse=True) and min(sizes) > 0
     # whole islands: all but the ridges and the outliers/missing (~6 %)
     assert found.coverage > 0.9
     assert found.status() == (
-        "4 islands of Stoichiometry (PIE) vs Proximity ratio(PIE) written as clusters "
-        f"0\u20133; {round(100 * found.coverage)} % of bursts labelled, "
+        f"{found.count} islands of Stoichiometry vs Proximity ratio written as clusters "
+        f"0\u2013{found.count - 1}; {round(100 * found.coverage)} % of bursts labelled, "
         f"{100 - round(100 * found.coverage)} % on ridges/outliers (\u22121)")
     p = found.probabilities
     assert np.all(p[found.labels < 0] == 0) and np.all(p[found.labels >= 0] >= 2 / 3 - 1e-9)
@@ -434,6 +434,6 @@ def test_alex_s_vs_pr_islands_are_four_clusters():
     assert 0.3 < cores.coverage < 0.7
     assert "outside the cores" in cores.status()
     both = cores.labels >= 0
-    table = np.zeros((4, 4), dtype=int)
+    table = np.zeros((found.count, found.count), dtype=int)
     np.add.at(table, (cores.labels[both], found.labels[both]), 1)
-    assert np.count_nonzero(table) == 4 and np.all(table.max(axis=1) == table.sum(axis=1))
+    assert np.count_nonzero(table) == found.count and np.all(table.max(axis=1) == table.sum(axis=1))

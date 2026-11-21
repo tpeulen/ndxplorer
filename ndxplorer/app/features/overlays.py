@@ -154,6 +154,10 @@ class ConstantsPanel:
         # Constants the settings name but the file lacks (a newer bundle).
         cg.apply_value_dict(self.group, {k: v for k, v in values.items()
                                          if k not in self.group.parameters_all_dict})
+        # Clean up any malformed or corrupted parameters (e.g. from greedy detector regexes)
+        for name in list(self.group.parameters_all_dict):
+            if "fit window" in name or (name.startswith("Bg_") and (")" in name or "(" in name)):
+                cg.remove_parameter(self.group, name)
         self.mapping = cg.ConstantsMapping(self.group)
         self._snapshot = dict(self.values())
         register_group(self.group, self.OWNER_ID, "ndX")
@@ -265,7 +269,7 @@ class ConstantsPanel:
             from ...analysis.curve_fit_setup import recompute_for_constants
 
             try:
-                recompute_for_constants(model.source, self.mapping, model.manager.equations,
+                recompute_for_constants(model.source, self.mapping, model.manager.active_equations(),
                                         changed)
             except Exception as exc:  # noqa: BLE001 - shown, the window goes on
                 self.feature.app.show_status(tr("Recompute failed: {error}").format(error=exc)) \
@@ -1117,7 +1121,7 @@ class EquationsPanel:
         if model.has_data:
             try:
                 model.source.compute_columns(constants=model.manager.constants,
-                                             equations=equations)
+                                             equations=model.manager.active_equations())
             except Exception as exc:  # noqa: BLE001
                 self.feature.app.message = (tr("Equations"),
                                             tr("Recompute failed:\n{error}").format(error=exc))
@@ -1202,6 +1206,13 @@ class StoreEditorDialog(Dialog):
         self.colour_cells = False
         self.colour_table = False
         self._arrays: Optional[dict] = None
+
+    def draw(self, frame) -> None:
+        """Use the ndX viewport for the data table rather than a small centered dialog."""
+        x, y, width, height = frame
+        self.window.pos = (x + 4.0, y + 4.0)
+        self.window.size = (max(160.0, width - 8.0), max(80.0, height - 8.0))
+        super().draw(frame)
 
     # -- the table -------------------------------------------------------------
     def arrays(self) -> dict:

@@ -128,6 +128,7 @@ def test_model_opens_tables_on_their_view():
         return DataSource.from_columns({n: rng.random(50) for n in names})
 
     model = ExplorerModel()
+    model.bundle.settings["default_axes"] = {}
     model.set_source(table(ALEX))
     # photon counts and the burst duration: ndX computes the corrected E, which is preferred
     assert (model.x.name, model.y.name) == ("FRET efficiency", "Stoichiometry")
@@ -146,6 +147,7 @@ def test_an_axis_without_settings_drops_the_previous_bins():
 
     rng = np.random.default_rng(1)
     model = ExplorerModel()
+    model.bundle.settings["default_axes"] = {}
     model.set_source(DataSource.from_columns({n: rng.random(50) for n in IMAGE}))
     model.y.bins_1d = model.y.bins_2d = 256
     model.y.log = True

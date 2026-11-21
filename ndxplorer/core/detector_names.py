@@ -54,7 +54,7 @@ def spellings(detector) -> list:
 def to_names(column) -> str:
     """A column name of a table written before the detector names, under the names:
     ``Number of Photons (green)`` -> ``Number of Photons (G|G)``, ``Green Count Rate (KHz)``
-    -> ``G|G Count Rate (KHz)``, ``S prompt green (kHz)`` -> ``S prompt G|G (kHz)``.
+    -> ``G|G Count Rate (KHz)``, ``S prompt green (kHz)`` -> ``S_G|G (kHz)``.
     A name without a historic detector comes back as it is.
 
     Used only to *match* (a shipped equation or default axis naming ``Tau (G|G)``
@@ -66,18 +66,27 @@ def to_names(column) -> str:
         out = re.sub(rf"\({old}\)", f"({new})", out, flags=re.IGNORECASE)
         out = re.sub(rf"^{old}(?= )", new, out, flags=re.IGNORECASE)
         out = re.sub(rf"(?<= ){old}(?= )", new, out)
+    # Simplify prompt / delayed naming for active excitation gates only (not for windowed columns with a range pipe):
+    if _DETECTOR.sub("", out).find("|") < 0:
+        out = re.sub(r"\bS\s+prompt\s+([BGbg]\|[BGbg]|[RYry]\|[BGbg])", r"S_\1", out, flags=re.IGNORECASE)
+        out = re.sub(r"\bS\s+delayed\s+([RYry]\|[RYry])", r"S_\1", out, flags=re.IGNORECASE)
+        out = re.sub(r"^(S_[BGYRbgyr]\|[BGYRbgyr])\s*\(kHz\)", r"\1", out, flags=re.IGNORECASE)
+    # Strip (PIE) and (ALEX) qualifiers so axes and equations resolve to canonical names
+    out = re.sub(r"\s*\(PIE\b,?\s*([^)]+)\)", r"(\1)", out, flags=re.IGNORECASE)
+    out = re.sub(r"\s*\(ALEX\b,?\s*([^)]+)\)", r"(\1)", out, flags=re.IGNORECASE)
+    out = re.sub(r"\s*\((?:PIE|ALEX)\)", "", out, flags=re.IGNORECASE)
     return out
 
 
 #: A detector name inside a column name (not a letter before or after it).
-_DETECTOR = re.compile(r"(?<![A-Za-z0-9_])[BGYRbgyr]\|[BGYRbgyr](?![A-Za-z0-9_])")
+_DETECTOR = re.compile(r"(?<![A-Za-z0-9])[BGYRbgyr]\|[BGYRbgyr](?![A-Za-z0-9])")
 
 
 def left_of_pipe(name) -> str:
     """The part of *name* before its first ``|`` that is not inside a detector name.
 
     ``"Tau | ns"`` -> ``"Tau"``; ``"Number of Photons (G|G)"`` stays whole;
-    ``"S prompt G|G (kHz) | 0:2048"`` -> ``"S prompt G|G (kHz)"``.
+    ``"S_G|G (kHz) | 0:2048"`` -> ``"S_G|G (kHz)"``.
     """
     text = str(name)
     masked = _DETECTOR.sub(lambda m: m.group(0).replace("|", "\0"), text)
@@ -90,8 +99,8 @@ _RANGE = re.compile(r"(\|\s*)(\d+)\s*[-–]\s*(\d+)\s*$")
 
 
 def range_colon(column) -> str:
-    """*column* with its trailing range written ``a:b``: ``S prompt G|G (kHz) | 0-2048`` ->
-    ``S prompt G|G (kHz) | 0:2048``. A name without one comes back as it is."""
+    """*column* with its trailing range written ``a:b``: ``S_G|G (kHz) | 0-2048`` ->
+    ``S_G|G (kHz) | 0:2048``. A name without one comes back as it is."""
     return _RANGE.sub(lambda m: f"{m.group(1)}{m.group(2)}:{m.group(3)}", str(column))
 
 

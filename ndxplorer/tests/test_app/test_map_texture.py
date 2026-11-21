@@ -33,6 +33,32 @@ def _pixels(texture) -> np.ndarray:
         texture.height, texture.width, 4)[:, :, :3]
 
 
+def test_binned_kde_is_display_only_and_invalidates_texture():
+    from ndxplorer.app.model import ExplorerModel
+    from ndxplorer.app.plots import PlotArea
+    from ndxplorer.app.view_model import PanelModel
+
+    rng = np.random.default_rng(42)
+    model = ExplorerModel()
+    model.set_source(DataSource.from_columns({
+        "x": rng.normal(size=1000), "y": rng.normal(size=1000)}))
+    model.set_parameter("x", "x")
+    model.set_parameter("y", "y")
+    model.update()
+    original = model.histograms.H.copy()
+    area = PlotArea(model)
+    histogram_texture = area.texture()
+    panel = PanelModel(model)
+    panel.density_view = "kde"
+    smooth = model.map_counts()
+    assert np.count_nonzero(smooth) > np.count_nonzero(original)
+    assert not np.array_equal(smooth, original)
+    np.testing.assert_array_equal(model.histograms.H, original)
+    assert area.texture() is not histogram_texture
+    panel.density_view = "histogram"
+    np.testing.assert_array_equal(model.map_counts(), original)
+
+
 def test_the_gpu_atlas_holds_the_current_map_after_many_changes():
     from emtk.gpu_atlas import ImageAtlas
 

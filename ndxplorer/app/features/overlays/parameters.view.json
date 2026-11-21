@@ -19,7 +19,7 @@
   },
   {
    "type": "info",
-   "text": "Right-click a row to copy, paste, link, or make it a vector (one value per population)."
+   "text": "Type in the search bar above to filter. Press Up/Down while editing a value to adjust live (Shift: ×10, Alt: ÷10). Right-click a row for menu."
   },
   {
    "type": "row",

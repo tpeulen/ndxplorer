@@ -25,7 +25,10 @@ def test_historic_names_read_as_names():
     assert spellings("R|R") == ["R|R", "yellow"]
     assert to_names("Number of Photons (green)") == "Number of Photons (G|G)"
     assert to_names("Green Count Rate (KHz)") == "G|G Count Rate (KHz)"
-    assert to_names("S delayed yellow (kHz)") == "S delayed R|R (kHz)"
+    assert to_names("S delayed yellow (kHz)") == "S_R|R"
+    assert to_names("S prompt green (kHz)") == "S_G|G"
+    assert to_names("S prompt green (photons)") == "S_G|G (photons)"
+    assert to_names("S prompt G|G (photons)") == "S_G|G (photons)"
     assert to_names("Tau (R|G)") == "Tau (R|G)"
 
 
@@ -52,3 +55,12 @@ def test_views_and_lookups_find_a_legacy_table_column():
     assert (axes["x"], axes["y"], axes["z"]) == ("Tau (green)", "Proximity ratio",
                                                  "r Experimental (green)")
     assert find_parameter(names, "Tau (G|G)") == "Tau (green)"
+
+
+def test_current_name_does_not_mangle_window_ranges():
+    from ndxplorer.core.detector_names import current_name
+
+    assert current_name("S prompt green (kHz) | 0-2048") == "S prompt G|G (kHz) | 0:2048"
+    assert current_name("S prompt G|G (kHz) | 159:809") == "S prompt G|G (kHz) | 159:809"
+    assert current_name("S prompt green (photons) | 0-2048") == "S prompt G|G (photons) | 0:2048"
+

@@ -110,14 +110,16 @@
      "label": "Population finder",
      "attr": "population_method",
      "options": [
-      "gmm",
-      "hdbscan"
+      "likelihood",
+      "hdbscan",
+      "gmm"
      ],
      "labels": [
-      "Gaussian mixture",
-      "HDBSCAN"
+      "Global likelihood",
+      "HDBSCAN",
+      "Gaussian mixture"
      ],
-     "description": "How the donor-only, acceptor-only and FRET populations are found in the gating dimensions. 'HDBSCAN' (default) finds dense clusters of any shape and leaves sparse bursts unassigned, so a smeared or non-Gaussian population is not split into several components or merged with a neighbour; outliers are removed per dimension before the dimensions are scaled. 'Gaussian mixture' fits Gaussian components and picks their number by the BIC. On cal1 with S+E the mixture took 45 s and lost the donor-only class; HDBSCAN took 3 s. Only used when gating dimensions beyond S are chosen. Needs a tttrlib whose calibration has the population_method option; otherwise this choice is disabled and the Gaussian mixture is used."
+     "description": "How the donor-only, acceptor-only and FRET populations are calibrated. 'Global likelihood' (default) globally optimizes the joint likelihood against E, S, and the static FRET line (tau_GG), simultaneously determining the correction factors (alpha, delta, gamma, beta) and the donor lifetime tau_D(0). 'HDBSCAN' uses density clustering in the selected gating dimensions. 'Gaussian mixture' fits GMM components."
     },
     {
      "type": "panel",

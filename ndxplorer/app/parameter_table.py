@@ -278,6 +278,10 @@ def clipboard_text() -> str:
     return _CLIPBOARD[0]
 
 
+class _TableRows(list):
+    revision: int = 0
+
+
 # -------------------------------------------------------------------- tables
 class ParameterTable:
     """The model of one parameter table (see the module).
@@ -319,7 +323,8 @@ class ParameterTable:
         #: Row keys the table shows open (a tree's parents); the table shares it.
         from ..core.parameter_registry import PARAMETER_GROUPS
         self.expanded: set = {f"group:{g}" for g in PARAMETER_GROUPS} if self.grouped else set()
-        self._rows: List[dict] = []
+        self.revision: int = 0
+        self._rows: List[dict] = _TableRows()
         self._token: Any = None
 
     # -- what the spec reads ------------------------------------------------------
@@ -386,7 +391,10 @@ class ParameterTable:
         rows = self.records()
         token = tuple(tuple(sorted(r.items(), key=lambda kv: kv[0])) for r in rows)
         if token != self._token:
-            self._token, self._rows = token, rows
+            self.revision += 1
+            self._token = token
+            self._rows = _TableRows(rows)
+            self._rows.revision = self.revision
         return self._rows
 
     def columns(self) -> List[dict]:
@@ -429,12 +437,24 @@ class ParameterTable:
         return not (key == "value" and getattr(parameter, "is_linked", False))
 
     def edit(self, record: Any, key: str, value: Any) -> None:
+<<<<<<< ours
         if isinstance(record, dict) and str(record.get("key", "")).startswith("group:"):
             if key == "fixed":
                 from ..core.parameter_registry import get_parameter_info
                 gname = record.get("name", "")
                 for p in self.parameters():
                     match = (get_parameter_info(p.name).group == gname)
+=======
+        if not isinstance(record, dict):
+            return
+        if str(record.get("key", "")).startswith("group:"):
+            if key == "fixed":
+                from ..core.parameter_registry import PARAMETER_GROUPS, get_parameter_info
+                group_name = str(record["key"])[len("group:"):]
+                for p in self.parameters():
+                    g = get_parameter_info(p.name).group
+                    match = (g == group_name) or (group_name == "Custom Parameters" and g not in PARAMETER_GROUPS)
+>>>>>>> theirs
                     if match:
                         if getattr(p, "is_vector", False):
                             for element in p.elements:
@@ -524,6 +544,9 @@ class ParameterTable:
             self.on_delete(parameter)
 
     def changed(self) -> None:
+        self.revision += 1
+        if isinstance(self._rows, _TableRows):
+            self._rows.revision = self.revision
         if self._changed is not None:
             self._changed()
 

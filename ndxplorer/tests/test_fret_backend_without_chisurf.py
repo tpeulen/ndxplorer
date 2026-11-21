@@ -129,7 +129,7 @@ def test_synthetic_calibration_without_chisurf(tmp_path):
     out = _run(tmp_path, _synthetic())
     assert out["ok"], out["error"]
     assert out["factors"]["gamma"] == pytest.approx(0.8, rel=0.1)
-    assert "FRET efficiency (accurate)" in out["new_columns"]
+    assert "FRET efficiency" in out["new_columns"]
 
 
 def test_cal1_calibration_without_chisurf(tmp_path):
@@ -137,8 +137,7 @@ def test_cal1_calibration_without_chisurf(tmp_path):
     _needs(CAL1)
     out = _child(CALIBRATE, CAL1, json.dumps(CONSTANTS), "fit", cwd=tmp_path)
     assert out["ok"], out["error"]
-    # The background is fitted against the bursts' Duration (ms), the time it accumulates over
-    # (it was each detector's photon span: gamma 0.7502, alpha 0.1570, delta 0.0674).
+    # The photon counts are used directly for calibration
     assert out["factors"]["gamma"] == pytest.approx(0.7175, abs=5e-4)
     assert out["factors"]["alpha"] == pytest.approx(0.1460, abs=5e-4)
     assert out["factors"]["delta"] == pytest.approx(0.0553, abs=5e-4)

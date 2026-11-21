@@ -116,19 +116,15 @@ class PanelModel:
         return self.available(name)
 
     # ----------------------------------------------------------------- axes
-    def parameter_options(self) -> List[str]:
+    def parameter_options(self) -> list[tuple[str, str]]:
         return self.model.parameter_options()
 
     def colormap_options(self) -> List[str]:
         return self.model.colormap_options()
 
-    def density_view_options(self) -> List[dict]:
-        return [
-            {"value": "histogram", "label": "Histogram"},
-            {"value": "hexbin", "label": "Hexbin (Honeycomb)"},
-            {"value": "kde", "label": "KDE"},
-            {"value": "surface3d", "label": "3D Surface"},
-        ]
+    def density_view_options(self):
+        return [("histogram", "Histogram"), ("hexbin", "Hexbin (Honeycomb)"),
+                ("kde", "Gaussian KDE (binned)"), ("surface3d", "3D histogram surface")]
 
     @property
     def density_view(self) -> str:
@@ -136,7 +132,13 @@ class PanelModel:
 
     @density_view.setter
     def density_view(self, value: str) -> None:
-        self.model.density_view = str(value)
+        if value not in ("histogram", "hexbin", "kde", "surface3d") or value == getattr(self.model, "density_view", "histogram"):
+            return
+        self.model.density_view = value
+        if self.model.histograms is not None:
+            from ..core.histograms import colour_limits
+            self.model.vmin, self.model.vmax = colour_limits(
+                self.model.map_counts(), self.model.log_counts)
         self.model.invalidate()
 
     @property
@@ -228,10 +230,20 @@ class PanelModel:
     # -------------------------------------------------------------------- z
     @property
     def z_gate_enabled(self) -> bool:
-        return self.model.z_gate_enabled
+        return self.model.z_gate_enabled or self.model.z_dynamic
 
     @z_gate_enabled.setter
     def z_gate_enabled(self, value: bool) -> None:
+        self.model.z_gate_enabled = bool(value)
+        self.model.z_dynamic = bool(value)
+
+    @property
+    def z_dynamic(self) -> bool:
+        return self.model.z_dynamic or self.model.z_gate_enabled
+
+    @z_dynamic.setter
+    def z_dynamic(self, value: bool) -> None:
+        self.model.z_dynamic = bool(value)
         self.model.z_gate_enabled = bool(value)
         self.model.invalidate()
 

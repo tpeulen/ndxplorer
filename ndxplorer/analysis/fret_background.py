@@ -314,7 +314,8 @@ def stored_background_constants(container: str, run: str = "") -> Dict[str, floa
 
 
 def measured_background(table: Mapping[str, np.ndarray], container: str,
-                        run: str = "", source: str = "run"
+                        run: str = "", source: str = "run",
+                        mapping: Optional[Mapping[str, str]] = None
                         ) -> Tuple[Dict[str, np.ndarray], Dict[str, float], str]:
     """Per-burst background counts from the rates stored in the measurement.
 
@@ -343,9 +344,16 @@ def measured_background(table: Mapping[str, np.ndarray], container: str,
     out_rates: Dict[str, float] = {}
     for detector, role in BACKGROUND_ROLES.items():
         value: Optional[float] = rates.get(detector)
+        if value is None or not np.isfinite(value):
+            continue
+        out_rates[ROLE_TO_BG[role]] = float(value)
+        col_name = str((mapping or {}).get(role, ""))
+        is_rate = any(k in col_name.lower() for k in ("rate", "khz", "s_g|g", "s_r|g", "s_r|r", "s prompt", "s delayed"))
+        if is_rate:
+            counts[role] = float(value)
+            continue
         durations = burst_durations_ms(table, detector)
-        if value is None or durations is None or not np.isfinite(value):
+        if durations is None:
             continue
         counts[role] = np.clip(value * durations, 0.0, None)  # kHz x ms = counts
-        out_rates[ROLE_TO_BG[role]] = float(value)
     return counts, out_rates, ""

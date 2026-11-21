@@ -253,6 +253,22 @@ def test_saved_burst_ids_go_to_the_hosts_recorder(app, tmp_path):
     assert app.status == "Recorded the selection in MMFDB"
 
 
+def test_saved_burst_ids_also_use_the_hosts_measurement_recorder(app, tmp_path):
+    assert app.open_path(str(MFD))
+    draw(app)
+    app.model.add_interval("Number of Photons", 20.0, 100.0)
+    captured = []
+    app.persist_burst_selection = lambda **kwargs: captured.append(kwargs)
+    app.run_action("save_burst_ids")
+    app.io_service.answer(str(tmp_path))
+    finish(app)
+    assert list(tmp_path.glob("*.bst"))
+    assert len(captured) == 1
+    assert captured[0]["source"] is app.model.source
+    assert captured[0]["source_address"] == app.model.path
+    assert captured[0]["gates"][0]["column"] == "Number of Photons"
+
+
 def test_a_failing_recorder_keeps_the_files_and_says_so(app, tmp_path):
     def recorder(_record):
         raise RuntimeError("store offline")

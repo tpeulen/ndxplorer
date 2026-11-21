@@ -42,7 +42,7 @@ def _old_folder(home: pathlib.Path) -> pathlib.Path:
     (folder / "mfd.constants.json").write_text(json.dumps(constants))
     equations = yaml.safe_load((SHIPPED / "mfd.equations.yaml").read_text())
     equations = [e for e in equations if next(iter(e)) not in PHASOR_EQUATIONS]
-    equations = [e for e in equations if next(iter(e)) != "Sapp(PIE,S)"]  # deleted by the user
+    equations = [e for e in equations if next(iter(e)) != "Sapp(S)"]  # deleted by the user
     (folder / "mfd.equations.yaml").write_text(yaml.safe_dump(equations, sort_keys=False))
     axes = json.loads((SHIPPED / "mfd.axis.json").read_text())
     axes = {k: v for k, v in axes.items() if not k.startswith("re:")}
@@ -70,6 +70,15 @@ def _snapshot(folder):
     return {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()}
 
 
+def test_old_background_names_are_resolved_without_overwriting_custom_formulas(tmp_path):
+    path = tmp_path / "mfd.equations.yaml"
+    path.write_text("[]")
+    entries = [{"my formula": "'Bg' + 2 * 'Br' - 'By'"}]
+    merged, _ = defaults.merge_equations(entries, path)
+    assert merged[0] == {"my formula": "'Bg_G|G' + 2 * 'Bg_R|G' - 'Bg_R|R'"}
+    assert path.read_text() == "[]"
+
+
 def test_old_folder_gets_new_shipped_entries_without_writing(home):
     folder = _old_folder(home)
     before = _snapshot(folder)
@@ -80,7 +89,7 @@ def test_old_folder_gets_new_shipped_entries_without_writing(home):
     assert bundle.added["equations"] == PHASOR_EQUATIONS
     # (f_bg (<det>) is shipped twice: from the burst duration, else 0 -- alternatives)
     assert list(dict.fromkeys(names))[-len(PHASOR_EQUATIONS):] == PHASOR_EQUATIONS
-    assert "Sapp(PIE,S)" not in names  # shipped long before the file was written: a deletion
+    assert "Sapp(S)" not in names  # shipped long before the file was written: a deletion
     assert bundle.axis_settings["Fd/Fa"]["max"] == 99.0  # the user's value wins
     assert set(bundle.added["axis"]) == PHASOR_AXES
     text = defaults.describe_added(bundle.added)
@@ -124,7 +133,7 @@ def test_record_overrides_the_date_rule(home):
     folder = _old_folder(home)
     (folder / defaults.SEEN_FILE).write_text(json.dumps({"mfd.equations.yaml": []}))
     bundle = read_settings(folder / "mfd.settings.json")
-    assert "Sapp(PIE,S)" in bundle.added["equations"]  # never offered, so it is new
+    assert "Sapp(S)" in bundle.added["equations"]  # never offered, so it is new
 
 
 def test_shipped_files_merge_nothing():

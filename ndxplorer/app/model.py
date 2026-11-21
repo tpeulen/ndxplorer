@@ -40,6 +40,22 @@ from ..utils.histogram_computation import Axis, HistogramAxes, compute_histogram
 
 __all__ = ["AxisState", "ExplorerModel", "Histograms", "find_parameter"]
 
+
+def parameter_category(name: str) -> tuple[int, str]:
+    """A display group for an existing feature; its stored name is unchanged."""
+    text = str(name).lower()
+    if "anisotrop" in text or "r_scatter" in text or "r_experimental" in text:
+        return 3, "🟠 Anisotropy"
+    if text.startswith("e_") or any(word in text for word in ("fret", "proximity", "stoichiometry", "sapp")):
+        return 2, "🟢 FRET"
+    if "lifetime" in text or "microtime" in text or "tau" in text or "τ" in text:
+        return 0, "🟣 Lifetimes"
+    if "duration" in text or "macrotime" in text or "first photon" in text or "last photon" in text:
+        return 4, "🟡 Times"
+    if any(word in text for word in ("photon", "count", "intens", "prompt", "delayed", "brightness")):
+        return 1, "🔵 Intensity and counts"
+    return 5, "⚪ Other"
+
 #: What the Qt window's axis spin boxes start at.
 DEFAULT_BINS_1D = 81
 DEFAULT_BINS_2D = 31
@@ -160,6 +176,10 @@ class ExplorerModel:
         # does not have (the shipped settings say gist_earth).
         self.colormap = colormap if colormap in available_colormaps() else "viridis"
         self.log_counts = False
+        # Rendering only: the underlying histogram, marginals and gates remain
+        # the actual counts.  The density view is a binned Gaussian KDE.
+        self.density_view = "histogram"
+        self._density_cache = None
         self.vmin = 0.0
         self.vmax = 1.0
         self.mask_inf = True
@@ -193,9 +213,17 @@ class ExplorerModel:
     def parameter_names(self) -> List[str]:
         return list(self.source.parameter_names) if self.has_data else []
 
-    def parameter_options(self) -> List[str]:
-        """The axis choosers' entries."""
-        return self.parameter_names
+    def parameter_options(self) -> list[tuple[str, str]]:
+        """Grouped, shorter labels with the original feature names as choice values."""
+        from collections import Counter
+
+        names = self.parameter_names
+        short = [name.rsplit(" | ", 1)[0] for name in names]
+        counts = Counter(short)
+        choices = [(name, f"{parameter_category(name)[1].split(' ', 1)[0]} "
+                          f"{label if counts[label] == 1 else name}")
+                   for name, label in zip(names, short)]
+        return sorted(choices, key=lambda choice: (parameter_category(choice[0])[0], choice[1].casefold()))
 
     def colormap_options(self) -> List[str]:
         from ..plotting.colormap_lut import available_colormaps
@@ -228,6 +256,9 @@ class ExplorerModel:
         """Show *source*: compute its equation columns, choose the axes, redraw."""
         if self.app is not None and self.source is not None:
             self.app.data_leaving()
+        from ..core.excitation_mode import excitation_mode
+
+        self.excitation_mode = excitation_mode(getattr(source, "provenance", None))
         self.manager.data_source = source          # computes the equation columns
         self.source = self.manager.data_source
         self.gates.clear()
@@ -280,7 +311,7 @@ class ExplorerModel:
 
         names = self.parameter_names
         chosen = choose_axes(
-            names, self.bundle.settings, varies=self._column_varies,
+            names, self.bundle.settings, varies=self._column_varies, excitation_mode=self.excitation_mode,
             find_saved=lambda ns, w: find_parameter(ns, w) or find_parameter(ns, w, True))
         for key, axis in (("x", self.x), ("y", self.y), ("z", self.z)):
             if chosen[key]:
@@ -358,6 +389,19 @@ class ExplorerModel:
             self._fit_z_range(force=True)
         self.invalidate()
 
+    def set_axis_range(self, key: str, lo: float, hi: float) -> None:
+        """Set an axis range explicitly (e.g. from mouse wheel / touchpad zoom)."""
+        axis = self.axis(key)
+        lo, hi = float(lo), float(hi)
+        if axis.log:
+            lo = max(lo, 1e-12)
+        if not hi > lo or not np.isfinite(lo) or not np.isfinite(hi):
+            return
+        axis.lo, axis.hi = lo, hi
+        if key == "z":
+            self._fit_z_range()
+        self.invalidate()
+
     def set_log(self, key: str, on: bool) -> Optional[str]:
         """Turn axis *key*'s log scale on or off; returns what the user must be told.
 
@@ -415,7 +459,7 @@ class ExplorerModel:
 
     @property
     def z_gate_active(self) -> bool:
-        return self.z_gate_enabled and self.z_dynamic and self.index_of(self.z.name) >= 0
+        return (self.z_gate_enabled or self.z_dynamic) and self.index_of(self.z.name) >= 0
 
     # ----------------------------------------------------------------- gates
     def add_rectangle(self, x_range, y_range) -> None:
@@ -534,14 +578,74 @@ class ExplorerModel:
             x=result["x"], y=result["y"], H=np.asarray(H), x_edges=np.asarray(x_edges),
             y_edges=np.asarray(y_edges), z=result.get("z"),
             count=int(result.get("_count", 0)), revision=self._revision)
-        self.vmin, self.vmax = colour_limits(self.histograms.H, self.log_counts)
+        self.vmin, self.vmax = colour_limits(self.map_counts(), self.log_counts)
         return True
 
     def auto_contrast(self) -> None:
         """The Contrast button."""
         self.update()
         if self.histograms is not None:
-            self.vmin, self.vmax = auto_contrast_limits(self.histograms.H, self.log_counts)
+            self.vmin, self.vmax = auto_contrast_limits(self.map_counts(), self.log_counts)
+
+    def map_counts(self) -> Optional[np.ndarray]:
+        """Return counts, hexagonal bins or a binned Gaussian KDE for display.
+
+        A Gaussian of one bin standard deviation is applied to the binned
+        data. The binning and bandwidth are explicit, and no source data or
+        histogram used for fitting and gating is modified.
+        """
+        if self.histograms is None:
+            return None
+        counts = self.histograms.H
+        if self.density_view == "hexbin":
+            key = ("hexbin", self.histograms.revision)
+            if self._density_cache is None or self._density_cache[0] != key:
+                from ..plotting.hexbin import hexbin_raster
+
+                keep = self._keep_mask()
+                x = np.asarray(self.source.column_values(self.x.name), dtype=float)
+                y = np.asarray(self.source.column_values(self.y.name), dtype=float)
+                weights = None
+                if self.weight_enabled and self.index_of(self.weight_name) >= 0:
+                    weights = np.asarray(self.source.column_values(self.weight_name), dtype=float)
+                if keep is not None:
+                    x, y = x[keep], y[keep]
+                    if weights is not None:
+                        weights = weights[keep]
+                def normalise(values, axis):
+                    lo, hi = float(axis.lo), float(axis.hi)
+                    if axis.log and lo > 0 and hi > 0:
+                        with np.errstate(divide="ignore", invalid="ignore"):
+                            values = np.log10(values)
+                        lo, hi = np.log10(lo), np.log10(hi)
+                    return (values - lo) / (hi - lo) if hi > lo else np.zeros_like(values)
+
+                raster, _ = hexbin_raster(normalise(x, self.x), normalise(y, self.y),
+                                          counts.shape[1], counts.shape[0], weights)
+                self._density_cache = (key, raster)
+            return self._density_cache[1]
+        if self.density_view != "kde":
+            return counts
+        key = ("kde", self.histograms.revision)
+        if self._density_cache is None or self._density_cache[0] != key:
+            # Separable Gaussian kernel, truncated at four standard deviations.
+            # Using NumPy keeps the view available in standalone installations.
+            offsets = np.arange(-4, 5, dtype=float)
+            kernel = np.exp(-0.5 * offsets * offsets)
+            kernel /= kernel.sum()
+            values = np.asarray(counts, dtype=float)
+            for axis in (0, 1):
+                padding = [(0, 0), (0, 0)]
+                padding[axis] = (4, 4)
+                padded = np.pad(values, padding, mode="constant")
+                smoothed = np.zeros_like(values)
+                for index, coefficient in enumerate(kernel):
+                    section = [slice(None), slice(None)]
+                    section[axis] = slice(index, index + values.shape[axis])
+                    smoothed += coefficient * padded[tuple(section)]
+                values = smoothed
+            self._density_cache = (key, values)
+        return self._density_cache[1]
 
     def is_not_auto_ranged(self, key: str) -> bool:
         """Whether axis *key*'s range differs from its auto-fitted range."""

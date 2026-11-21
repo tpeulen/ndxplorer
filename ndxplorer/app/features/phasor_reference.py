@@ -170,7 +170,7 @@ class PhasorReferenceFeature(Feature):
             panel.poll()
         elif model.has_data:
             model.source.compute_columns(constants=model.manager.constants,
-                                         equations=model.manager.equations)
+                                         equations=model.manager.active_equations())
         model.invalidate()
 
     def ask_open(self, title: str, callback: Callable[[str], None]) -> None:

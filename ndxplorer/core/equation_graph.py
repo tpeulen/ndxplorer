@@ -45,8 +45,17 @@ _ALLOWED_NODES = (
     ast.Call, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod,
     ast.USub, ast.UAdd,
 )
-_ALLOWED_FUNCS = {"abs"}
-_EVAL_GLOBALS = {"__builtins__": {}, "abs": np.abs}
+_ALLOWED_FUNCS = {"abs", "maximum", "minimum", "clip", "sqrt", "exp", "log"}
+_EVAL_GLOBALS = {
+    "__builtins__": {},
+    "abs": np.abs,
+    "maximum": np.maximum,
+    "minimum": np.minimum,
+    "clip": np.clip,
+    "sqrt": np.sqrt,
+    "exp": np.exp,
+    "log": np.log,
+}
 
 
 def _normalize_left(name: str) -> str:
@@ -229,16 +238,16 @@ class EquationGraph:
         # from the burst's duration, else 0 for a table that has none, a pixel
         # table); the others are dropped.
         resolvable: Set[str] = set()
-        chosen: Dict[str, int] = {}
+        resolvable_entries: Set[int] = set()
         grew = True
         while grew:
             grew = False
             for e in self._entries:
-                okl = str(e.out_key).lower()
-                if okl in resolvable:
+                if id(e) in resolvable_entries:
                     continue
                 if not all(cr.lower() in consts_lower for cr in e.const_refs):
                     continue
+                okl = str(e.out_key).lower()
                 if all(
                     dr.lower() in cols_lower
                     or _normalize_left(dr).lower() in cols_left
@@ -246,14 +255,22 @@ class EquationGraph:
                     for dr in e.data_refs
                 ):
                     resolvable.add(okl)
-                    chosen[okl] = id(e)
+                    resolvable_entries.add(id(e))
                     grew = True
+
+        # For each output name, choose the first resolvable entry in declaration order
+        chosen: Dict[str, int] = {}
+        for e in self._entries:
+            okl = str(e.out_key).lower()
+            if id(e) in resolvable_entries and okl not in chosen:
+                chosen[okl] = id(e)
+
         first: Dict[str, int] = {}
         for e in self._entries:
             first.setdefault(str(e.out_key).lower(), id(e))
         self._entries = [e for e in self._entries
                          if chosen.get(str(e.out_key).lower(), first[str(e.out_key).lower()]) == id(e)]
-        self._resolvable = resolvable
+        self._resolvable = set(chosen.keys())
 
         # Topological order among resolvable outputs. Edge A->B when B's data refs
         # include output A. Ties broken by declaration order for determinism.
@@ -374,24 +391,35 @@ class EquationGraph:
         for i in range(store.n_columns()):
             cs = store.column(i).name()
             name_map.setdefault(cs.lower(), cs)
+            name_map.setdefault(left_of_pipe(cs).lower(), cs)
             name_map.setdefault(_normalize_left(cs).lower(), cs)
-        for e in self._ordered:
-            name_map.setdefault(str(e.out_key).lower(), str(e.out_key))
         const_map = {str(k).lower(): k for k in constants}
         n_rows = int(store.n_rows())
 
         arr_cache: Dict[str, np.ndarray] = {}
 
         def _column_array(ref: str) -> np.ndarray:
-            actual = name_map.get(ref.lower()) or name_map.get(_normalize_left(ref).lower())
+            refl = ref.lower()
+            actual = (
+                name_map.get(refl)
+                or name_map.get(left_of_pipe(ref).lower())
+                or name_map.get(_normalize_left(ref).lower())
+            )
             index = -1 if actual is None else store.find(actual)
             if index < 0:
+                index = store.find(ref)
+            if index < 0:
                 raise KeyError(ref)
-            cached = arr_cache.get(actual)
+            cached = arr_cache.get(actual or ref)
             if cached is not None:
                 return cached
             arr = float_column(store, index)
-            arr_cache[actual] = arr
+            # Physical photon counts, count rates, and durations cannot be negative.
+            # tttrlib uses -1.0 as a missing/empty sentinel for empty channels; clamp to 0.0.
+            al = (actual or ref).lower()
+            if any(k in al for k in ("count rate", "photons", "s_g|g", "s_r|g", "s_r|r", "s prompt", "s delayed")):
+                arr = np.where(arr < 0.0, 0.0, arr)
+            arr_cache[actual or ref] = arr
             return arr
 
         def _optional_column(ref: str) -> Optional[np.ndarray]:
@@ -427,6 +455,9 @@ class EquationGraph:
                     column.set_numpy(value)
                 else:
                     store.add(name, value)
+                name_map[name.lower()] = name
+                name_map.setdefault(left_of_pipe(name).lower(), name)
+                name_map.setdefault(_normalize_left(name).lower(), name)
                 # A freshly written column invalidates any cached array of the
                 # same name (a later equation may read it).
                 arr_cache.pop(name, None)

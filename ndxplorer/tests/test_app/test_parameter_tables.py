@@ -140,6 +140,13 @@ def test_the_gaussian_table_has_the_shared_columns(gaussians):
     run, panel = gaussians
     control = panel.form.tables["table.rows"].control
     assert [c.key for c in control._shown] == ["name", "value", "fixed", "lo", "hi"]
+    # Check unfixing x_2 which starts fixed
+    assert panel.group.parameters_all_dict["x_2"].fixed
+    fixed_x2 = cell(control, "x_2", "fixed")
+    run.click_at(*fixed_x2)
+    run.settle(2)
+    assert not panel.group.parameters_all_dict["x_2"].fixed, "Failed to unfix x_2"
+
     fixed = cell(control, "sd_y_2", "fixed")
     run.click_at(*fixed)
     assert panel.group.parameters_all_dict["sd_y_2"].fixed

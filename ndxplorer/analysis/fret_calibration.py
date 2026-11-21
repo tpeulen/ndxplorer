@@ -141,8 +141,8 @@ class CalibrationOptions:
         self.inject_columns: bool = True
         #: Population-wise factors (γ per FRET population): "off", "auto", "on".
         self.species_factors: str = "auto"
-        #: How the populations are found: "gmm" (Gaussian mixture) or "hdbscan"
-        #: (tttrlib's ``population_method``, when the installed tttrlib has it).
+        #: How the populations are found: "hdbscan" (HDBSCAN), "likelihood" (global likelihood
+        #: optimization against E, S, tauGG), or "gmm" (Gaussian mixture).
         self.population_method: str = "hdbscan"
         #: The gating dimensions. S alone is the stoichiometry gating the
         #: calibration always had; any other one switches to the
@@ -350,7 +350,9 @@ def apply_result(result: Mapping[str, Any], *, write_constants: Callable[[dict],
         for name, values in dict(result.get("new_columns") or {}).items():
             data_source.set_column(str(name), np.asarray(values, dtype=float))
             added.append(str(name))
-    constants = {str(k): float(v) for k, v in dict(result.get("constants") or {}).items()}
+    from ..settings.defaults import RETIRED
+    retired = {n for _day, names in RETIRED.values() for n in names}
+    constants = {str(k): float(v) for k, v in dict(result.get("constants") or {}).items() if str(k) not in retired}
     if constants:
         write_constants(constants)
     if write_vector is not None:

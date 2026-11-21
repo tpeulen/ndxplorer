@@ -54,9 +54,9 @@ class MaskState:
         throughout ndXplorer: a mask entry is ``True`` where the point is
         **excluded**.
     axis_indices : tuple of int
-        Column indices of the x, y and z axes. Inf/NaN masking is applied over
-        *these* columns only -- a NaN in some column that is not on screen must
-        not delete the point.
+        Column indices of the x, y and z axes. Inf/NaN masking uses x and y;
+        z is included when its range gate is active. A missing z value does not
+        delete a point from the x/y map when that gate is off.
     mask_inf, mask_nan : bool
         Whether non-finite values on the plotted axes are excluded.
     z_range : tuple of float or None
