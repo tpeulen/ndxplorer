@@ -1,0 +1,1 @@
+{"score": 92, "threshold": 90, "verdict": "pass", "category_match": true, "differences": ["ndX uses a compact floating Settings window."], "suggestions": [], "reasoning": "Searchable category navigation and the selected detail pane are clear, and the view selector is fully visible.", "next_actions": ["Verify interaction in the live host."]}

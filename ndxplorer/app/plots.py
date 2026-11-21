@@ -86,6 +86,8 @@ class PlotArea:
         self.band_start: Optional[tuple] = None
         self.band_end: Optional[tuple] = None
         self._band_pixels: Optional[tuple] = None
+        #: Right-click drag tracking on marginals: ``{"axis": "x"|"y", "start_pos": (px, py), "start_range": (lo, hi)}``
+        self._marginal_drag: Optional[dict] = None
         #: Plot rectangles of the last frame, in pixels, by name.
         self.rects: dict = {}
         self.hover: Optional[tuple] = None
@@ -251,6 +253,8 @@ class PlotArea:
         if self._title_shown("xmarginal", "top"):
             self._titles.append(("inset", rect[0] + 4.0, rect[1] + 1.0, rect[2] - 8.0,
                                  TITLE_BAND - 4.0, self.model.x.name))
+        self._handle_marginal_right_drag("x", rect)
+        self._handle_marginal_wheel_zoom("x", rect)
         implot.end_plot()
 
     def _draw_ymarginal(self, box) -> None:
@@ -275,7 +279,9 @@ class PlotArea:
                                                        "line_weight": 1.5})
             self._gate_lines("y", vertical=False)
             self._feature_items("ymarginal")
-        self.rects["ymarginal"] = self._plot_rect()
+        self.rects["ymarginal"] = rect = self._plot_rect()
+        self._handle_marginal_right_drag("y", rect)
+        self._handle_marginal_wheel_zoom("y", rect)
         implot.end_plot()
 
     @staticmethod
@@ -347,6 +353,7 @@ class PlotArea:
             consumed = any(f.plot_input("map") for f in self._features())
             if not consumed and not self._gate_rect():
                 self._rubber_band()
+            self._handle_map_wheel_zoom()
             self._feature_items("map")
         self.rects["map"] = self._plot_rect()
         implot.end_plot()
@@ -492,9 +499,104 @@ class PlotArea:
         implot.end_plot()
 
     # --------------------------------------------------------- the titles
+    def _handle_map_wheel_zoom(self) -> None:
+        """Mouse wheel zoom on the 2D map about the pointer position."""
+        import emtk
+        from emtk import implot
+
+        io = emtk.get_io()
+        if not io.mouse_wheel or not implot.is_plot_hovered():
+            return
+        # Factor per notch: > 0 scrolls up (zoom in), < 0 scrolls down (zoom out)
+        factor = 1.15 ** (-float(io.mouse_wheel))
+        limits = implot.get_plot_limits()
+        m = implot.get_plot_mouse_pos()
+        mx, my = float(m.x), float(m.y)
+
+        # X axis zoom centered around mx
+        x_lo, x_hi = float(limits.x_min), float(limits.x_max)
+        new_x_lo = mx - (mx - x_lo) * factor
+        new_x_hi = mx + (x_hi - mx) * factor
+        self.model.set_range("x", new_x_lo, new_x_hi)
+
+        # Y axis zoom centered around my
+        y_lo, y_hi = float(limits.y_min), float(limits.y_max)
+        new_y_lo = my - (my - y_lo) * factor
+        new_y_hi = my + (y_hi - my) * factor
+        self.model.set_range("y", new_y_lo, new_y_hi)
+
+    def _handle_marginal_wheel_zoom(self, axis_key: str, rect: tuple) -> None:
+        """Mouse wheel zoom on a 1D marginal."""
+        import emtk
+        from emtk import implot
+
+        io = emtk.get_io()
+        if not io.mouse_wheel:
+            return
+        rx, ry, rw, rh = rect
+        mx, my = io.mouse_pos
+        if not (rx <= mx <= rx + rw and ry <= my <= ry + rh):
+            return
+        factor = 1.15 ** (-float(io.mouse_wheel))
+        axis = self.model.axis(axis_key)
+        lo, hi = float(axis.lo), float(axis.hi)
+        span = hi - lo
+
+        if axis_key == "x":
+            # Map mx to data unit
+            t = (mx - rx) / rw if rw > 0 else 0.5
+            center = lo + t * span
+            new_lo = center - (center - lo) * factor
+            new_hi = center + (hi - center) * factor
+        else:
+            # For y, bottom is ry + rh, top is ry
+            t = (ry + rh - my) / rh if rh > 0 else 0.5
+            center = lo + t * span
+            new_lo = center - (center - lo) * factor
+            new_hi = center + (hi - center) * factor
+
+        self.model.set_range(axis_key, new_lo, new_hi)
+
+    def _handle_marginal_right_drag(self, axis_key: str, rect: tuple) -> None:
+        """Right-click drag to pan the 1D marginal axis range."""
+        import emtk
+
+        io = emtk.get_io()
+        rx, ry, rw, rh = rect
+        mx, my = io.mouse_pos
+        hovered = rx <= mx <= rx + rw and ry <= my <= ry + rh
+        # Start right drag
+        if hovered and io.mouse_clicked[1]:
+            axis = self.model.axis(axis_key)
+            self._marginal_drag = {
+                "axis": axis_key,
+                "start_mouse": (mx, my),
+                "start_range": (float(axis.lo), float(axis.hi)),
+                "rect": rect,
+            }
+        # While dragging with right button
+        drag = self._marginal_drag
+        if drag is not None and drag.get("axis") == axis_key:
+            if io.mouse_down[1]:
+                orig_lo, orig_hi = drag["start_range"]
+                span = orig_hi - orig_lo
+                sx, sy = drag["start_mouse"]
+                if axis_key == "x":
+                    pixel_span = rw if rw > 0 else 1.0
+                    delta = (mx - sx) / pixel_span * span
+                    self.model.set_range(axis_key, orig_lo - delta, orig_hi - delta)
+                else:
+                    pixel_span = rh if rh > 0 else 1.0
+                    delta = (my - sy) / pixel_span * span
+                    self.model.set_range(axis_key, orig_lo + delta, orig_hi + delta)
+            else:
+                self._marginal_drag = None
+
     def draw_overlays(self, painter) -> None:
-        """The red axis titles, over the frame (the rotated one needs the painter)."""
+        """The red axis titles and auto-range "A" buttons, over the frame."""
         from emtk.painter import ALIGN_HCENTER, ALIGN_LEFT, ALIGN_VCENTER
+        from emtk.widgets import auto_range
+        import emtk
 
         display = getattr(self.model, "axis_display", None)
         colour = display.title_colour if display is not None else theme.text_colour()
@@ -514,3 +616,51 @@ class PlotArea:
                            text, colour, -90.0)
                 else:
                     painter.text(x, y, w, h, ALIGN_HCENTER | ALIGN_VCENTER, text, colour, True)
+
+        # Draw "A" auto-range buttons on plots that are not auto-ranged
+        self._draw_auto_range_buttons(painter)
+
+    def _draw_auto_range_buttons(self, painter) -> None:
+        """The "A" auto-range button in the lower-left corner of each plot."""
+        import emtk
+        from emtk.widgets import auto_range
+
+        io = emtk.get_io()
+        mx, my = io.mouse_pos
+
+        # 1. 2D Map
+        if self.rects.get("map"):
+            map_rect = self.rects["map"]
+            btn = auto_range.button_rect(*map_rect)
+            hovered = auto_range.contains(btn, mx, my)
+            auto_range.draw(painter, btn, hovered=hovered)
+            if hovered and io.mouse_clicked[0]:
+                self.model.auto_range("x")
+                self.model.auto_range("y")
+
+        # 2. X marginal
+        if self.rects.get("xmarginal"):
+            x_rect = self.rects["xmarginal"]
+            btn = auto_range.button_rect(*x_rect)
+            hovered = auto_range.contains(btn, mx, my)
+            auto_range.draw(painter, btn, hovered=hovered)
+            if hovered and io.mouse_clicked[0]:
+                self.model.auto_range("x")
+
+        # 3. Y marginal
+        if self.rects.get("ymarginal"):
+            y_rect = self.rects["ymarginal"]
+            btn = auto_range.button_rect(*y_rect)
+            hovered = auto_range.contains(btn, mx, my)
+            auto_range.draw(painter, btn, hovered=hovered)
+            if hovered and io.mouse_clicked[0]:
+                self.model.auto_range("y")
+
+        # 4. Z marginal
+        if self.rects.get("zmarginal"):
+            z_rect = self.rects["zmarginal"]
+            btn = auto_range.button_rect(*z_rect)
+            hovered = auto_range.contains(btn, mx, my)
+            auto_range.draw(painter, btn, hovered=hovered)
+            if hovered and io.mouse_clicked[0]:
+                self.model.auto_range("z")

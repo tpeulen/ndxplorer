@@ -131,7 +131,8 @@ class ConstantsPanel:
             label=lambda p: p.name,
             note=lambda p: (getattr(feature.app.model, "constant_notes", None) or {}).get(p.name, ""),
             name_tooltip=tr("A vector (▸ gamma [2]) holds one value per population; "
-                            "open it for the elements."))
+                            "open it for the elements."),
+            grouped=True)
 
     # -- the group ----------------------------------------------------------
     def build(self) -> None:

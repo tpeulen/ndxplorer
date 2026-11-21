@@ -49,6 +49,7 @@ MENUS: List[tuple] = [
         {"label": mark("Exit"), "action": "exit"},
     ]),
     (mark("Settings"), [
+        {"label": mark("Settings…"), "action": "settings_hub"},
         {"label": mark("Performance Settings"), "action": "performance_settings"},
         {"label": mark("Load settings"), "action": "load_settings"},
         (mark("Save settings"), [

@@ -22,6 +22,13 @@
    "description": "Axes, bin counts, ranges and weighting for the marginal and 2-D histograms.",
    "sections": [
     {
+     "type": "choice",
+     "attr": "density_view",
+     "label": "2D view",
+     "options_source": "density_view_options",
+     "description": "2D density representation: Histogram, Hexbin (Honeycomb), KDE, or 3D Surface."
+    },
+    {
      "type": "row",
      "n_col": 7,
      "sections": [
@@ -143,7 +150,7 @@
     },
     {
      "type": "row",
-     "n_col": 3,
+     "n_col": 2,
      "sections": [
       {
        "type": "value",
@@ -161,17 +168,6 @@
        "style": "spin"
       },
       {
-       "type": "button_row",
-       "weight": 0,
-       "buttons": [
-        {
-         "label": "Auto",
-         "action": "auto_x",
-         "description": "Auto-range the x axis to the data"
-        }
-       ]
-      },
-      {
        "type": "value",
        "attr": "y_min",
        "label": "y:",
@@ -185,17 +181,6 @@
        "kind": "float",
        "description": "Y axis maximum value",
        "style": "spin"
-      },
-      {
-       "type": "button_row",
-       "weight": 0,
-       "buttons": [
-        {
-         "label": "Auto",
-         "action": "auto_y",
-         "description": "Auto-range the y axis to the data"
-        }
-       ]
       }
      ]
     },

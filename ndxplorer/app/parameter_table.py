@@ -77,7 +77,7 @@ def _template() -> dict:
 
 #: The template's options that name something of the model.
 _NAMES = ("source", "columns_source", "edited_call", "editable_call", "context_call",
-          "selected_call", "delete_call", "expanded_attr")
+          "selected_call", "delete_call", "expanded_attr", "step_call")
 
 #: Keys owned by the parameter-table preprocessor and curve-form filtering.
 #: The shared table's option vocabulary remains in its toolkit reader.
@@ -166,9 +166,12 @@ def plain_label(text: str) -> str:
 def parameter_record(parameter: Any, key: Optional[str] = None, name: Optional[str] = None,
                      parent: str = "", note: str = "") -> dict:
     """One row: name, value, fixed, Lo/Hi, link; ``param`` names the parameter."""
+    from ..core.parameter_registry import tooltip_of_parameter
+
     lo, hi = bound_text(parameter)
     link = getattr(parameter, "link", None) if getattr(parameter, "is_linked", False) else None
     pname = str(parameter.name)
+    full_note = tooltip_of_parameter(pname, custom_note=note)
     return {
         "key": pname if key is None else key,
         "param": pname,
@@ -179,7 +182,7 @@ def parameter_record(parameter: Any, key: Optional[str] = None, name: Optional[s
         "hi": hi,
         "link": str(getattr(link, "name", "")) if link is not None else "",
         "parent": parent,
-        "note": note,
+        "note": full_note,
     }
 
 
@@ -302,7 +305,8 @@ class ParameterTable:
                  label: Optional[Callable[[Any], str]] = None, name_tooltip: str = "",
                  on_select: Optional[Callable[[Any], None]] = None,
                  on_delete: Optional[Callable[[Any], None]] = None,
-                 note: Optional[Callable[[Any], str]] = None) -> None:
+                 note: Optional[Callable[[Any], str]] = None,
+                 grouped: bool = False) -> None:
         self.app = app
         self.note = note or (lambda p: "")
         self.parameters = parameters
@@ -311,20 +315,66 @@ class ParameterTable:
         self.name_tooltip = str(name_tooltip)
         self.on_select = on_select
         self.on_delete = on_delete
+        self.grouped = bool(grouped)
         #: Row keys the table shows open (a tree's parents); the table shares it.
-        self.expanded: set = set()
+        from ..core.parameter_registry import PARAMETER_GROUPS
+        self.expanded: set = {f"group:{g}" for g in PARAMETER_GROUPS} if self.grouped else set()
         self._rows: List[dict] = []
         self._token: Any = None
 
     # -- what the spec reads ------------------------------------------------------
     def records(self) -> List[dict]:
         """The rows, built afresh: a scalar is one row, a vector a tree."""
-        rows: List[dict] = []
-        for p in self.parameters():
-            if getattr(p, "is_vector", False):
-                rows.extend(vector_records(p, self.label(p)))
+        from ..core.parameter_registry import PARAMETER_GROUPS, get_parameter_info
+        params = list(self.parameters())
+        if not self.grouped:
+            rows: List[dict] = []
+            for p in params:
+                if getattr(p, "is_vector", False):
+                    rows.extend(vector_records(p, self.label(p)))
+                else:
+                    rows.append(parameter_record(p, name=self.label(p), note=str(self.note(p) or "")))
+            return rows
+
+        rows = []
+        grouped_params: Dict[str, List[Any]] = {g: [] for g in PARAMETER_GROUPS}
+        for p in params:
+            g = get_parameter_info(p.name).group
+            if g not in grouped_params:
+                grouped_params["Custom Parameters"].append(p)
             else:
-                rows.append(parameter_record(p, name=self.label(p), note=str(self.note(p) or "")))
+                grouped_params[g].append(p)
+
+        for g in PARAMETER_GROUPS:
+            group_list = grouped_params.get(g, [])
+            if not group_list:
+                continue
+            group_key = f"group:{g}"
+            all_fixed = len(group_list) > 0 and all(
+                all(bool(el.fixed) for el in p.elements) if getattr(p, "is_vector", False) else bool(p.fixed)
+                for p in group_list
+            )
+            rows.append({
+                "key": group_key,
+                "param": "",
+                "vector": "",
+                "name": g,
+                "value": "",
+                "fixed": all_fixed,
+                "lo": "",
+                "hi": "",
+                "link": "",
+                "parent": "",
+                "note": tr("Parameter group: {group}").format(group=g),
+            })
+            for p in group_list:
+                if getattr(p, "is_vector", False):
+                    vrows = vector_records(p, self.label(p))
+                    vrows[0]["parent"] = group_key
+                    rows.extend(vrows)
+                else:
+                    rows.append(parameter_record(p, name=self.label(p), parent=group_key,
+                                                 note=str(self.note(p) or "")))
         return rows
 
     def rows(self) -> List[dict]:
@@ -367,6 +417,10 @@ class ParameterTable:
         return next((p for p in self.parameters() if p.name == name), None)
 
     def cell_editable(self, record: Any, key: str) -> bool:
+        if not isinstance(record, dict):
+            return False
+        if str(record.get("key", "")).startswith("group:"):
+            return key == "fixed"         # holds or frees every parameter in the group
         if self.vector(record) is not None:
             return key == "fixed"         # holds or frees every element
         parameter = self.parameter(record)
@@ -375,6 +429,20 @@ class ParameterTable:
         return not (key == "value" and getattr(parameter, "is_linked", False))
 
     def edit(self, record: Any, key: str, value: Any) -> None:
+        if isinstance(record, dict) and str(record.get("key", "")).startswith("group:"):
+            if key == "fixed":
+                from ..core.parameter_registry import get_parameter_info
+                gname = record.get("name", "")
+                for p in self.parameters():
+                    match = (get_parameter_info(p.name).group == gname)
+                    if match:
+                        if getattr(p, "is_vector", False):
+                            for element in p.elements:
+                                element.fixed = bool(value)
+                        else:
+                            p.fixed = bool(value)
+                self.changed()
+            return
         vector = self.vector(record)
         if vector is not None:
             if key == "fixed":
@@ -385,6 +453,66 @@ class ParameterTable:
         parameter = self.parameter(record)
         if parameter is not None and edit_parameter(parameter, key, value):
             self.changed()
+
+    def step(self, record: Any, key: str, direction: int, modifiers: int = 0,
+             current_text: str = "") -> Optional[str]:
+        """Step/nudge parameter value on Up/Down arrow key while editing."""
+        if not isinstance(record, dict) or key not in ("value", "lo", "hi"):
+            return None
+        if str(record.get("key", "")).startswith("group:"):
+            return None
+        parameter = self.parameter(record)
+        if parameter is None or (key == "value" and getattr(parameter, "is_linked", False)):
+            return None
+
+        from ..core.parameter_registry import get_parameter_info
+        info = get_parameter_info(parameter.name)
+        step_val = info.step
+
+        from emtk.events import SHIFT_MODIFIER, ALT_MODIFIER
+        if modifiers & SHIFT_MODIFIER:
+            step_val *= 10.0
+        elif modifiers & ALT_MODIFIER:
+            step_val *= 0.1
+
+        cur = None
+        if current_text:
+            parsed = parse_number(current_text)
+            if parsed is not None and math.isfinite(parsed):
+                cur = parsed
+        if cur is None:
+            if key == "value":
+                cur = float(parameter.value)
+            elif key == "lo":
+                cur = float(parameter.lb) if getattr(parameter, "bounds_on", False) and math.isfinite(float(parameter.lb)) else 0.0
+            else:
+                cur = float(parameter.ub) if getattr(parameter, "bounds_on", False) and math.isfinite(float(parameter.ub)) else 1.0
+
+        new_val = cur + direction * step_val
+
+        if key == "value":
+            if info.lb is not None and math.isfinite(info.lb):
+                new_val = max(info.lb, new_val)
+            if info.ub is not None and math.isfinite(info.ub):
+                new_val = min(info.ub, new_val)
+            if getattr(parameter, "bounds_on", False):
+                if math.isfinite(float(parameter.lb)):
+                    new_val = max(float(parameter.lb), new_val)
+                if math.isfinite(float(parameter.ub)):
+                    new_val = min(float(parameter.ub), new_val)
+            new_val = float(f"{new_val:.6g}")
+            parameter.value = new_val
+        elif key == "lo":
+            new_val = float(f"{new_val:.6g}")
+            parameter.lb = new_val
+            parameter.bounds_on = True
+        elif key == "hi":
+            new_val = float(f"{new_val:.6g}")
+            parameter.ub = new_val
+            parameter.bounds_on = True
+
+        self.changed()
+        return f"{new_val:.6g}"
 
     def select(self, record: Any) -> None:
         if self.on_select is not None:
@@ -402,6 +530,8 @@ class ParameterTable:
     # -- the menu -------------------------------------------------------------------
     def menu_entries(self, record: Any, key: str) -> List[Tuple[str, Callable[[], Any]]]:
         """Copy, Paste, Link…, Unlink; a vector's own menu; *Make vector…* on a scalar."""
+        if not isinstance(record, dict) or str(record.get("key", "")).startswith("group:"):
+            return []
         vector = self.vector(record)
         if vector is not None:
             entries = [(tr("Copy values"), lambda: copy_text(

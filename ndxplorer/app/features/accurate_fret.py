@@ -730,15 +730,18 @@ class AccurateFretFeature(Feature):
     def _detectors(self) -> List[str]:
         """The detectors of the loaded bursts (``Number of Photons (<det>)`` columns)."""
         import re
+        from ...core.detector_names import canonical
 
         model = self.app.model
         if not model.has_data:
             return []
         found = []
         for name in model.parameter_names:
-            match = re.fullmatch(r"Number of Photons \((.+)\)", str(name))
-            if match and match.group(1) not in found:
-                found.append(match.group(1))
+            match = re.search(r"\(([A-Za-z]\|[A-Za-z])\)", str(name))
+            if match:
+                det = canonical(match.group(1))
+                if det and det not in found:
+                    found.append(det)
         return found
 
     # --------------------------------------------------------------- hooks

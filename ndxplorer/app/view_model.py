@@ -122,6 +122,23 @@ class PanelModel:
     def colormap_options(self) -> List[str]:
         return self.model.colormap_options()
 
+    def density_view_options(self) -> List[dict]:
+        return [
+            {"value": "histogram", "label": "Histogram"},
+            {"value": "hexbin", "label": "Hexbin (Honeycomb)"},
+            {"value": "kde", "label": "KDE"},
+            {"value": "surface3d", "label": "3D Surface"},
+        ]
+
+    @property
+    def density_view(self) -> str:
+        return getattr(self.model, "density_view", "histogram")
+
+    @density_view.setter
+    def density_view(self, value: str) -> None:
+        self.model.density_view = str(value)
+        self.model.invalidate()
+
     @property
     def x_name(self) -> str:
         return self.model.x.name

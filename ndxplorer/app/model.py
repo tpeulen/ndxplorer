@@ -178,6 +178,7 @@ class ExplorerModel:
         self.app = None
 
         self.histograms: Optional[Histograms] = None
+        self.density_view: str = "histogram"
         #: Where the axes a table opened on came from (:mod:`.default_view`).
         self.default_view = ""
         self._dirty = True
@@ -542,11 +543,58 @@ class ExplorerModel:
         if self.histograms is not None:
             self.vmin, self.vmax = auto_contrast_limits(self.histograms.H, self.log_counts)
 
+    def is_not_auto_ranged(self, key: str) -> bool:
+        """Whether axis *key*'s range differs from its auto-fitted range."""
+        if self.source is None:
+            return False
+        axis = self.axis(key)
+        auto_lo, auto_hi = self._auto_range(axis)
+        span = abs(auto_hi - auto_lo)
+        tol = 1e-4 * span if span > 0 else 1e-6
+        return abs(axis.lo - auto_lo) > tol or abs(axis.hi - auto_hi) > tol
+
+    def set_range(self, key: str, lo: float, hi: float) -> None:
+        """Set the axis range explicitly and recompute histograms."""
+        axis = self.axis(key)
+        lo, hi = float(lo), float(hi)
+        if not hi > lo:
+            hi = lo + 1.0
+        axis.lo, axis.hi = lo, hi
+        if key == "z":
+            self._fit_z_range(force=True)
+        self.invalidate()
+
+    def map_counts(self) -> Optional[np.ndarray]:
+        """The 2-D counts according to density_view (histogram, hexbin, kde)."""
+        if self.histograms is None or not self.has_data:
+            return None
+        if self.density_view == "hexbin":
+            from ..plotting.hexbin import hexbin_raster
+            keep = self._keep_mask()
+            xv = self.source.column_values(self.x.name)
+            yv = self.source.column_values(self.y.name)
+            if xv is None or yv is None:
+                return self.histograms.H
+            wv = self.source.column_values(self.weight_name) if self.weight_enabled and self.weight_name else None
+            if keep is not None:
+                xv = xv[keep]
+                yv = yv[keep]
+                if wv is not None:
+                    wv = wv[keep]
+            x_span = self.x.hi - self.x.lo
+            y_span = self.y.hi - self.y.lo
+            xn = (xv - self.x.lo) / (x_span if x_span != 0 else 1.0)
+            yn = (yv - self.y.lo) / (y_span if y_span != 0 else 1.0)
+            raster, _ = hexbin_raster(xn, yn, self.x.bins_2d, self.y.bins_2d, weights=wv)
+            return raster
+        return self.histograms.H
+
     def map_values(self) -> Optional[np.ndarray]:
         """What the 2-D map colours, ``(n_y, n_x)``, row 0 at the lowest y."""
-        if self.histograms is None:
+        counts = self.map_counts()
+        if counts is None:
             return None
-        return display_counts(self.histograms.H, self.log_counts)
+        return display_counts(counts, self.log_counts)
 
     @property
     def count_total(self) -> int:

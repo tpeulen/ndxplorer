@@ -61,7 +61,7 @@ LANGUAGE_ACTIONS: Dict[str, str] = {f"language_{code}": code for code, _name in 
 LANGUAGE_ACTIONS["language_system"] = ""
 
 #: Actions that work without data.
-WITHOUT_DATA = frozenset({"performance_settings", "load_settings", "save_constants",
+WITHOUT_DATA = frozenset({"settings_hub", "performance_settings", "load_settings", "save_constants",
                           "save_equations", "axis_control", "make_report", "help", "about",
                           "update_app", *LANGUAGE_ACTIONS})
 
@@ -403,6 +403,208 @@ class PerformanceDialog(Dialog):
         self.feature.ask(tr("Reset Settings"),
                          tr("Reset all performance settings to their default values?") + "\n\n"
                          + tr("This will clear your custom configuration."), yes)
+
+
+class SettingsHubDialog:
+    """Two-sided Settings Hub dialog with categories and icons on the left, details on the right."""
+
+    width, height = 760.0, 520.0
+
+    CATEGORIES = [
+        ("plot", "📊", mark("Plot & 2D Density")),
+        ("performance", "⚡", mark("Performance")),
+        ("axis", "📐", mark("Axis Settings")),
+        ("constants", "🔢", mark("Physical Constants")),
+        ("equations", "🧮", mark("Equations")),
+        ("language", "🌐", mark("Language")),
+    ]
+
+    def __init__(self, feature: "SettingsFeature") -> None:
+        from emtk.dialog_window import DialogWindow
+        from ...utils.performance_config import get_performance_config
+
+        self.feature = feature
+        self.title = tr("Settings")
+        self.frame = DialogWindow(self.title, size=(self.width, self.height), key="settings-hub")
+        self.frame.show()
+        self.done = False
+        self.selected_category = "plot"
+        self.search_filter = ""
+        # Performance fields
+        self.perf_config = get_performance_config()
+        self.use_fast_histogram = bool(self.perf_config.use_fast_histogram)
+        self.parallel_histogram = bool(self.perf_config.parallel_histogram)
+        self.histogram_threads = int(self.perf_config.histogram_threads)
+        self.aggressive_caching = bool(self.perf_config.aggressive_caching)
+        self.general_cache_mb = int(self.perf_config.general_cache_memory_mb)
+
+    def close(self) -> None:
+        self.done = True
+        self.frame.hide()
+
+    def dismiss(self) -> None:
+        self.close()
+
+    def draw(self, window: tuple) -> None:
+        from emtk import im
+        from emtk.dialog_window import DialogWindow
+
+        if self.frame.begin(window) == "close":
+            self.dismiss()
+            return
+
+        box = self.frame.content_box
+        if not box:
+            self.frame.end()
+            return
+
+        total_w, total_h = box[2], box[3]
+        left_w = 220.0
+        right_w = max(total_w - left_w - 12.0, 100.0)
+
+        # Left pane: Category list with icons
+        im.begin_child("##settings_hub_left", (left_w, total_h - 40.0), clip=True)
+        _, self.search_filter = im.input_text_with_hint("##cat_search", tr("Search…"), self.search_filter)
+        im.separator()
+
+        filt = self.search_filter.strip().lower()
+        for cat_id, icon, label in self.CATEGORIES:
+            name_str = f"{icon} {tr(label)}"
+            if filt and filt not in name_str.lower():
+                continue
+            selected = (self.selected_category == cat_id)
+            if im.selectable(name_str, selected=selected):
+                self.selected_category = cat_id
+
+        im.end_child()
+
+        im.same_line(spacing=12.0)
+
+        # Right pane: Details for selected category
+        im.begin_child("##settings_hub_right", (right_w, total_h - 40.0), clip=True)
+        self._draw_right_panel(cat_id=self.selected_category)
+        im.end_child()
+
+        im.separator()
+        # Bottom button row
+        if im.button(tr("Close"), (90.0, 26.0)):
+            self.close()
+
+        self.frame.end()
+
+    def _draw_right_panel(self, cat_id: str) -> None:
+        from emtk import im
+
+        model = self.feature.app.model
+        if cat_id == "plot":
+            im.text_colored(f"📊 {tr('Plot & 2D Density Settings')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("2D Density Plot Type:"))
+            current_mode = getattr(model, "density_mode", "histogram")
+            modes = [("histogram", tr("Histogram (2D regular bins)")),
+                     ("hexbin", tr("Hexbin (Honeycomb hexagonal bins)")),
+                     ("kde", tr("KDE (Kernel Density Estimation)")),
+                     ("surface3d", tr("3D Surface Plot"))]
+            preview = next((m[1] for m in modes if m[0] == current_mode), current_mode)
+            if im.begin_combo("##hub_density_mode", preview):
+                for m_id, m_label in modes:
+                    if im.selectable(m_label, selected=(current_mode == m_id)):
+                        model.density_mode = m_id
+                        model.invalidate()
+                im.end_combo()
+
+            im.spacing()
+            im.text(tr("Colormap:"))
+            from ...plotting.colormap_lut import available_colormaps
+            cmaps = available_colormaps()
+            cur_cmap = getattr(model, "colormap", "gist_earth")
+            if im.begin_combo("##hub_colormap", cur_cmap):
+                for cm in cmaps:
+                    if im.selectable(cm, selected=(cur_cmap == cm)):
+                        model.colormap = cm
+                        model.invalidate()
+                im.end_combo()
+
+            im.spacing()
+            im.separator()
+            if im.button(tr("Set Current as Default Axis & Colormap")):
+                self.feature.set_default_axis()
+
+        elif cat_id == "performance":
+            from ...utils.performance_config import PerformanceConfig, save_performance_config
+
+            im.text_colored(f"⚡ {tr('Performance Settings')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            _, self.use_fast_histogram = im.checkbox(tr("Use fast tttrlib histograms"), self.use_fast_histogram)
+            _, self.parallel_histogram = im.checkbox(tr("Parallel histogram computation"), self.parallel_histogram)
+            _, self.aggressive_caching = im.checkbox(tr("Aggressive caching in memory"), self.aggressive_caching)
+
+            im.spacing()
+            im.text(tr("Histogram worker threads:"))
+            _, self.histogram_threads = im.slider_int("##hub_threads", self.histogram_threads, 1, 16)
+
+            im.spacing()
+            im.text(tr("General cache limit (MB):"))
+            _, self.general_cache_mb = im.slider_int("##hub_cache_mb", self.general_cache_mb, 128, 4096)
+
+            im.spacing()
+            im.separator()
+            if im.button(tr("Apply Performance Settings"), (180.0, 26.0)):
+                cfg = PerformanceConfig(
+                    use_fast_histogram=self.use_fast_histogram,
+                    parallel_histogram=self.parallel_histogram,
+                    histogram_threads=self.histogram_threads,
+                    aggressive_caching=self.aggressive_caching,
+                    general_cache_memory_mb=self.general_cache_mb,
+                )
+                save_performance_config(cfg)
+                self.feature.message(tr("Settings Applied"), tr("Performance settings saved."))
+
+        elif cat_id == "axis":
+            im.text_colored(f"📐 {tr('Axis & Label Controls')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Manage and configure axis decorators, titles, and ranges."))
+            im.spacing()
+            if im.button(tr("Open Full Axis Control Dialog…"), (240.0, 28.0)):
+                self.feature.axis_control()
+            im.spacing()
+            if im.button(tr("Save Axis Settings to File…"), (240.0, 28.0)):
+                self.feature.save_axis_settings()
+
+        elif cat_id == "constants":
+            im.text_colored(f"🔢 {tr('Physical Constants')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Manage calibration constants and defaults (e.g. Forster radius, temperatures, refractive index)."))
+            im.spacing()
+            if im.button(tr("Save Constants to File…"), (240.0, 28.0)):
+                self.feature.save_constants()
+
+        elif cat_id == "equations":
+            im.text_colored(f"🧮 {tr('Equations')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Manage custom calculated parameter columns and equations."))
+            im.spacing()
+            if im.button(tr("Save Equations to File…"), (240.0, 28.0)):
+                self.feature.save_equations()
+
+        elif cat_id == "language":
+            im.text_colored(f"🌐 {tr('Language')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Choose application display language:"))
+            im.spacing()
+            cur_lang = self.feature.language_choice()
+            is_sys = (cur_lang == "")
+            if im.selectable(tr("System Language (Follow OS)"), selected=is_sys):
+                self.feature.set_language("")
+            for code, name in LANGUAGES:
+                if im.selectable(name, selected=(cur_lang == code)):
+                    self.feature.set_language(code)
 
 
 class ReportTool(Dialog):
@@ -832,6 +1034,7 @@ class SettingsFeature(Feature):
     # --------------------------------------------------------------- hooks
     def actions(self) -> Dict[str, Callable[[], Any]]:
         return {
+            "settings_hub": self.settings_hub,
             "performance_settings": self.performance_settings,
             "load_settings": self.load_settings,
             "save_axis_settings": self.save_axis_settings,
@@ -937,6 +1140,10 @@ class SettingsFeature(Feature):
         return get_settings_path()
 
     # ------------------------------------------------------------ Settings
+    def settings_hub(self) -> None:
+        """Settings > Settings...: Two-sided Settings Hub dialog with categories."""
+        self.window = SettingsHubDialog(self)
+
     def performance_settings(self) -> None:
         self.window = PerformanceDialog(self)
 

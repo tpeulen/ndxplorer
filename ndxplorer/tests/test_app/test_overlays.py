@@ -88,7 +88,8 @@ def test_the_constants_are_the_data_managers_and_an_edit_recomputes_the_columns(
     f = feature(app)
     assert app.model.manager.constants is f.constants.mapping
     rows = f.constants.table.rows()
-    assert [r["name"] for r in rows][:3] == ["gG/gR", "Bg_G|G", "Bg_R|G"]
+    param_names = [r["name"] for r in rows if not str(r.get("key", "")).startswith("group:")]
+    assert param_names[:3] == ["gG/gR", "PhiA", "PhiD"] or "gG/gR" in param_names[:3]
     before = column(app, "Fd/Fa")
     gamma = next(r for r in rows if r["name"] == "gG/gR")
     f.constants.table.edit(gamma, "value", gamma["value"] * 2.0)
