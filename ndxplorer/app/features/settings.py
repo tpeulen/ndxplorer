@@ -413,12 +413,12 @@ class SettingsHubDialog:
     CATEGORIES = [
         ("plot", "📊", mark("Plot & 2D Density")),
         ("selection", "🎯", mark("Selection")),
-        ("templates", "✂️", mark("Cut Templates")),
-        ("output_templates", "📑", mark("Output Templates")),
-        ("performance", "⚡", mark("Performance")),
         ("axis", "📐", mark("Axis Settings")),
-        ("constants", "🔢", mark("Physical Constants")),
         ("equations", "🧮", mark("Equations")),
+        ("constants", "🔢", mark("Physical Constants")),
+        ("templates", "✂️", mark("Cut Templates")),
+        ("output_templates", "📑", mark("Output & Report Templates")),
+        ("performance", "⚡", mark("Performance")),
         ("language", "🌐", mark("Language")),
     ]
 
@@ -466,6 +466,17 @@ class SettingsHubDialog:
         self.selected_output_template: Optional[str] = None
         self.output_template_yaml: str = ""
         self.new_output_template_name: str = ""
+
+        # Axis settings state
+        self.axis_edit = feature.display.copy()
+
+        # Equations panel access
+        self.equations_panel = None
+        for other in feature.app.features:
+            p = getattr(other, "equations", None)
+            if p is not None:
+                self.equations_panel = p
+                break
 
     def apply_current(self) -> None:
         if self.category == "Display" or self.selected_category == "plot":
@@ -674,13 +685,13 @@ class SettingsHubDialog:
 
         elif cat_id == "output_templates":
             import yaml
-            from ...export.report import load_templates
+            from ...export.report import default_config_text, load_templates
             from ...settings import get_settings_path
 
-            im.text_colored(f"📑 {tr('Output & Plot Templates')}", (100, 180, 255, 255))
+            im.text_colored(f"📑 {tr('Output & Report Templates')}", (100, 180, 255, 255))
             im.separator()
             im.spacing()
-            im.text(tr("Plot & Report Export Templates (YAML):"))
+            im.text(tr("Configure output templates for plots and default report.yaml generation:"))
 
             user_templates_dir = get_settings_path() / "templates"
             user_templates_dir.mkdir(parents=True, exist_ok=True)
@@ -710,12 +721,12 @@ class SettingsHubDialog:
 
             im.spacing()
             im.text(tr("Template Content (YAML):"))
-            _, self.output_template_yaml = im.input_text_multiline("##out_template_yaml", self.output_template_yaml, (0, 160))
+            _, self.output_template_yaml = im.input_text_multiline("##out_template_yaml", self.output_template_yaml, (0, 150))
 
             im.spacing()
             _, self.new_output_template_name = im.input_text_with_hint("##new_out_key", self.new_output_template_name, tr("Template name (e.g. 2d_publication)"))
             im.same_line()
-            if im.button(tr("Save Output Template"), (160.0, 24.0)):
+            if im.button(tr("Save Template"), (120.0, 24.0)):
                 key_to_save = self.new_output_template_name.strip() or self.selected_output_template
                 if key_to_save:
                     try:
@@ -741,6 +752,25 @@ class SettingsHubDialog:
                         target_file.unlink()
                     self.selected_output_template = None
                     self.feature.message(tr("Deleted"), tr("Custom template deleted."))
+
+            im.spacing()
+            im.separator()
+            im.text(tr("Default Report Configuration (report.yaml):"))
+            rep_path = get_settings_path() / "report.yaml"
+            rep_exists = rep_path.exists()
+            if rep_exists:
+                im.text_colored(tr("Found custom report.yaml in settings folder"), (120, 200, 120, 255))
+            else:
+                im.text_disabled(tr("Using default bundled report.yaml"))
+
+            if im.button(tr("Reset report.yaml to Default"), (200.0, 24.0)):
+                try:
+                    default_text = default_config_text(get_settings_path())
+                    with open(rep_path, "w", encoding="utf-8") as f:
+                        f.write(default_text)
+                    self.feature.message(tr("Report Settings"), tr("report.yaml written to settings folder."))
+                except Exception as e:
+                    self.feature.message(tr("Error"), str(e))
 
         elif cat_id == "performance":
             from ...utils.performance_config import PerformanceConfig, save_performance_config
@@ -774,16 +804,74 @@ class SettingsHubDialog:
                 self.feature.message(tr("Settings Applied"), tr("Performance settings saved."))
 
         elif cat_id == "axis":
+            from ...plotting.axis_display import colour_hex
+
             im.text_colored(f"📐 {tr('Axis & Label Controls')}", (100, 180, 255, 255))
             im.separator()
             im.spacing()
-            im.text(tr("Manage and configure axis decorators, titles, and ranges."))
+            im.text(tr("Tick the axes each plot shows. Apply redraws plots; Save writes to settings."))
             im.spacing()
-            if im.button(tr("Open Full Axis Control Dialog…"), (240.0, 28.0)):
-                self.feature.axis_control()
+
+            # Axis visibility toggles per plot
+            plots = [
+                ("X Plot", "xmarginal"),
+                ("Y Plot", "ymarginal"),
+                ("Z Plot", "zmarginal"),
+                ("2D Plot", "map"),
+            ]
+            sides = ["bottom", "top", "left", "right"]
+
+            for plot_label, plot_key in plots:
+                im.text_colored(tr(plot_label), (220, 220, 220, 255))
+                for side in sides:
+                    vis = self.axis_edit.visible(plot_key, side)
+                    chg, new_vis = im.checkbox(f"{tr(side.capitalize())}##{plot_key}_{side}", vis)
+                    if chg:
+                        self.axis_edit.set_visible(plot_key, side, new_vis)
+                    im.same_line()
+                im.new_line()
+                im.spacing()
+
+            im.separator()
+            im.text_colored(tr("Axis Label Settings"), (220, 220, 220, 255))
+            cur_all_labels = self.axis_edit.enable_all_labels
+            chg_all, new_all = im.checkbox(tr("Enable All Labels"), cur_all_labels)
+            if chg_all:
+                self.axis_edit.set_enable_all_labels(new_all)
+
+            # Specific labels
+            lbl_configs = [
+                (tr("Y Top Label"), "ymarginal", "top"),
+                (tr("Y Right Label"), "ymarginal", "right"),
+                (tr("X Top Label"), "xmarginal", "top"),
+                (tr("Z Bottom Label"), "zmarginal", "bottom"),
+                (tr("Z Left Label"), "zmarginal", "left"),
+            ]
+            for lbl_title, p_key, s_key in lbl_configs:
+                cur_lbl = self.axis_edit.label_switch(p_key, s_key)
+                chg_lbl, new_lbl = im.checkbox(f"{lbl_title}##{p_key}_{s_key}", cur_lbl)
+                if chg_lbl:
+                    self.axis_edit.set_label(p_key, s_key, new_lbl)
+
             im.spacing()
-            if im.button(tr("Save Axis Settings to File…"), (240.0, 28.0)):
-                self.feature.save_axis_settings()
+            im.separator()
+            im.text(tr("Title Color:"))
+            cur_hex = colour_hex(self.axis_edit.title_colour)
+            chg_c, new_hex = im.input_text("##axis_title_col", cur_hex)
+            if chg_c and new_hex.startswith("#") and len(new_hex) in (4, 7, 9):
+                self.axis_edit.set_title_colour(new_hex)
+
+            im.spacing()
+            if im.button(tr("Apply Axis Settings"), (160.0, 26.0)):
+                self.feature.display.copy_from(self.axis_edit)
+                self.feature.app.redraw()
+                self.feature.message(tr("Axis Control"), tr("Axis settings applied."))
+
+            im.same_line()
+            if im.button(tr("Save Axis Settings"), (160.0, 26.0)):
+                self.feature.display.copy_from(self.axis_edit)
+                self.feature.app.redraw()
+                self.feature.save_label_settings()
 
         elif cat_id == "constants":
             im.text_colored(f"🔢 {tr('Physical Constants')}", (100, 180, 255, 255))
@@ -795,13 +883,63 @@ class SettingsHubDialog:
                 self.feature.save_constants()
 
         elif cat_id == "equations":
-            im.text_colored(f"🧮 {tr('Equations')}", (100, 180, 255, 255))
+            im.text_colored(f"🧮 {tr('Equations & Calculated Columns')}", (100, 180, 255, 255))
             im.separator()
             im.spacing()
-            im.text(tr("Manage custom calculated parameter columns and equations."))
-            im.spacing()
-            if im.button(tr("Save Equations to File…"), (240.0, 28.0)):
-                self.feature.save_equations()
+
+            eq_panel = self.equations_panel
+            if eq_panel is not None:
+                eq_panel.follow()
+                # Action buttons
+                if im.button("+##add_eq", (32.0, 24.0)):
+                    eq_panel.add_equation()
+                im.same_line()
+                if im.button("−##rm_eq", (32.0, 24.0)):
+                    eq_panel.remove_equation()
+                im.same_line()
+                if im.button(tr("Apply"), (70.0, 24.0)):
+                    eq_panel.apply_equations()
+                im.same_line()
+                if im.button(tr("Load…"), (70.0, 24.0)):
+                    eq_panel.load_equations()
+                im.same_line()
+                if im.button(tr("Save…"), (70.0, 24.0)):
+                    eq_panel.save_equations_file()
+                im.same_line()
+                if im.button(tr("Names"), (70.0, 24.0)):
+                    eq_panel.show_names()
+
+                im.spacing()
+                rows = eq_panel.rows()
+                im.text_disabled(tr(f"{len(rows)} equation(s). Click row to select/edit."))
+
+                # Render equation list
+                for idx, row in enumerate(rows):
+                    sel = (eq_panel.selected == idx)
+                    stat_icon = row.get("status", "✓")
+                    out_name = row.get("output", "")
+                    expr = row.get("expression", "")
+                    label = f"[{stat_icon}] {out_name} = {expr}"
+                    if im.selectable(f"{label}##eq_row_{idx}", selected=sel):
+                        eq_panel.selected = idx
+
+                if eq_panel.selected is not None and 0 <= eq_panel.selected < len(rows):
+                    im.spacing()
+                    im.separator()
+                    sel_row = rows[eq_panel.selected]
+                    im.text(tr("Edit Selected Equation:"))
+                    c1, new_out = im.input_text(f"{tr('Output')}##sel_out", sel_row.get("output", ""))
+                    if c1:
+                        eq_panel.edit_row(sel_row, "output", new_out)
+                    c2, new_expr = im.input_text(f"{tr('Expression')}##sel_expr", sel_row.get("expression", ""))
+                    if c2:
+                        eq_panel.edit_row(sel_row, "expression", new_expr)
+
+                im.spacing()
+                im.separator()
+                im.text(eq_panel.status_text())
+            else:
+                im.text(tr("Equations panel not available."))
 
         elif cat_id == "language":
             im.text_colored(f"🌐 {tr('Language')}", (100, 180, 255, 255))

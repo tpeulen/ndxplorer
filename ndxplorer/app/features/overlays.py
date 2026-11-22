@@ -1592,8 +1592,16 @@ class OverlaysFeature(Feature):
             "show_data": self.show_data,
             "toggle_parameters": lambda: self._toggle("Parameters"),
             "toggle_overlays": lambda: self._toggle("Overlays"),
-            "toggle_equations": lambda: self._toggle("Equations"),
+            "toggle_equations": self._open_equations_in_settings,
         }
+
+    def _open_equations_in_settings(self) -> None:
+        """Equations relocated to Settings Hub."""
+        settings_feature = next((f for f in self.app.features if f.name == "settings"), None)
+        if settings_feature is not None:
+            settings_feature.settings_hub()
+            if settings_feature.window is not None:
+                settings_feature.window.selected_category = "equations"
 
     def available(self, action: str) -> Optional[bool]:
         if action in ("toggle_parameters", "toggle_overlays", "toggle_equations"):
@@ -1654,12 +1662,9 @@ class OverlaysFeature(Feature):
 
     # -- tabs --------------------------------------------------------------------
     def windows(self) -> List[tuple]:
-        # The Qt window's Equations dock exists but cannot be shown; here
-        # View > Equations opens it.
         # The titles are the dock ids too: marked here, translated where emtk draws them.
         return [("left", mark("Parameters"), self._draw_parameters),
-                ("left", mark("Overlays"), self._draw_overlays),
-                ("left", mark("Equations"), self._draw_equations, {"visible": False})]
+                ("left", mark("Overlays"), self._draw_overlays)]
 
     def _draw_parameters(self, _box) -> None:
         from emtk.view_form import draw_form

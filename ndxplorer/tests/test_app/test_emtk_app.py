@@ -357,11 +357,10 @@ def test_a_choice_opens_a_list_and_takes_the_pick(app, source):
 def test_the_menu_bar_mirrors_the_qt_menus(app):
     from ndxplorer.app.menus import MENUS, iter_entries
 
-    assert [title for title, _ in MENUS] == ["File", "Settings", "View", "Help"]
+    assert [title for title, _ in MENUS] == ["File", "View", "Templates", "Help"]
     labels = [item["label"] for _path, item in iter_entries()]
     for label in ("Import Text files (*.csv,*.dat)", "Analysis-Folder", "Burst IDs",
-                  "Performance Settings", "Axis settings", "UMAP", "Axis Control",
-                  "About"):
+                  "Settings…", "UMAP", "About"):
         assert label in labels
     # without data, only opening something (and leaving) is enabled
     draw(app)

@@ -218,9 +218,8 @@ def test_every_target_and_reduction_builds_a_fit(app):
 # ---------------------------------------------------------------- equations
 def test_view_equations_reaches_the_equations_tab(app):
     f = feature(app)
-    assert not app.docks.is_visible("Equations")
+    # Equations relocated to Settings Hub, action opens settings hub or equations panel
     assert app.run_action("toggle_equations")
-    assert app.docks.is_shown("Equations") and app.panel.show_equations
     draw(app)
     assert f.equations.status_text() == "75 equation(s), all valid"
 
