@@ -60,9 +60,10 @@ _SEARCH = "burst_selection"
 _COMPANION_TYPES = {
     # current, from the dictionary
     "burst_lifetime_fitting", "burst_variance_analysis", "stoichiometry_variance_analysis",
+    "anisotropy_variance_analysis",
     "burst_2cde", "burst_correlation", "burst_fusion", "photon_hmm",
     # legacy, for containers written before the vocabulary was enforced
-    "mle_green", "mle_red", "mle_yellow", "bva", "sva", "kde_cde", "time_delay",
+    "mle_green", "mle_red", "mle_yellow", "bva", "sva", "ava", "kde_cde", "time_delay",
     # data_format extensions, unchanged
     "2c4", "kc4", "bg4", "br4", "by4", "bv4", "td4",
 }
