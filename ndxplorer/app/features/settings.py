@@ -577,6 +577,10 @@ class SettingsHubDialog:
             im.separator()
             if im.button(tr("Set Current as Default Axis & Colormap")):
                 self.feature.set_default_axis()
+            if model.has_data:
+                im.same_line()
+                if im.button(tr("Save Axis Ranges to File…")):
+                    self.feature.save_axis_settings()
 
         elif cat_id == "selection":
             im.text_colored(f"🎯 {tr('Selection & Gating Settings')}", (100, 180, 255, 255))
@@ -1565,8 +1569,9 @@ class SettingsFeature(Feature):
 
     def set_default_axis(self) -> None:
         """Settings > Set default axis: x, y, z, weight and colormap into the settings file,
-        for the kind of table open (bursts and images keep separate defaults)."""
-        from ...settings.persist import write_default_axes
+        for the kind of table open (bursts and images keep separate defaults). Also stores
+        the current axis ranges/bins into model.axis_settings and persists them."""
+        from ...settings.persist import write_default_axes, write_axis_settings
 
         model = self.app.model
         kind = model.data_kind if model.has_data else "bursts"
@@ -1578,6 +1583,12 @@ class SettingsFeature(Feature):
                                       colormap=model.colormap,
                                       fallback=model.bundle.settings,
                                       kind=kind)
+            # Also remember and persist the current axis ranges for x, y, z
+            if model.has_data:
+                for key in ("x", "y", "z"):
+                    model.remember_axis(key)
+                axis_file = self._settings_dir() / (model.bundle.settings.get("axis_settings") or "mfd.axis.json")
+                write_axis_settings(axis_file, model.axis_settings, self._axis_names())
         except OSError as exc:
             self.message(tr("Set default axis"),
                          tr("Failed to save default axis settings:\n{error}").format(error=exc))
