@@ -7,6 +7,8 @@ Standardized filter selections for single-molecule FRET analysis:
 - 2CDE cut (donor/acceptor photon distribution dynamics <= 20)
 - SVA static cut (Stoichiometry Variance Analysis: SVA Class == 1)
 - BVA static cut (Burst Variance Analysis: BVA Class == 1)
+- AVA static cut (Anisotropy Variance Analysis: AVA Class == 1 per detector)
+- Variance static cut (every burst variance class == 1)
 - Donor-only (pure donor reference bursts S >= 0.85)
 - Acceptor-only (pure acceptor reference bursts S <= 0.15)
 """
@@ -161,6 +163,66 @@ CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
                 "lower": 0.90,
                 "upper": 1.10,
                 "name": "BVA Class",
+            },
+        ],
+    },
+    "ava_static": {
+        "label": "AVA Static (Anisotropy Variance == 1)",
+        "description": "Select bursts whose anisotropy is constant inside the burst (AVA Class == 1) for every polarisation-resolved detector the run has (G|G donor, R|G FRET-sensitised acceptor, R|R acceptor): no dye that sticks or unsticks during the transit.",
+        "gates": [
+            {
+                "aliases": ["AVA Class G|G"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class G|G",
+            },
+            {
+                "aliases": ["AVA Class R|G"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class R|G",
+            },
+            {
+                "aliases": ["AVA Class R|R"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class R|R",
+            },
+        ],
+    },
+    "variance_static": {
+        "label": "Variance Static (BVA, SVA, AVA == 1)",
+        "description": "Select bursts static on every burst variance analysis the run has: FRET (BVA Class == 1), stoichiometry (SVA Class == 1) and the anisotropy of each detector (AVA Class == 1).",
+        "gates": [
+            {
+                "aliases": ["BVA Class"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "BVA Class",
+            },
+            {
+                "aliases": ["SVA Class"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "SVA Class",
+            },
+            {
+                "aliases": ["AVA Class G|G"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class G|G",
+            },
+            {
+                "aliases": ["AVA Class R|G"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class R|G",
+            },
+            {
+                "aliases": ["AVA Class R|R"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "AVA Class R|R",
             },
         ],
     },
