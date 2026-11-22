@@ -50,7 +50,7 @@ CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
                 "name": "FRET-2CDE",
             },
             {
-                "aliases": ["SVA Class", "SVA static", "SVA_static"],
+                "aliases": ["SVA Class"],
                 "lower": 0.90,
                 "upper": 1.10,
                 "name": "SVA Class",
@@ -145,7 +145,7 @@ CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
         "description": "Select bursts confirmed static by Stoichiometry Variance Analysis (SVA Class == 1).",
         "gates": [
             {
-                "aliases": ["SVA Class", "SVA static", "SVA_static"],
+                "aliases": ["SVA Class"],
                 "lower": 0.90,
                 "upper": 1.10,
                 "name": "SVA Class",

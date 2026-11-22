@@ -63,7 +63,7 @@ _COMPANION_TYPES = {
     "anisotropy_variance_analysis",
     "burst_2cde", "burst_correlation", "burst_fusion", "photon_hmm",
     # legacy, for containers written before the vocabulary was enforced
-    "mle_green", "mle_red", "mle_yellow", "bva", "sva", "ava", "kde_cde", "time_delay",
+    "mle_green", "mle_red", "mle_yellow", "bva", "kde_cde", "time_delay",
     # data_format extensions, unchanged
     "2c4", "kc4", "bg4", "br4", "by4", "bv4", "td4",
 }
