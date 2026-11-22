@@ -589,7 +589,19 @@ class SettingsHubDialog:
             )
             if changed:
                 model.auto_merge_selections = bool(new_auto_merge)
-            im.text_disabled(tr("When enabled, drawing or adding interval gates on the same parameter\ncombines/expands ranges instead of adding duplicate rows."))
+            im.text_disabled(tr("When enabled, drawing interval gates on the same parameter combines them instead of adding duplicate rows."))
+            im.spacing()
+
+            cur_mode = getattr(model, "selection_merge_mode", "intersect")
+            im.text(tr("Merge combination logic:"))
+            modes = [("intersect", tr("Restrict / Intersect (narrow bounds: max(lo), min(hi))")),
+                     ("union", tr("Expand / Union (widen bounds: min(lo), max(hi))"))]
+            preview = next((m[1] for m in modes if m[0] == cur_mode), cur_mode)
+            if im.begin_combo("##merge_mode_combo", preview):
+                for m_val, m_text in modes:
+                    if im.selectable(m_text, selected=(cur_mode == m_val)):
+                        model.selection_merge_mode = m_val
+                im.end_combo()
             im.spacing()
             im.separator()
             im.text(tr("Current Active Gates:"))

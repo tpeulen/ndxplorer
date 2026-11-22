@@ -224,30 +224,45 @@ class GateList:
 
     def add_interval(self, idx: int, name: str, lower: float, upper: float,
                      invert: bool = False, enabled: bool = True,
-                     auto_merge: bool = False) -> GateRow:
+                     auto_merge: bool = False,
+                     merge_mode: str = "intersect") -> GateRow:
         """An interval gate on one column, its bounds ordered.
         
         If *auto_merge* is True and an interval gate for this parameter with the
-        same invert flag already exists, expands that gate's range to include
+        same invert flag already exists, combines that gate's range with
         [lower, upper] instead of adding a duplicate row.
+        - merge_mode='intersect' (default): restricts the range:
+          new_lower = max(old_lower, lower), new_upper = min(old_upper, upper).
+        - merge_mode='union': expands the range:
+          new_lower = min(old_lower, lower), new_upper = max(old_upper, upper).
         """
         lo, hi = sorted((float(lower), float(upper)))
         if auto_merge:
             for row in self.rows:
                 if row.is_interval and row.name == str(name) and row.invert == bool(invert):
-                    row.lower = min(row.lower, lo)
-                    row.upper = max(row.upper, hi)
+                    if merge_mode == "union":
+                        row.lower = min(row.lower, lo)
+                        row.upper = max(row.upper, hi)
+                    else:  # restrict / intersect
+                        row.lower = max(row.lower, lo)
+                        row.upper = min(row.upper, hi)
+                        if row.lower > row.upper:
+                            # If completely disjoint, fallback to the latest restriction
+                            row.lower, row.upper = lo, hi
                     row.enabled = row.enabled or bool(enabled)
                     self._changed()
                     return row
         return self.append(GateRow(int(idx), str(name), lo, hi, bool(invert), bool(enabled)))
 
     def add_rectangle(self, x_idx: int, x_name: str, x_range, y_idx: int, y_name: str,
-                      y_range, auto_merge: bool = False) -> List[GateRow]:
+                      y_range, auto_merge: bool = False,
+                      merge_mode: str = "intersect") -> List[GateRow]:
         """A rectangle on the 2-D map: an interval on x and one on y."""
         if auto_merge:
-            gx = self.add_interval(x_idx, x_name, min(x_range), max(x_range), auto_merge=True)
-            gy = self.add_interval(y_idx, y_name, min(y_range), max(y_range), auto_merge=True)
+            gx = self.add_interval(x_idx, x_name, min(x_range), max(x_range),
+                                   auto_merge=True, merge_mode=merge_mode)
+            gy = self.add_interval(y_idx, y_name, min(y_range), max(y_range),
+                                   auto_merge=True, merge_mode=merge_mode)
             return [gx, gy]
         rows = interval_rows(x_idx, x_name, x_range, y_idx, y_name, y_range)
         self.extend(rows)
