@@ -420,9 +420,17 @@ class PlotArea:
             if implot.is_plot_hovered():
                 point = implot.get_plot_mouse_pos()
                 self.hover = (float(point.x), float(point.y))
+                # Crosshair tracking cursor on the 2D map
+                implot.plot_inf_lines("##crosshair_x", [self.hover[0]],
+                                      line_color=(200, 200, 200, 140))
+                implot.plot_inf_lines("##crosshair_y", [self.hover[1]],
+                                      line_color=(200, 200, 200, 140),
+                                      flags=implot.INF_LINES_FLAGS_HORIZONTAL)
             consumed = any(f.plot_input("map") for f in self._features())
-            if not consumed and not self._gate_rect():
-                self._rubber_band()
+            if not consumed:
+                # If gate rect is not active/held, allow rubber-band selection
+                if not self._gate_rect() or self.band_start is not None:
+                    self._rubber_band()
             self._handle_map_wheel_zoom()
             self._feature_items("map")
         self.rects["map"] = self._plot_rect()

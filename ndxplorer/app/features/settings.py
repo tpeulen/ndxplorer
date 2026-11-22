@@ -470,12 +470,15 @@ class SettingsHubDialog:
         # Axis settings state
         self.axis_edit = feature.display.copy()
 
-        # Equations panel access
+        # Overlays feature access (for Equations and Parameters/Constants dock views)
+        self.overlays_feature = None
         self.equations_panel = None
+        self.constants_panel = None
         for other in feature.app.features:
-            p = getattr(other, "equations", None)
-            if p is not None:
-                self.equations_panel = p
+            if getattr(other, "name", "") == "overlays":
+                self.overlays_feature = other
+                self.equations_panel = getattr(other, "equations", None)
+                self.constants_panel = getattr(other, "constants", None)
                 break
 
     def apply_current(self) -> None:
@@ -874,70 +877,32 @@ class SettingsHubDialog:
                 self.feature.save_label_settings()
 
         elif cat_id == "constants":
+            from emtk.view_form import draw_form
+            from .overlays import load_spec
+
             im.text_colored(f"🔢 {tr('Physical Constants')}", (100, 180, 255, 255))
             im.separator()
             im.spacing()
-            im.text(tr("Manage calibration constants and defaults (e.g. Forster radius, temperatures, refractive index)."))
-            im.spacing()
-            if im.button(tr("Save Constants to File…"), (240.0, 28.0)):
-                self.feature.save_constants()
+
+            c_panel = self.constants_panel
+            if c_panel is not None:
+                c_panel.poll()
+                draw_form(load_spec("parameters"), c_panel, c_panel.form, titles=False)
+            else:
+                im.text(tr("Physical constants panel not available."))
 
         elif cat_id == "equations":
-            im.text_colored(f"🧮 {tr('Equations & Calculated Columns')}", (100, 180, 255, 255))
+            from emtk.view_form import draw_form
+            from .overlays import load_spec
+
+            im.text_colored(f"🧮 {tr('Equations')}", (100, 180, 255, 255))
             im.separator()
             im.spacing()
 
             eq_panel = self.equations_panel
             if eq_panel is not None:
                 eq_panel.follow()
-                # Action buttons
-                if im.button("+##add_eq", (32.0, 24.0)):
-                    eq_panel.add_equation()
-                im.same_line()
-                if im.button("−##rm_eq", (32.0, 24.0)):
-                    eq_panel.remove_equation()
-                im.same_line()
-                if im.button(tr("Apply"), (70.0, 24.0)):
-                    eq_panel.apply_equations()
-                im.same_line()
-                if im.button(tr("Load…"), (70.0, 24.0)):
-                    eq_panel.load_equations()
-                im.same_line()
-                if im.button(tr("Save…"), (70.0, 24.0)):
-                    eq_panel.save_equations_file()
-                im.same_line()
-                if im.button(tr("Names"), (70.0, 24.0)):
-                    eq_panel.show_names()
-
-                im.spacing()
-                rows = eq_panel.rows()
-                im.text_disabled(tr(f"{len(rows)} equation(s). Click row to select/edit."))
-
-                # Render equation list
-                for idx, row in enumerate(rows):
-                    sel = (eq_panel.selected == idx)
-                    stat_icon = row.get("status", "✓")
-                    out_name = row.get("output", "")
-                    expr = row.get("expression", "")
-                    label = f"[{stat_icon}] {out_name} = {expr}"
-                    if im.selectable(f"{label}##eq_row_{idx}", selected=sel):
-                        eq_panel.selected = idx
-
-                if eq_panel.selected is not None and 0 <= eq_panel.selected < len(rows):
-                    im.spacing()
-                    im.separator()
-                    sel_row = rows[eq_panel.selected]
-                    im.text(tr("Edit Selected Equation:"))
-                    c1, new_out = im.input_text(f"{tr('Output')}##sel_out", sel_row.get("output", ""))
-                    if c1:
-                        eq_panel.edit_row(sel_row, "output", new_out)
-                    c2, new_expr = im.input_text(f"{tr('Expression')}##sel_expr", sel_row.get("expression", ""))
-                    if c2:
-                        eq_panel.edit_row(sel_row, "expression", new_expr)
-
-                im.spacing()
-                im.separator()
-                im.text(eq_panel.status_text())
+                draw_form(load_spec("equations"), eq_panel, eq_panel.form, titles=False)
             else:
                 im.text(tr("Equations panel not available."))
 
