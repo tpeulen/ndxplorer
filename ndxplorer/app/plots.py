@@ -728,7 +728,10 @@ class PlotArea:
         import emtk
         from emtk.widgets import auto_range
 
-        io = emtk.get_io()
+        try:
+            io = emtk.get_io()
+        except RuntimeError:
+            return
         mx, my = io.mouse_pos
 
         # 1. 2D Map
