@@ -412,6 +412,7 @@ class SettingsHubDialog:
 
     CATEGORIES = [
         ("plot", "📊", mark("Plot & 2D Density")),
+        ("selection", "🎯", mark("Selection")),
         ("performance", "⚡", mark("Performance")),
         ("axis", "📐", mark("Axis Settings")),
         ("constants", "🔢", mark("Physical Constants")),
@@ -419,7 +420,7 @@ class SettingsHubDialog:
         ("language", "🌐", mark("Language")),
     ]
 
-    categories = ("Display", "Performance", "Axes", "Physical Constants", "Equations", "Language")
+    categories = ("Display", "Selection", "Performance", "Axes", "Physical Constants", "Equations", "Language")
 
     def __init__(self, feature: "SettingsFeature") -> None:
         from emtk.dialog_window import DialogWindow
@@ -471,18 +472,18 @@ class SettingsHubDialog:
         left_w = 220.0
         right_w = max(total_w - left_w - 12.0, 100.0)
 
-        # Left pane: Category list with icons
+        # Left pane: Category list with icons and border styling
         im.begin_child("##settings_hub_left", (left_w, total_h - 40.0), clip=True)
-        _, self.search_filter = im.input_text_with_hint("##cat_search", tr("Search…"), self.search_filter)
+        _, self.search_filter = im.input_text_with_hint("##cat_search", self.search_filter, tr("Search…"))
         im.separator()
 
         filt = self.search_filter.strip().lower()
         for cat_id, icon, label in self.CATEGORIES:
-            name_str = f"{icon} {tr(label)}"
-            if filt and filt not in name_str.lower():
+            name_str = tr(label)
+            if filt and filt not in name_str.lower() and filt not in icon:
                 continue
             selected = (self.selected_category == cat_id)
-            if im.selectable(name_str, selected=selected):
+            if im.selectable(name_str, selected=selected, size=(0, 26), icon=icon):
                 self.selected_category = cat_id
 
         im.end_child()
@@ -539,6 +540,19 @@ class SettingsHubDialog:
             im.separator()
             if im.button(tr("Set Current as Default Axis & Colormap")):
                 self.feature.set_default_axis()
+
+        elif cat_id == "selection":
+            im.text_colored(f"🎯 {tr('Selection & Gating Settings')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            cur_auto_merge = getattr(model, "auto_merge_selections", True)
+            changed, new_auto_merge = im.checkbox(
+                tr("Auto merge selections"),
+                cur_auto_merge,
+            )
+            if changed:
+                model.auto_merge_selections = bool(new_auto_merge)
+            im.text_disabled(tr("When enabled, drawing or adding interval gates on the same parameter\ncombines/expands ranges instead of adding duplicate rows."))
 
         elif cat_id == "performance":
             from ...utils.performance_config import PerformanceConfig, save_performance_config

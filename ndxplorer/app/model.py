@@ -194,6 +194,8 @@ class ExplorerModel:
         #: Gaussians, drawn regions, painted masks).
         self.gates = GateList()
         self.selected_gate: Optional[int] = None
+        #: Auto merge selections: combine overlapping or duplicate intervals per parameter.
+        self.auto_merge_selections: bool = bool(self.bundle.settings.get("auto_merge_selections", True))
         #: The window, when there is one: its features take part in the mask.
         self.app = None
 
@@ -465,11 +467,13 @@ class ExplorerModel:
     def add_rectangle(self, x_range, y_range) -> None:
         """A rectangle dragged on the map: an interval gate on x and one on y."""
         self.gates.add_rectangle(self.index_of(self.x.name), self.x.name, x_range,
-                                 self.index_of(self.y.name), self.y.name, y_range)
+                                 self.index_of(self.y.name), self.y.name, y_range,
+                                 auto_merge=self.auto_merge_selections)
         self.invalidate()
 
     def add_interval(self, name: str, lo: float, hi: float) -> None:
-        self.gates.add_interval(self.index_of(name), name, lo, hi)
+        self.gates.add_interval(self.index_of(name), name, lo, hi,
+                                auto_merge=self.auto_merge_selections)
         self.invalidate()
 
     def z_select(self) -> None:

@@ -223,14 +223,32 @@ class GateList:
         self._changed()
 
     def add_interval(self, idx: int, name: str, lower: float, upper: float,
-                     invert: bool = False, enabled: bool = True) -> GateRow:
-        """An interval gate on one column, its bounds ordered."""
+                     invert: bool = False, enabled: bool = True,
+                     auto_merge: bool = False) -> GateRow:
+        """An interval gate on one column, its bounds ordered.
+        
+        If *auto_merge* is True and an interval gate for this parameter with the
+        same invert flag already exists, expands that gate's range to include
+        [lower, upper] instead of adding a duplicate row.
+        """
         lo, hi = sorted((float(lower), float(upper)))
+        if auto_merge:
+            for row in self.rows:
+                if row.is_interval and row.name == str(name) and row.invert == bool(invert):
+                    row.lower = min(row.lower, lo)
+                    row.upper = max(row.upper, hi)
+                    row.enabled = row.enabled or bool(enabled)
+                    self._changed()
+                    return row
         return self.append(GateRow(int(idx), str(name), lo, hi, bool(invert), bool(enabled)))
 
     def add_rectangle(self, x_idx: int, x_name: str, x_range, y_idx: int, y_name: str,
-                      y_range) -> List[GateRow]:
+                      y_range, auto_merge: bool = False) -> List[GateRow]:
         """A rectangle on the 2-D map: an interval on x and one on y."""
+        if auto_merge:
+            gx = self.add_interval(x_idx, x_name, min(x_range), max(x_range), auto_merge=True)
+            gy = self.add_interval(y_idx, y_name, min(y_range), max(y_range), auto_merge=True)
+            return [gx, gy]
         rows = interval_rows(x_idx, x_name, x_range, y_idx, y_name, y_range)
         self.extend(rows)
         return rows
