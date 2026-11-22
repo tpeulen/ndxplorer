@@ -667,20 +667,21 @@ class SelectionFeature(Feature):
         return None
 
     def apply_cut_template(self, template_key: str, clear_existing: bool = False) -> None:
-        from ..cut_templates import apply_template, CUT_TEMPLATES
+        from ..cut_templates import apply_template, get_all_templates
 
-        tpl = CUT_TEMPLATES.get(template_key)
+        templates = get_all_templates()
+        tpl = templates.get(template_key)
         if tpl is None:
             return
-        added = apply_template(self.app.model, template_key, clear_existing=clear_existing)
-        name = tr(tpl["name"])
+        added, applied_cols = apply_template(self.app.model, template_key, clear_existing=clear_existing)
+        name = tr(tpl.get("label", tpl.get("name", template_key)))
         self.status(tr("Applied cut template '{name}' ({count} gates added).").format(
             name=name, count=added
         ))
 
     def open_templates_menu(self, x: float = 0.0, y: float = 0.0) -> None:
         from emtk.widgets.menus import MenuItem
-        from ..cut_templates import CUT_TEMPLATES
+        from ..cut_templates import get_all_templates
 
         if not x and not y:
             import emtk
@@ -688,8 +689,9 @@ class SelectionFeature(Feature):
             x, y = float(mx), float(my)
 
         entries = []
-        for key, tpl in CUT_TEMPLATES.items():
-            item = MenuItem(tr(tpl["name"]), tooltip=tr(tpl["description"]))
+        for key, tpl in get_all_templates().items():
+            name = tr(tpl.get("label", tpl.get("name", key)))
+            item = MenuItem(name, tooltip=tr(tpl.get("description", "")))
             item.action = ("template", key)
             entries.append(item)
         entries.append(None)

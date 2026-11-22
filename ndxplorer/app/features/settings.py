@@ -408,11 +408,13 @@ class PerformanceDialog(Dialog):
 class SettingsHubDialog:
     """Two-sided Settings Hub dialog with categories and icons on the left, details on the right."""
 
-    width, height = 760.0, 520.0
+    width, height = 820.0, 560.0
 
     CATEGORIES = [
         ("plot", "📊", mark("Plot & 2D Density")),
         ("selection", "🎯", mark("Selection")),
+        ("templates", "✂️", mark("Cut Templates")),
+        ("output_templates", "📑", mark("Output Templates")),
         ("performance", "⚡", mark("Performance")),
         ("axis", "📐", mark("Axis Settings")),
         ("constants", "🔢", mark("Physical Constants")),
@@ -420,11 +422,23 @@ class SettingsHubDialog:
         ("language", "🌐", mark("Language")),
     ]
 
-    categories = ("Display", "Selection", "Performance", "Axes", "Physical Constants", "Equations", "Language")
+    categories = (
+        "Display",
+        "Selection",
+        "Cut Templates",
+        "Output Templates",
+        "Performance",
+        "Axes",
+        "Physical Constants",
+        "Equations",
+        "Language",
+    )
 
     def __init__(self, feature: "SettingsFeature") -> None:
         from emtk.dialog_window import DialogWindow
         from ...utils.performance_config import get_performance_config
+        from ..cut_templates import get_all_templates
+        from ...export.report import load_templates
 
         self.feature = feature
         self.title = tr("Settings")
@@ -443,6 +457,15 @@ class SettingsHubDialog:
         self.histogram_threads = int(self.perf_config.histogram_threads)
         self.aggressive_caching = bool(self.perf_config.aggressive_caching)
         self.general_cache_mb = int(self.perf_config.general_cache_memory_mb)
+
+        # Template editing state
+        self.selected_cut_template: Optional[str] = None
+        self.cut_template_yaml: str = ""
+        self.new_cut_template_name: str = ""
+
+        self.selected_output_template: Optional[str] = None
+        self.output_template_yaml: str = ""
+        self.new_output_template_name: str = ""
 
     def apply_current(self) -> None:
         if self.category == "Display" or self.selected_category == "plot":
@@ -553,6 +576,171 @@ class SettingsHubDialog:
             if changed:
                 model.auto_merge_selections = bool(new_auto_merge)
             im.text_disabled(tr("When enabled, drawing or adding interval gates on the same parameter\ncombines/expands ranges instead of adding duplicate rows."))
+            im.spacing()
+            im.separator()
+            im.text(tr("Current Active Gates:"))
+            gate_count = len(model.gates) if hasattr(model, "gates") else 0
+            im.text(f"  • {tr('Total active gates')}: {gate_count}")
+            if hasattr(model, "gates") and len(model.gates) > 0:
+                if im.button(tr("Save Current Gates as New Template…"), (260.0, 26.0)):
+                    self.selected_category = "templates"
+                    cur_gates = []
+                    for g in model.gates:
+                        if getattr(g, "is_interval", True):
+                            cur_gates.append({
+                                "name": g.name,
+                                "aliases": [g.name],
+                                "lower": float(g.lower),
+                                "upper": float(g.upper),
+                            })
+                    import yaml
+                    self.new_cut_template_name = "custom_cut"
+                    tpl_data = {
+                        "label": "My Custom Cut Template",
+                        "description": "User defined cut template from current active gates",
+                        "gates": cur_gates,
+                    }
+                    self.cut_template_yaml = yaml.safe_dump(tpl_data, sort_keys=False)
+
+        elif cat_id == "templates":
+            import yaml
+            from ..cut_templates import get_all_templates, save_user_template, delete_user_template, CUT_TEMPLATES
+
+            im.text_colored(f"✂️ {tr('Cut Templates')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Predefined & User-defined Burst Cut Templates:"))
+
+            all_templates = get_all_templates()
+            keys = list(all_templates.keys())
+            if not self.selected_cut_template or self.selected_cut_template not in all_templates:
+                self.selected_cut_template = keys[0] if keys else None
+                if self.selected_cut_template:
+                    self.cut_template_yaml = yaml.safe_dump(all_templates[self.selected_cut_template], sort_keys=False)
+
+            cur_label = all_templates[self.selected_cut_template].get("label", self.selected_cut_template) if self.selected_cut_template else ""
+            if im.begin_combo("##cut_template_combo", cur_label):
+                for k in keys:
+                    t_label = all_templates[k].get("label", k)
+                    is_built_in = (k in CUT_TEMPLATES)
+                    disp = f"{t_label} (built-in)" if is_built_in else f"{t_label} (user)"
+                    if im.selectable(disp, selected=(self.selected_cut_template == k)):
+                        self.selected_cut_template = k
+                        self.cut_template_yaml = yaml.safe_dump(all_templates[k], sort_keys=False)
+                im.end_combo()
+
+            is_builtin_sel = self.selected_cut_template in CUT_TEMPLATES
+            if is_builtin_sel:
+                im.text_disabled(tr("(Built-in template: save under a new key to customize)"))
+            else:
+                im.text_colored(tr("(User-defined template)"), (120, 200, 120, 255))
+
+            im.spacing()
+            im.text(tr("Template Specification (YAML):"))
+            _, self.cut_template_yaml = im.input_text_multiline("##cut_template_yaml", self.cut_template_yaml, (0, 160))
+
+            im.spacing()
+            _, self.new_cut_template_name = im.input_text_with_hint("##new_cut_key", self.new_cut_template_name, tr("Template key (e.g. my_clean_cut)"))
+            im.same_line()
+            if im.button(tr("Save Template"), (120.0, 24.0)):
+                key_to_save = self.new_cut_template_name.strip() or (self.selected_cut_template if not is_builtin_sel else "")
+                if key_to_save:
+                    try:
+                        parsed = yaml.safe_load(self.cut_template_yaml)
+                        if isinstance(parsed, dict) and "gates" in parsed:
+                            save_user_template(key_to_save, parsed)
+                            self.selected_cut_template = key_to_save
+                            self.feature.message(tr("Saved"), tr("Cut template '{name}' saved.").format(name=key_to_save))
+                        else:
+                            self.feature.message(tr("Invalid Template"), tr("Template YAML must be a dict containing a 'gates' list."))
+                    except Exception as e:
+                        self.feature.message(tr("Parse Error"), str(e))
+                else:
+                    self.feature.message(tr("Key Required"), tr("Please provide a new template key."))
+
+            if not is_builtin_sel and self.selected_cut_template:
+                im.same_line()
+                if im.button(tr("Delete Template"), (130.0, 24.0)):
+                    delete_user_template(self.selected_cut_template)
+                    self.selected_cut_template = None
+                    self.feature.message(tr("Deleted"), tr("User cut template deleted."))
+
+            if model.has_data and self.selected_cut_template:
+                im.same_line()
+                if im.button(tr("Apply to Active Data"), (160.0, 24.0)):
+                    from ..cut_templates import apply_template
+                    added, _ = apply_template(model, self.selected_cut_template)
+                    self.feature.message(tr("Template Applied"), tr("Added {n} gates to selection.").format(n=added))
+
+        elif cat_id == "output_templates":
+            import yaml
+            from ...export.report import load_templates
+            from ...settings import get_settings_path
+
+            im.text_colored(f"📑 {tr('Output & Plot Templates')}", (100, 180, 255, 255))
+            im.separator()
+            im.spacing()
+            im.text(tr("Plot & Report Export Templates (YAML):"))
+
+            user_templates_dir = get_settings_path() / "templates"
+            user_templates_dir.mkdir(parents=True, exist_ok=True)
+            all_out_templates = load_templates()
+            keys = list(all_out_templates.keys())
+
+            if not self.selected_output_template or self.selected_output_template not in all_out_templates:
+                self.selected_output_template = keys[0] if keys else None
+                if self.selected_output_template:
+                    self.output_template_yaml = yaml.safe_dump(all_out_templates[self.selected_output_template], sort_keys=False)
+
+            preview_label = self.selected_output_template or ""
+            if im.begin_combo("##out_template_combo", preview_label):
+                for k in keys:
+                    is_custom = (user_templates_dir / f"{k}.yaml").exists() or (user_templates_dir / f"{k}.json").exists()
+                    disp = f"{k} (custom)" if is_custom else f"{k} (built-in)"
+                    if im.selectable(disp, selected=(self.selected_output_template == k)):
+                        self.selected_output_template = k
+                        self.output_template_yaml = yaml.safe_dump(all_out_templates[k], sort_keys=False)
+                im.end_combo()
+
+            is_custom_file = (user_templates_dir / f"{self.selected_output_template}.yaml").exists() if self.selected_output_template else False
+            if is_custom_file:
+                im.text_colored(tr("(Custom template in <settings>/templates)"), (120, 200, 120, 255))
+            else:
+                im.text_disabled(tr("(Built-in template: save to customize)"))
+
+            im.spacing()
+            im.text(tr("Template Content (YAML):"))
+            _, self.output_template_yaml = im.input_text_multiline("##out_template_yaml", self.output_template_yaml, (0, 160))
+
+            im.spacing()
+            _, self.new_output_template_name = im.input_text_with_hint("##new_out_key", self.new_output_template_name, tr("Template name (e.g. 2d_publication)"))
+            im.same_line()
+            if im.button(tr("Save Output Template"), (160.0, 24.0)):
+                key_to_save = self.new_output_template_name.strip() or self.selected_output_template
+                if key_to_save:
+                    try:
+                        parsed = yaml.safe_load(self.output_template_yaml)
+                        if isinstance(parsed, dict) and "renderer" in parsed:
+                            target_file = user_templates_dir / f"{key_to_save}.yaml"
+                            with open(target_file, "w", encoding="utf-8") as f:
+                                yaml.safe_dump(parsed, f, sort_keys=False)
+                            self.selected_output_template = key_to_save
+                            self.feature.message(tr("Saved"), tr("Output template '{name}' saved.").format(name=key_to_save))
+                        else:
+                            self.feature.message(tr("Invalid Template"), tr("Output template must be a dict containing a 'renderer' field."))
+                    except Exception as e:
+                        self.feature.message(tr("Parse Error"), str(e))
+                else:
+                    self.feature.message(tr("Name Required"), tr("Please specify a template name."))
+
+            if is_custom_file and self.selected_output_template:
+                im.same_line()
+                if im.button(tr("Delete Custom Template"), (170.0, 24.0)):
+                    target_file = user_templates_dir / f"{self.selected_output_template}.yaml"
+                    if target_file.exists():
+                        target_file.unlink()
+                    self.selected_output_template = None
+                    self.feature.message(tr("Deleted"), tr("Custom template deleted."))
 
         elif cat_id == "performance":
             from ...utils.performance_config import PerformanceConfig, save_performance_config

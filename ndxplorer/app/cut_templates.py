@@ -194,15 +194,79 @@ def find_column(names: List[str], aliases: List[str]) -> Optional[Tuple[int, str
     return None
 
 
+def get_all_templates() -> Dict[str, Dict[str, Any]]:
+    """Return all available cut templates (built-in merged with user-defined)."""
+    import yaml
+    from ..settings import get_settings_path
+
+    templates = dict(CUT_TEMPLATES)
+    user_file = get_settings_path() / "cut_templates.yaml"
+    if user_file.exists():
+        try:
+            with open(user_file, encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if isinstance(v, dict) and "gates" in v:
+                        templates[str(k)] = v
+        except Exception as exc:
+            logger.warning("Failed to load user cut templates from %s: %s", user_file, exc)
+    return templates
+
+
+def save_user_template(key: str, template_dict: Dict[str, Any]) -> None:
+    """Save or update a user-defined cut template to <settings>/cut_templates.yaml."""
+    import yaml
+    from ..settings import get_settings_path
+
+    settings_dir = get_settings_path()
+    settings_dir.mkdir(parents=True, exist_ok=True)
+    user_file = settings_dir / "cut_templates.yaml"
+    data = {}
+    if user_file.exists():
+        try:
+            with open(user_file, encoding="utf-8") as f:
+                loaded = yaml.safe_load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
+        except Exception as exc:
+            logger.warning("Error reading user cut templates: %s", exc)
+
+    data[str(key)] = template_dict
+    with open(user_file, "w", encoding="utf-8") as f:
+        yaml.safe_dump(data, f, sort_keys=False)
+
+
+def delete_user_template(key: str) -> bool:
+    """Delete a user-defined template from <settings>/cut_templates.yaml."""
+    import yaml
+    from ..settings import get_settings_path
+
+    user_file = get_settings_path() / "cut_templates.yaml"
+    if not user_file.exists():
+        return False
+    try:
+        with open(user_file, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        if isinstance(data, dict) and key in data:
+            del data[key]
+            with open(user_file, "w", encoding="utf-8") as f:
+                yaml.safe_dump(data, f, sort_keys=False)
+            return True
+    except Exception as exc:
+        logger.warning("Error deleting user cut template %s: %s", key, exc)
+    return False
+
+
 def apply_template(model: Any, template_key: str, *, clear_existing: bool = False) -> Tuple[int, List[str]]:
-    """Apply a predefined cut template to *model.gates*.
+    """Apply a cut template (built-in or user-defined) to *model.gates*.
 
     Parameters
     ----------
     model : ExplorerModel
         The loaded app model with `parameter_names` and `gates`.
     template_key : str
-        Key in `CUT_TEMPLATES`.
+        Key in `CUT_TEMPLATES` or user templates.
     clear_existing : bool
         If True, clears existing gates before adding the template's gates.
 
@@ -211,7 +275,8 @@ def apply_template(model: Any, template_key: str, *, clear_existing: bool = Fals
     tuple of (int, list of str)
         Number of added gates and their column names.
     """
-    if template_key not in CUT_TEMPLATES:
+    templates = get_all_templates()
+    if template_key not in templates:
         logger.warning("Unknown cut template: %s", template_key)
         return 0, []
 
@@ -232,7 +297,7 @@ def apply_template(model: Any, template_key: str, *, clear_existing: bool = Fals
     if clear_existing:
         model.clear_gates()
 
-    template = CUT_TEMPLATES[template_key]
+    template = templates[template_key]
     names = list(model.parameter_names)
     added = 0
     applied_cols: List[str] = []
