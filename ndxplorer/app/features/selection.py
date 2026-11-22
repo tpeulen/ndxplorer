@@ -656,6 +656,7 @@ class SelectionFeature(Feature):
             "template_tg_tr": lambda: self.apply_cut_template("tg_tr"),
             "template_cde": lambda: self.apply_cut_template("cde"),
             "template_sva_static": lambda: self.apply_cut_template("sva_static"),
+            "template_bva_static": lambda: self.apply_cut_template("bva_static"),
             "template_donor_only": lambda: self.apply_cut_template("donor_only"),
             "template_acceptor_only": lambda: self.apply_cut_template("acceptor_only"),
             "open_templates": self.open_templates_menu,

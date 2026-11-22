@@ -5,7 +5,8 @@ Standardized filter selections for single-molecule FRET analysis:
 - S cut (stoichiometry gating 0.20 - 0.80)
 - |Tg-Tr| cut (macrotime arrival offset / photobleaching reduction <= 0.5 ms)
 - 2CDE cut (donor/acceptor photon distribution dynamics <= 20)
-- SVA static cut (Stoichiometry Variance Analysis static bursts == 1)
+- SVA static cut (Stoichiometry Variance Analysis: SVA Class == 1)
+- BVA static cut (Burst Variance Analysis: BVA Class == 1)
 - Donor-only (pure donor reference bursts S >= 0.85)
 - Acceptor-only (pure acceptor reference bursts S <= 0.15)
 """
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
     "clean_fret": {
         "label": "Clean FRET (Combined)",
-        "description": "Combined clean FRET selection: S (0.2-0.8), |Tg-Tr| <= 0.5 ms, 2CDE <= 20, SVA static == 1, N >= 30",
+        "description": "Combined clean FRET selection: S (0.2-0.8), |Tg-Tr| <= 0.5 ms, 2CDE <= 20, SVA Class == 1, N >= 30",
         "gates": [
             {
                 "aliases": ["Stoichiometry", "S", "Stoichiometry (uncorrected)"],
@@ -49,10 +50,10 @@ CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
                 "name": "FRET-2CDE",
             },
             {
-                "aliases": ["SVA static", "SVA_static"],
+                "aliases": ["SVA Class", "SVA static", "SVA_static"],
                 "lower": 0.90,
                 "upper": 1.10,
-                "name": "SVA static",
+                "name": "SVA Class",
             },
             {
                 "aliases": [
@@ -141,13 +142,25 @@ CUT_TEMPLATES: Dict[str, Dict[str, Any]] = {
     },
     "sva_static": {
         "label": "SVA Static (Stoichiometry Variance == 1)",
-        "description": "Select bursts confirmed static by Stoichiometry Variance Analysis (SVA static == 1).",
+        "description": "Select bursts confirmed static by Stoichiometry Variance Analysis (SVA Class == 1).",
         "gates": [
             {
-                "aliases": ["SVA static", "SVA_static"],
+                "aliases": ["SVA Class", "SVA static", "SVA_static"],
                 "lower": 0.90,
                 "upper": 1.10,
-                "name": "SVA static",
+                "name": "SVA Class",
+            },
+        ],
+    },
+    "bva_static": {
+        "label": "BVA Static (Burst Variance == 1)",
+        "description": "Select bursts confirmed static by Burst Variance Analysis (BVA Class == 1): no FRET dynamics inside the burst.",
+        "gates": [
+            {
+                "aliases": ["BVA Class"],
+                "lower": 0.90,
+                "upper": 1.10,
+                "name": "BVA Class",
             },
         ],
     },
