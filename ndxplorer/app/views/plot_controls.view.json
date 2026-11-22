@@ -390,11 +390,6 @@
      "type": "button_row",
      "buttons": [
       {
-       "label": "templates",
-       "action": "open_templates",
-       "description": "Apply a predefined cut template (Clean FRET, S cut, |Tg-Tr|, 2CDE, SVA static, Donor-only, Acceptor-only)."
-      },
-      {
        "label": "BID",
        "action": "save_burst_ids",
        "description": "Save the burst IDs of the selected bursts."

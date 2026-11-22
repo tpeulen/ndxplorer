@@ -1406,17 +1406,8 @@ class SettingsFeature(Feature):
                 for action, code in LANGUAGE_ACTIONS.items()}
 
     def menu_entries(self) -> List[tuple]:
-        """Settings > Language: the shipped languages by their own names, and the system's."""
-        path = (mark("Settings"), mark("Language"))
-        rows = [(path, {"label": mark("System language"), "action": "language_system",
-                        "checkable": True, "checked": "language_is_system",
-                        "description": mark("Follow the operating system's language.")}),
-                (path, None)]
-        for code, name in LANGUAGES:
-            rows.append((path, {"label": name, "action": f"language_{code}", "checkable": True,
-                                "checked": f"language_is_{code}",
-                                "description": mark("Show ndX in this language.")}))
-        return rows
+        """Settings menu entries (none: Settings relocated to File > Settings dialog)."""
+        return []
 
     def available(self, action: str) -> Optional[bool]:
         if action not in self.actions():
