@@ -597,8 +597,10 @@ class IoFeature(Feature):
             error = None
             if callable(persist) and not task.cancelled:
                 try:
-                    persist(source=source, selections=selections, source_address=selection_source,
-                            gates=gates, names=names, keep_mask=keep_mask)
+                    artifact = persist(source=source, selections=selections,
+                                       source_address=selection_source,
+                                       gates=gates, names=names, keep_mask=keep_mask)
+                    self._pending_ids = (artifact, selection_source)
                 except Exception as exc:  # noqa: BLE001 - retain the saved files and report the PTO error
                     logger.exception("saving the burst selection in the measurement failed")
                     error = str(exc)
@@ -607,6 +609,7 @@ class IoFeature(Feature):
         def finish(result) -> None:
             written, error = result
             logger.info("wrote %d burst-ID files to %s", len(written), folder)
+            self._register_exported_ids(selections)
             self._record_burst_ids(folder, written, selections, source, recorder)
             if error:
                 self.app.show_status(tr("Burst IDs saved; saving the selection in the measurement failed: {error}")
@@ -618,6 +621,19 @@ class IoFeature(Feature):
                          tr("Could not save the burst IDs: {error}").format(error=exc))
 
         self._run(tr("Saving Files"), tr("Saving Burst ID files..."), work, finish, fail)
+
+    def _register_exported_ids(self, selections) -> None:
+        """List the exported IDs as a *Burst IDs* dataset of the host (ChiSurf), when it has one."""
+        pending, self._pending_ids = getattr(self, "_pending_ids", None), None
+        register = getattr(self.app, "register_burst_selection", None)
+        if not pending or not pending[0] or not callable(register):
+            return
+        artifact, run = pending
+        try:
+            for entry in artifact.get("artifacts", [artifact]):
+                register(entry, run)
+        except Exception:  # noqa: BLE001 - the files are saved; say what was not
+            logger.exception("listing the exported burst IDs failed")
 
     def _record_burst_ids(self, folder: str, written, selections, source, recorder) -> None:
         """Hand the saved selection to the recorder captured with its source.
