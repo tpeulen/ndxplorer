@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 import os
 import pathlib
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -41,20 +42,32 @@ from ..utils.histogram_computation import Axis, HistogramAxes, compute_histogram
 __all__ = ["AxisState", "ExplorerModel", "Histograms", "find_parameter"]
 
 
+#: Anisotropy columns of the burst and pixel fits: ``r Scatter (G|G)``, ``r Experimental S0 (G|G)``,
+#: ``r0 (G|G)``, ``rho (G|G)``, ``rS``, ``r_scatter`` -- an ``r`` word, not ``R|R ...`` or ``R_FRET``.
+_ANISOTROPY = re.compile(r"^(r0|rho|rs|r[ _](scatter|experimental|exp)|r)(\b|$)(?!\|)")
+#: Signal columns ndX and the setup name per detector: ``S_G|G``, ``S_R|R (kHz)``, ``Sg``, ``Fy``, ``F_G|G``.
+_SIGNAL = re.compile(r"^[sf](_[a-z]\|[a-z]|[gry])(\b|$|\s)")
+#: Quality columns: the fits' 2I* deviance and its P+2S check, chi², the scatter flag, the burst search confidence.
+_QUALITY = ("2i*", "chi2", "chi²", "χ²", "chisq", "likelihood", "bifl scatter?", "confidence", "quality")
+
+
 def parameter_category(name: str) -> tuple[int, str]:
     """A display group for an existing feature; its stored name is unchanged."""
     text = str(name).lower()
-    if "anisotrop" in text or "r_scatter" in text or "r_experimental" in text:
+    if "anisotrop" in text or _ANISOTROPY.match(text):
         return 3, "🟠 Anisotropy"
+    if any(word in text for word in _QUALITY):
+        return 5, "🔴 Quality"
     if text.startswith("e_") or any(word in text for word in ("fret", "proximity", "stoichiometry", "sapp")):
         return 2, "🟢 FRET"
     if "lifetime" in text or "microtime" in text or "tau" in text or "τ" in text:
         return 0, "🟣 Lifetimes"
     if "duration" in text or "macrotime" in text or "first photon" in text or "last photon" in text:
         return 4, "🟡 Times"
-    if any(word in text for word in ("photon", "count", "intens", "prompt", "delayed", "brightness")):
+    if _SIGNAL.match(text) or any(word in text for word in ("photon", "count", "intens", "prompt", "delayed",
+                                                            "brightness")):
         return 1, "🔵 Intensity and counts"
-    return 5, "⚪ Other"
+    return 6, "⚪ Other"
 
 #: What the Qt window's axis spin boxes start at.
 DEFAULT_BINS_1D = 81

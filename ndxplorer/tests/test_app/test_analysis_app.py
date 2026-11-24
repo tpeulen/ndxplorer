@@ -45,6 +45,23 @@ def test_umap_column_rows_keep_the_feature_groups():
     assert [row["name"] for row in chooser.column_rows()] == ["Proximity Ratio"]
 
 
+def test_anisotropy_and_quality_columns_have_their_own_groups():
+    """The MLE and pixel-fit outputs are named like ``r Scatter (G|G)`` and ``2I*  (G|G)``."""
+    from ndxplorer.app.model import parameter_category
+
+    group = lambda name: parameter_category(name)[1]  # noqa: E731
+    for name in ("r Scatter (G|G)", "r Experimental S0 (R|R)", "r0 (G|G)", "rho (G|G)", "rS", "r_scatter"):
+        assert group(name) == "🟠 Anisotropy", name
+    for name in ("2I*  (G|G)", "2I*: P+2S? (G|G)", "BIFL scatter? (G|G)", "chi2r", "Confidence (sigma)"):
+        assert group(name) == "🔴 Quality", name
+    assert group("R|R Count Rate (KHz)") == "🔵 Intensity and counts"
+    for name in ("S_G|G", "S_R|R (kHz)", "Sg", "Fy"):
+        assert group(name) == "🔵 Intensity and counts", name
+    assert group("R_FRET") != "🟠 Anisotropy"
+    assert group("Tau (G|G)") == "🟣 Lifetimes"
+    assert parameter_category("First File")[0] > parameter_category("2I*  (G|G)")[0]
+
+
 def test_feature_labels_group_and_shorten_without_changing_values():
     from ndxplorer.app.model import ExplorerModel
     from ndxplorer.core.data_source import DataSource
