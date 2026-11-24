@@ -222,7 +222,11 @@ def selection_to_burst_slices(
         origins = np.full(len(rows), "", dtype=object)
     if len(roots) > 1 and any(not str(origin) for origin in origins):
         raise BurstBridgeError("Some selected bursts do not record their measurement source")
-    for root in dict.fromkeys(str(origin) for origin in origins if origin):
+    if len(origins) and bool(np.all(origins == origins[0])):
+        distinct = [origins[0]]  # one source, the usual case: no pass over every burst
+    else:
+        distinct = list(dict.fromkeys(origins.tolist()))
+    for root in dict.fromkeys(str(origin) for origin in distinct if origin):
         if Path(root).suffix.lower() != ".pto":
             continue
         # A bare PTO address opens its default photon stream. Its burst indices
@@ -232,20 +236,35 @@ def selection_to_burst_slices(
             provenance = getattr(data_source, "provenance", None) or {}
         sources = [source for source in provenance.get("sources", ())
                    if source.get("kind") in ("tttr_photon_stream", "photons", "instrument_file")]
-        file_names = {str(first_files[row]) for row, origin in zip(rows, origins) if str(origin) == root}
+        here = np.asarray(origins.astype(str) == root, dtype=bool) if len(distinct) > 1 else \
+            np.ones(len(origins), dtype=bool)
+        chosen = np.asarray(first_files[rows], dtype=object)[here]
+        file_names = ({str(chosen[0])} if len(chosen) and bool(np.all(chosen == chosen[0]))
+                      else set(map(str, dict.fromkeys(chosen.tolist()))))
         if len(sources) > 1 or len(file_names) > 1:
             raise BurstBridgeError(
                 "The selection spans multiple photon streams in one measurement container; "
                 "their photon-index spaces cannot be combined safely."
             )
-    resolved: Dict[Tuple[str, str], str] = {}
     slices: "OrderedDict[str, List[Tuple[int, int]]]" = OrderedDict()
-    for filename, a, b, origin in zip(first_files[rows], firsts, lasts, origins):
-        name = str(filename)
-        key = (name, str(origin))
-        if key not in resolved:
-            resolved[key] = resolve_source_file(name, [str(origin)] if origin else roots)
-        slices.setdefault(resolved[key], []).append((int(a), int(b)))
+    if not len(rows):
+        return slices
+    files = np.asarray(first_files[rows], dtype=object)
+    origins = np.asarray(origins, dtype=object)
+    first_list, last_list = firsts.tolist(), lasts.tolist()
+    if bool(np.all(files == files[0])) and bool(np.all(origins == origins[0])):
+        # One file of one source, the usual case: the pairs in one pass, no per-burst lookups.
+        name, origin = str(files[0]), origins[0]
+        target = resolve_source_file(name, [str(origin)] if origin else roots)
+        slices[target] = list(zip(first_list, last_list))
+        return slices
+    resolved: Dict[Tuple[str, str], str] = {}
+    for filename, a, b, origin in zip(files.tolist(), first_list, last_list, origins.tolist()):
+        key = (str(filename), str(origin))
+        target = resolved.get(key)
+        if target is None:
+            target = resolved[key] = resolve_source_file(key[0], [key[1]] if origin else roots)
+        slices.setdefault(target, []).append((a, b))
     return slices
 
 

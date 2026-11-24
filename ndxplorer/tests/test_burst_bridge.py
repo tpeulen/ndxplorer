@@ -12,8 +12,8 @@ from ndxplorer.analysis.burst_bridge import (
 from ndxplorer.core.data_source import DataSource
 
 
-def _burst_columns(drop=()):
-    """Six bursts over two files; the last straddles two files (must be dropped)."""
+def _burst_columns(drop=(), straddle=False):
+    """Five bursts over two files; with *straddle*, a sixth that spans both files."""
     columns = {
         "First File": ["a.ptu", "a.ptu", "a.ptu", "b.ptu", "b.ptu", "a.ptu"],
         "Last File": ["a.ptu", "a.ptu", "a.ptu", "b.ptu", "b.ptu", "b.ptu"],
@@ -21,6 +21,8 @@ def _burst_columns(drop=()):
         "Last Photon": np.array([40, 140, 260, 30, 90, 360], dtype=np.int64),
         "E": np.array([0.1, 0.5, 0.5, 0.9, 0.5, 0.5]),
     }
+    if not straddle:
+        columns = {k: v[:5] for k, v in columns.items()}
     return {k: v for k, v in columns.items() if k not in drop}
 
 
@@ -73,8 +75,18 @@ def test_no_selection_keeps_all_single_file_bursts():
     ds = _FakeDataSource(_burst_columns())
     slices = selection_to_burst_slices(ds, ())
     assert list(slices) == ["a.ptu", "b.ptu"]          # file order preserved
-    assert slices["a.ptu"] == [(0, 40), (100, 140), (200, 260)]  # row 5 straddles -> dropped
+    assert slices["a.ptu"] == [(0, 40), (100, 140), (200, 260)]
     assert slices["b.ptu"] == [(0, 30), (50, 90)]
+
+
+def test_a_selected_burst_spanning_two_files_is_refused_not_dropped():
+    # Dropping it would silently change the selected population.
+    with pytest.raises(BurstBridgeError, match="spanning multiple files"):
+        selection_to_burst_slices(_FakeDataSource(_burst_columns(straddle=True)), ())
+    # Gated out, it does not matter.
+    slices = selection_to_burst_slices(_FakeDataSource(_burst_columns(straddle=True), excluded_rows={5}),
+                                       [object()])
+    assert sum(len(v) for v in slices.values()) == 5
 
 
 def test_gate_excludes_masked_rows():
@@ -191,9 +203,15 @@ def test_bare_file_names_resolve_against_where_the_table_was_read_from(tmp_path)
 def test_a_container_stands_for_its_own_photons(tmp_path):
     container = tmp_path / "run.mmfdb.pto"
     container.write_bytes(b"")
-    ds = _FakeDataSource(_burst_columns())
+    one_stream = {k: v[:3] for k, v in _burst_columns().items()}  # the bursts of a.ptu
+    ds = _FakeDataSource(one_stream)
     ds.source_paths = [str(container)]
     assert set(selection_to_burst_slices(ds, ())) == {str(container)}
+    # Two photon streams in one container have separate photon indices: refused, not merged.
+    two = _FakeDataSource(_burst_columns())
+    two.source_paths = [str(container)]
+    with pytest.raises(BurstBridgeError, match="multiple photon streams"):
+        selection_to_burst_slices(two, ())
 
 
 def test_loading_remembers_where_the_table_came_from(tmp_path):
