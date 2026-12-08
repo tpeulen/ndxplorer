@@ -436,7 +436,7 @@ def predefined_equations_with_added(paths: Optional[Sequence[pathlib.Path]] = No
             continue
         try:
             with open(path, "r", encoding="utf-8") as handle:
-                entries = yaml.safe_load(handle) or []
+                entries = yaml.load(handle, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or []
         except Exception as exc:  # noqa: BLE001 - a broken file: try the next one
             logging.error("Error loading predefined equations from %s: %s", path, exc)
             continue

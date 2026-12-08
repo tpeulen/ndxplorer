@@ -316,7 +316,7 @@ def _load_yaml(path: PathLike) -> List[Any]:
     import yaml
 
     with open(path, "r", encoding="utf-8") as handle:
-        data = yaml.load(handle, Loader=yaml.FullLoader)
+        data = yaml.load(handle, Loader=getattr(yaml, "CFullLoader", yaml.FullLoader))
     return data if isinstance(data, list) else []
 
 

@@ -20,6 +20,7 @@ past it sees a retired spelling.
 """
 from __future__ import annotations
 
+import functools
 import re
 
 __all__ = ["DONOR", "ACCEPTOR", "ACCEPTOR_DIRECT", "BLUE", "TWO_COLOUR", "LEGACY", "canonical",
@@ -61,7 +62,13 @@ def to_names(column) -> str:
     finds a legacy ``.bur`` table's ``Tau (green)``); ndX shows columns as the
     table spells them.
     """
-    out = str(column)
+    return _to_names(str(column))
+
+
+@functools.lru_cache(maxsize=8192)
+def _to_names(out: str) -> str:
+    """:func:`to_names` of a string, remembered: validating the equation table asks for
+    the same hundred names once per equation (11 000 calls when a window opens)."""
     for old, new in LEGACY.items():
         out = re.sub(rf"\({old}\)", f"({new})", out, flags=re.IGNORECASE)
         out = re.sub(rf"^{old}(?= )", new, out, flags=re.IGNORECASE)

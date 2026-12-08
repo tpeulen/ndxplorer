@@ -113,7 +113,7 @@ def read_settings(path: Union[str, pathlib.Path, None] = None) -> SettingsBundle
         if fn_labels.exists():
             try:
                 with open(fn_labels, "r", encoding="utf-8") as handle:
-                    bundle.axis_labels = yaml.load(handle, Loader=yaml.FullLoader) or {}
+                    bundle.axis_labels = yaml.load(handle, Loader=getattr(yaml, "CFullLoader", yaml.FullLoader)) or {}
             except Exception as exc:
                 logging.warning("Error loading axis label settings: %s", exc)
         else:
@@ -123,7 +123,7 @@ def read_settings(path: Union[str, pathlib.Path, None] = None) -> SettingsBundle
         fn_equations = _named(settings_dir, settings["equations"])
         if fn_equations.exists():
             with open(fn_equations, "r", encoding="utf-8") as handle:
-                bundle.equations = yaml.load(handle, Loader=yaml.FullLoader) or []
+                bundle.equations = yaml.load(handle, Loader=getattr(yaml, "CFullLoader", yaml.FullLoader)) or []
             bundle.equations_path = fn_equations
             bundle.equations, added = defaults.merge_equations(bundle.equations, fn_equations)
             if added:
