@@ -21,7 +21,7 @@ import json
 import logging
 import pathlib
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 import tttrlib
 
@@ -346,6 +346,9 @@ def _burst_frames(
 
             # Discover companion tables (.bg4, .br4, .by4, .bv4, .kc4, etc.) for this primary
             # (An image table has none: maps of one grain are not joined by row.)
+            # An analysis run again with other settings is stored beside the earlier result
+            # under the same name; the last one written is joined, in the place of the first.
+            joined: Dict[Tuple[str, str], Tuple[int, int]] = {}
             for obj in objects if grain == _BURST_GRAIN else ():
                 if obj.uid == primary.uid or _grain(obj.uid) != _BURST_GRAIN:
                     continue
@@ -375,9 +378,19 @@ def _burst_frames(
                 comp_settings = _parse_json(tag(obj.uid, "_mmfdb_operation.settings_json"))
                 # Scores can be embedded in any burst table, including kc4.
                 _exclude_stale_2cde(companion, comp_settings, obj.name, provenance)
-                if companion.n_columns():
+                key = (str(obj.name), op_type)
+                if companion.n_columns() and key in joined:
+                    position, earlier = joined[key]
+                    current_frames[position] = companion
+                    provenance["artifacts"].pop(earlier, None)
+                    provenance["edges"] = [e for e in provenance["edges"] if e["target"] != earlier]
+                    joined[key] = (position, obj.uid)
+                elif companion.n_columns():
+                    joined[key] = (len(current_frames), obj.uid)
                     current_frames.append(companion)
                     all_names.append(obj.name)
+                elif key in joined:
+                    continue  # nothing usable in it: the earlier result stays
 
                 provenance["artifacts"][obj.uid] = {
                     "name": obj.name,

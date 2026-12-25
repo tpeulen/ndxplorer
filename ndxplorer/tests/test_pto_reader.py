@@ -160,3 +160,33 @@ def test_old_scores_in_primary_and_kc4_are_excluded(container):
         {"artifact": "bursts", "columns": ["ALEX-2CDE"]},
         {"artifact": "old kc4", "columns": ["FRET-2CDE"]},
     ]
+
+
+def test_of_a_repeated_analysis_the_newest_result_is_read(container):
+    """Runs of one analysis with other settings are kept beside each other under one name."""
+    path, handle = container
+    photons = handle.add("tttr_photon_stream", "ptu", "m.ptu", b"raw")
+    search = _add(handle, "burst_table", "run/bi4_bur/m.bur",
+                  _table(**{"Number of Photons": [50.0, 70.0]}), grain="burst",
+                  operation="burst_selection", parents=[photons], settings={"L": 60})
+
+    def analysis(name, setting, **columns):
+        return _add(handle, "burst_table", name, _table(**columns), grain="burst",
+                    operation="burst_variance_analysis", parents=[search],
+                    settings={"window": setting})
+
+    first = analysis("run/sva", 1, SVA=[1.0, 1.0], First=[1.0, 1.0])
+    other = analysis("run/bva", 1, BVA=[7.0, 7.0])
+    second = analysis("run/sva", 2, SVA=[2.0, 2.0])
+    unusable = analysis("run/sva", 3, SVA=[3.0, 3.0, 3.0])  # not a row per burst
+    _close(handle)
+
+    source = read_container(path)
+    assert list(source.column_values("SVA")) == [2.0, 2.0]
+    assert list(source.column_values("BVA")) == [7.0, 7.0]
+    assert not source.has_column("First")  # nothing of the replaced result is left
+    artifacts = source.provenance["artifacts"]
+    assert set(artifacts) == {search, other, second}
+    assert artifacts[second]["settings"] == {"window": 2}
+    assert {e["target"] for e in source.provenance["edges"]} == {search, other, second}
+    assert first != second != unusable
