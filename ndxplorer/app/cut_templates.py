@@ -333,6 +333,14 @@ def delete_user_template(key: str) -> bool:
     return False
 
 
+def missing_gates(model: Any, template_key: str) -> List[str]:
+    """The columns a template gates on that the table of *model* does not have."""
+    template = get_all_templates().get(template_key) or {"gates": []}
+    names = list(model.parameter_names)
+    return [str(spec.get("name") or spec["aliases"][0]) for spec in template["gates"]
+            if find_column(names, spec["aliases"]) is None]
+
+
 def apply_template(model: Any, template_key: str, *, clear_existing: bool = False) -> Tuple[int, List[str]]:
     """Apply a cut template (built-in or user-defined) to *model.gates*.
 

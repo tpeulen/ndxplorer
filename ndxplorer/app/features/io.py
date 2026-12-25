@@ -506,6 +506,11 @@ class IoFeature(Feature):
             return
         self.app.show_status(tr("Loaded {rows} rows from {name}").format(
             rows=source.size, name=pathlib.Path(paths[0]).name))
+        left_out = getattr(source, "left_out", None)
+        if left_out:
+            self._report(tr("Files left out"),
+                         tr("Not in the table, because they could not be read or do not fit the "
+                            "others: {files}").format(files=", ".join(left_out)))
         model.error = ""
         if append and model.has_data:
             if not loading.merge(model.source, source, merge_mode, warn=self._report):

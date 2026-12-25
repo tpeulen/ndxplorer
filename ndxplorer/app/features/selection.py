@@ -670,7 +670,7 @@ class SelectionFeature(Feature):
         return None
 
     def apply_cut_template(self, template_key: str, clear_existing: bool = False) -> None:
-        from ..cut_templates import apply_template, get_all_templates
+        from ..cut_templates import apply_template, get_all_templates, missing_gates
 
         templates = get_all_templates()
         tpl = templates.get(template_key)
@@ -678,9 +678,13 @@ class SelectionFeature(Feature):
             return
         added, applied_cols = apply_template(self.app.model, template_key, clear_existing=clear_existing)
         name = tr(tpl.get("label", tpl.get("name", template_key)))
-        self.status(tr("Applied cut template '{name}' ({count} gates added).").format(
-            name=name, count=added
-        ))
+        text = tr("Applied cut template '{name}' ({count} gates added).").format(
+            name=name, count=added)
+        missing = missing_gates(self.app.model, template_key)
+        if missing:
+            text += " " + tr("Not applied, the table has no such column: {columns}").format(
+                columns=", ".join(missing))
+        self.status(text)
 
     def open_templates_menu(self, x: float = 0.0, y: float = 0.0) -> None:
         from emtk.widgets.menus import MenuItem

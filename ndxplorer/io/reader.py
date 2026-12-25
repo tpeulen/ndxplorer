@@ -1,7 +1,7 @@
 # reader.py — NDXplorer Reader Module
 
 from __future__ import annotations
-from typing import List, Union, Optional, TextIO, Dict, Tuple
+from typing import Dict, Iterable, List, Optional, TextIO, Tuple, Union
 import pathlib
 import tempfile
 import zipfile
@@ -514,7 +514,13 @@ def read_csv_sampling(filenames: List[str], sep: str = '\t') -> DataSource:
 
     combined = tables.concat_rows(chains)
     tables.as_numeric(combined, fill=FILL_MISSING_VALUE)
-    return DataSource(combined)
+    return _without(DataSource(combined), skipped)
+
+
+def _without(source: DataSource, files: Iterable) -> DataSource:
+    """*source*, noting the *files* that were asked for and are not in it."""
+    source.left_out = [pathlib.Path(f).name for f in files]
+    return source
 
 
 def _sampling_chain_files(folder: pathlib.Path) -> List[pathlib.Path]:
@@ -689,6 +695,7 @@ def read_ensemble_sampling_hdf5(filenames: Union[str, List[str]]) -> DataSource:
         return DataSource()
 
     chains = []
+    skipped: List[str] = []
     chain_offset = 0
     for fn in filenames:
         try:
@@ -701,10 +708,12 @@ def read_ensemble_sampling_hdf5(filenames: Union[str, List[str]]) -> DataSource:
                     if "blobs" in f else None
         except Exception as e:
             logging.warning(f"Could not read sampling file {fn}: {e}")
+            skipped.append(str(fn))
             continue
 
         if chain.ndim != 3 or chain.size == 0:
             logging.warning(f"{fn} holds no sampled states")
+            skipped.append(str(fn))
             continue
 
         n_steps, n_walkers, n_dim = chain.shape
@@ -727,7 +736,7 @@ def read_ensemble_sampling_hdf5(filenames: Union[str, List[str]]) -> DataSource:
 
     combined = tables.concat_rows(chains)
     tables.as_numeric(combined, fill=FILL_MISSING_VALUE)
-    return DataSource(combined)
+    return _without(DataSource(combined), skipped)
 
 
 def read_hdf5_store(filename: Union[str, pathlib.Path], group: str = "/"):
@@ -870,17 +879,20 @@ def read_csv(filenames: List[str]) -> DataSource:
         return DataSource()
 
     stores: List["tttrlib.DataStore"] = []
+    read, left_out = [], []
     for fn in filenames:
         try:
             stores.append(read_csv_file(fn))
+            read.append(fn)
         except Exception as e:
             logging.warning("Could not read file %s: %s", fn, e)
+            left_out.append(fn)
 
     if not stores:
         return DataSource()
 
     if len(stores) == 1:
-        return DataSource(tables.numeric_columns_only(stores[0]))
+        return _without(DataSource(tables.numeric_columns_only(stores[0])), left_out)
 
     ncols = [s.n_columns() for s in stores]
     nrows = [s.n_rows() for s in stores]
@@ -894,11 +906,12 @@ def read_csv(filenames: List[str]) -> DataSource:
                 "Files share neither column count nor row count; merging "
                 "column-wise the files with the first file's row count."
             )
+            left_out += [f for f, n in zip(read, nrows) if n != nrows[0]]
         combined = tables.concat_columns(stores)
 
     combined = tables.numeric_columns_only(combined)
     tables.as_numeric(combined, fill=FILL_MISSING_VALUE)
-    return DataSource(combined)
+    return _without(DataSource(combined), left_out)
 
 
 # ----------------------------- helpers ---------------------------------------

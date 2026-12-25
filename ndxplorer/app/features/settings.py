@@ -698,9 +698,14 @@ class SettingsHubDialog:
             if model.has_data and self.selected_cut_template:
                 im.same_line()
                 if im.button(tr("Apply to Active Data"), (160.0, 24.0)):
-                    from ..cut_templates import apply_template
+                    from ..cut_templates import apply_template, missing_gates
                     added, _ = apply_template(model, self.selected_cut_template)
-                    self.feature.message(tr("Template Applied"), tr("Added {n} gates to selection.").format(n=added))
+                    text = tr("Added {n} gates to selection.").format(n=added)
+                    missing = missing_gates(model, self.selected_cut_template)
+                    if missing:
+                        text += " " + tr("Not applied, the table has no such column: {columns}").format(
+                            columns=", ".join(missing))
+                    self.feature.message(tr("Template Applied"), text)
 
         elif cat_id == "output_templates":
             import yaml

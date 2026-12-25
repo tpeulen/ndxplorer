@@ -379,3 +379,15 @@ def test_a_task_hands_its_result_over_once():
     assert task.wait(10.0)
     assert task.poll() and task.poll()
     assert landed == [7]
+
+
+def test_a_file_missing_from_the_table_is_named(app, tmp_path):
+    """One unreadable file of three, one that does not fit: 500 rows look like all there is."""
+    good, other, broken = (tmp_path / n for n in ("good.csv", "other.csv", "broken.csv"))
+    good.write_text("a,b\n" + "".join(f"{i},{2 * i}\n" for i in range(50)))
+    other.write_text("a,b,c\n" + "".join(f"{i},{i},{i}\n" for i in range(20)))
+    io_feature(app).load([str(good), str(other), str(broken)], "csv")
+    finish(app)
+    assert app.model.source.size == 50
+    title, text = app.message
+    assert "other.csv" in text and "broken.csv" in text and "good.csv" not in text

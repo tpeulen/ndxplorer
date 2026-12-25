@@ -36,6 +36,17 @@ def test_variance_static_gates_every_class_present():
     assert cut_templates.apply_template(model, "variance_static")[0] == 0  # not added twice
 
 
+def test_the_status_names_the_gates_the_table_has_no_column_for():
+    from types import SimpleNamespace
+
+    from ndxplorer.app.features.selection import SelectionFeature
+
+    model, said = _Model(["Number of Photons", "AVA Class G|G", "AVA Class R|G"]), []
+    feature = SimpleNamespace(app=SimpleNamespace(model=model), status=said.append)
+    SelectionFeature.apply_cut_template(feature, "ava_static")
+    assert "2 gates" in said[0] and "AVA Class R|R" in said[0]
+
+
 def test_every_template_has_a_menu_action():
     from ndxplorer.app.menus import MENUS  # noqa: F401 - the menu declares the templates
     import inspect

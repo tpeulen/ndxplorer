@@ -564,6 +564,8 @@ class DataSource:
         #: so a bare file name in a ``First File`` column can be found again.
         #: Empty for a table that was built in memory.
         self.source_paths: List[str] = []
+        #: Files that were asked for and are not in the table (the window names them).
+        self.left_out: List[str] = []
         #: Per-row source address; required when tables from different
         #: measurements are stacked and photon indices start over in each.
         self.row_source_paths: Optional[np.ndarray] = None
