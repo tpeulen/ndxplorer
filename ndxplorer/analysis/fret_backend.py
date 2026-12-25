@@ -22,6 +22,7 @@ import tttrlib
 from ..core.detector_names import ACCEPTOR, ACCEPTOR_DIRECT, DONOR
 from ..i18n import mark, tr
 from .fret_background import (ROLE_TO_BG, SOURCES, burst_durations_ms, fitted_background,
+                              is_count_rate,
                               measured_background)
 
 __all__ = ["calibrate_columns", "factors_from_constants", "constants_from_factors",
@@ -214,8 +215,7 @@ def fixed_background(table: Mapping[str, np.ndarray], start: Mapping[str, float]
         rate = float(start.get(name, 0.0))
         rates[name] = rate
         col_name = str((mapping or {}).get(role, ""))
-        is_rate = any(k in col_name.lower() for k in ("rate", "khz", "s_g|g", "s_r|g", "s_r|r", "s prompt", "s delayed"))
-        if is_rate:
+        if is_count_rate(col_name):
             counts[role] = float(rate)
             continue
         durations = burst_durations_ms(table, detector)

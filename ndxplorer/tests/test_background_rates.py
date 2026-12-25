@@ -228,3 +228,13 @@ def test_no_retired_background_names_in_the_shipped_settings():
         assert retired not in text
         assert retired.strip("'") not in constants
     assert {"Bg_G|G", "Bg_R|G", "Bg_R|R"} <= set(constants)
+
+
+@pytest.mark.parametrize("column, rate", [
+    ("G|G Count Rate (KHz)", True), ("S prompt G|G (kHz) | 616:3784", True), ("S_G|G", True),
+    ("S prompt G|G (photons) | 616:3784", False), ("S delayed R|R (photons) | 4278:7762", False),
+    ("Number of Photons (R|G)", False), ("", False)])
+def test_the_unit_says_whether_the_background_is_taken_off_as_a_rate(column, rate):
+    from ndxplorer.analysis.fret_background import is_count_rate
+
+    assert is_count_rate(column) is rate

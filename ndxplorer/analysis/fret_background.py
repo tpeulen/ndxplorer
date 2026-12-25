@@ -313,6 +313,20 @@ def stored_background_constants(container: str, run: str = "") -> Dict[str, floa
     return {background_constant(d): float(v) for d, v in rates.items() if np.isfinite(v)}
 
 
+def is_count_rate(column: str) -> bool:
+    """Whether the intensity *column* is a rate (kHz) rather than photons per burst.
+
+    A rate takes the background rate off as it is, a photon number the rate times the burst's
+    duration. The unit decides, not the name in front of it: a table has both
+    ``S prompt G|G (kHz)`` and ``S prompt G|G (photons)``. Without a unit, the names of the
+    equations' own intensities (``S_G|G``, ...) are rates.
+    """
+    name = str(column).split(" | ", 1)[0].strip().lower()
+    if "photons" in name:
+        return False
+    return "khz" in name or "rate" in name or name in ("s_g|g", "s_r|g", "s_r|r")
+
+
 def measured_background(table: Mapping[str, np.ndarray], container: str,
                         run: str = "", source: str = "run",
                         mapping: Optional[Mapping[str, str]] = None
@@ -348,8 +362,7 @@ def measured_background(table: Mapping[str, np.ndarray], container: str,
             continue
         out_rates[ROLE_TO_BG[role]] = float(value)
         col_name = str((mapping or {}).get(role, ""))
-        is_rate = any(k in col_name.lower() for k in ("rate", "khz", "s_g|g", "s_r|g", "s_r|r", "s prompt", "s delayed"))
-        if is_rate:
+        if is_count_rate(col_name):
             counts[role] = float(value)
             continue
         durations = burst_durations_ms(table, detector)
