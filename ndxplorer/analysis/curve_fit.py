@@ -13,7 +13,7 @@ lets that curve be **fitted**, against either of the two things on screen:
     are a *distribution* of one axis, such as a Gaussian on E.
 
 Either way the equation is evaluated exactly as the overlay draws it and
-optimised by ``chisurf.core.math.numerics.least_squares``, so the same safe formula that
+optimised by least squares, so the same safe formula that
 draws the overlay also drives the fit.
 
 The fit's parameters are seeded from the curve's own
@@ -35,8 +35,9 @@ edit fix/free, ``run`` repeatedly). :func:`fit_equation_to_marginal` and
 :func:`fit_equation_to_histogram` are the one-shot conveniences used by the
 no-dialog path and the tests.
 
-Qt-free and headless-testable: numpy, and chisurf's least squares
-(``chisurf.core.math.numerics``, solved by IMP.bff) for the fit itself.
+Qt-free and headless-testable: numpy, and for the fit itself ChiSurf's least squares
+(``chisurf.core.math.numerics``, solved by IMP.bff) or, without ChiSurf, nDXplorer's own
+(:mod:`ndxplorer.core.least_squares`).
 """
 
 from __future__ import annotations
@@ -565,7 +566,10 @@ def _least_squares(
     diff_step: Optional[float] = None,
 ):
     """Run a bounded least-squares fit over parameters with armed bounds."""
-    from chisurf.core.math.numerics import least_squares
+    try:
+        from chisurf.core.math.numerics import least_squares
+    except ImportError:  # no ChiSurf, or no IMP.bff under it
+        from ..core.least_squares import least_squares
 
     start = np.array([float(p.value) for p in variables], dtype=float)
     lower, upper = _bounds_of(variables)
