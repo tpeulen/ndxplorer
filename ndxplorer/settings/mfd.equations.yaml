@@ -103,10 +103,12 @@
     'Epr'
 - Proximity ratio: >-
     'E'
+# Nothing is cut at 0 or 1. Where background, leakage and direct excitation leave no signal
+# (acceptor-only bursts) there is no E: positive() makes it missing.
+- FRET efficiency: >-
+    'Fr' / positive('Fr' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg')
 - FRET efficiency: >-
     (1.+ 'Fd/Fa' * 'PhiA' / 'PhiD')**(-1.0)
-- FRET efficiency: >-
-    'Fr' / ('Fr' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg')
 - FRET efficiency: >-
     'Proximity ratio'
 - R_FRET: >-

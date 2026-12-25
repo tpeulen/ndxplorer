@@ -382,12 +382,12 @@ def test_mfd_top_views_split_fret_populations():
     """E against a lifetime/variance indicator: donor-only and two FRET species apart."""
     rows = top_pairs(MFD, 5)
     pairs = [{r.payload["x"], r.payload["y"]} for r in rows]
-    # the donor and acceptor rates tell the species apart as their ratio does; (1-E)*E is E
-    # folded at 0.5, where the bursts without FRET scatter around 0 (they were all cut to 0)
-    fret = {"FRET efficiency", "(1-E)*E", "Proximity ratio", "Sg/Sr", "Sg", "Sr", "(1-E)*E_tau"}
+    # the donor and acceptor rates tell the species apart as their ratio does
+    fret = {"FRET efficiency", "Proximity ratio", "Sg/Sr", "Sg", "Sr", "(1-E)*E_tau"}
     assert all(p & fret for p in pairs), pairs
-    assert any(p & fret and p & {"Tau (G|G)", "Var(E)", "(1-E)*E_tau"} for p in pairs), pairs
+    assert {"FRET efficiency", "Tau (G|G)"} in pairs[:2], pairs
     assert all(int(r.cells[-1]) >= 2 for r in rows)
+    assert int(rows[pairs.index({"FRET efficiency", "Tau (G|G)"})].cells[-1]) == 3
     clocks = {"First Photon", "Mean Macro Time (s)"}
     assert not any(p & clocks for p in pairs)
 
@@ -396,17 +396,19 @@ def test_mfd_top_views_split_fret_populations():
 def test_alex_top_view_is_e_vs_s():
     rows = top_pairs(ALEX, 5)
     pairs = [{r.payload["x"], r.payload["y"]} for r in rows]
-    # E as the proximity ratio or corrected for the background: the same view of the data
-    assert pairs[0] in ({"Stoichiometry", "Proximity ratio"},
-                        {"Stoichiometry", "FRET efficiency"}), pairs
-    assert int(rows[0].cells[-1]) >= 3, "donor-only, FRET and acceptor-only"
-    assert {"Stoichiometry", "FRET efficiency"} in pairs, pairs
+    # E as the proximity ratio or corrected: the same view of the data. The sensitised rate
+    # against S separates the same classes and may come before them.
+    for view in ({"Stoichiometry", "Proximity ratio"}, {"Stoichiometry", "FRET efficiency"}):
+        assert view in pairs[:3], pairs
+        assert int(rows[pairs.index(view)].cells[-1]) >= 3, "donor-only, FRET and acceptor-only"
 
 
 @pytest.mark.skipif(not ALEX.is_file(), reason="cal1 ALEX .pto not present")
-def test_alex_s_vs_pr_islands_are_four_clusters():
-    """S vs PR (an alias of E, looked up through it): donor-only, two FRET
-    species and acceptor-only as clusters 0-3 of every burst."""
+def test_alex_s_vs_pr_islands_are_the_species_of_the_sample():
+    """S vs PR of a mixture of three DNA rulers (8, 18 and 33 bp between the dyes): each is a
+    cluster of its own, beside donor-only and acceptor-only.
+
+    Acceptor-only bursts have only a few photons in the ratio, so theirs may be more than one."""
     from ndxplorer.analysis.projection_rank_model import ProjectionRankModel, build_context
 
     source, axes = real_source(ALEX)
@@ -418,8 +420,13 @@ def test_alex_s_vs_pr_islands_are_four_clusters():
     found = model.island_clusters(names, source.column_values)
     cores = model.island_clusters(names, source.column_values, "cores")
     for f in (found, cores):
-        assert f is not None and f.count in (3, 4)
+        assert f is not None and f.count in (5, 6)
         assert f.labels.size == source.size
+        s, pr = (np.array([np.median(source.column_values(n)[f.labels == k])
+                           for k in range(f.count)]) for n in names)
+        fret = (s > 0.4) & (s < 0.75)
+        assert np.sort(pr[fret]) == pytest.approx([0.19, 0.43, 0.77], abs=0.05)
+        assert np.sum(s > 0.85) == 1 and 1 <= np.sum(s < 0.25) <= 2
         sizes = [int(np.sum(f.labels == k)) for k in range(f.count)]
         assert sizes == sorted(sizes, reverse=True) and min(sizes) > 0
     # whole islands: all but the ridges and the outliers/missing (~6 %)

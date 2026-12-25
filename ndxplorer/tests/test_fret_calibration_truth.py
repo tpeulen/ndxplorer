@@ -275,6 +275,25 @@ def test_the_windows_efficiency_is_the_calibrated_one(mode):
     assert np.min(shown[kind == 0]) < 0  # the lower half of the population is still there
 
 
+def test_without_donor_and_sensitised_signal_there_is_no_efficiency():
+    """An acceptor-only burst whose corrected photons cancel has no E: missing, not 4.5e15."""
+    from ndxplorer.core.data_source import DataSource
+
+    # alpha 0.1, delta 0.07: 3 - 0.1 * 3 - 0.07 * 81.43 = -3 -> the sum is 0 up to rounding
+    table = {"Duration (ms)": np.full(3, 1.0),
+             "Number of Photons (G|G)": np.array([3.0, 30.0, 0.0]),
+             "Number of Photons (R|G)": np.array([3.0, 33.0, 5.0]),
+             "Number of Photons (R|R)": np.array([5.7 / 0.07, 0.0, 100.0])}
+    source = DataSource.from_columns(table)
+    equations = yaml.safe_load((SETTINGS / "mfd.equations.yaml").read_text(encoding="utf-8"))
+    source.compute_columns(constants=dict(WINDOW, **{
+        "Bg_G|G": 0.0, "Bg_R|G": 0.0, "Bg_R|R": 0.0, "alpha": 0.1, "beta": 0.07, "r": 1.0,
+        "gG/gR": 1.0, "PhiA": 1.0, "PhiD": 1.0}), equations=equations)
+    e = source.column_values("FRET efficiency")
+    assert np.isnan(e[0]) and np.isnan(e[2])  # 5 - 0.07 * 100 = -2: less than nothing
+    assert e[1] == pytest.approx(0.5)
+
+
 def test_the_window_uses_the_gamma_of_each_population(tmp_path, monkeypatch):
     """Per-population gammas are read by the equations too: E 0.3 and 0.7, not 0.37 and 0.86."""
     pytest.importorskip("emtk.pil_painter")

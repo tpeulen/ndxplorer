@@ -86,8 +86,6 @@ CURVE_ETA = 0.95
 CLOCK_SHARE = 0.9
 #: Bins of the conditioning variable in :func:`correlation_ratio`.
 ETA_BINS = 32
-#: A fold's inverse dependence stays below this.
-_FOLD_INVERSE = 0.9
 
 #: key -> (caption, needs class labels, ranks pairs, ranks single columns).
 #: The panel offers them in this order; the first is the default.
@@ -914,7 +912,7 @@ class ColumnSet:
                 if other == name:
                     continue
                 if self.eta(name, other) >= FUNCTION_ETA and \
-                        self.eta(other, name) < _FOLD_INVERSE:
+                        self.eta(other, name) < FUNCTION_ETA:
                     self.left_out[name] = f"a fold of {other}"
                     break
 

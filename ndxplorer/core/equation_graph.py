@@ -45,7 +45,15 @@ _ALLOWED_NODES = (
     ast.Call, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod,
     ast.USub, ast.UAdd,
 )
-_ALLOWED_FUNCS = {"abs", "maximum", "minimum", "clip", "sqrt", "exp", "log"}
+_ALLOWED_FUNCS = {"abs", "maximum", "minimum", "clip", "sqrt", "exp", "log", "positive"}
+
+
+def _positive(x):
+    """*x* where it is above zero (by more than the rounding of a difference), else missing."""
+    x = np.asarray(x, dtype=float)
+    return np.where(x > 1e-9, x, np.nan)
+
+
 _EVAL_GLOBALS = {
     "__builtins__": {},
     "abs": np.abs,
@@ -55,6 +63,7 @@ _EVAL_GLOBALS = {
     "sqrt": np.sqrt,
     "exp": np.exp,
     "log": np.log,
+    "positive": _positive,
 }
 
 

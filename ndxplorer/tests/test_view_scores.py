@@ -321,6 +321,19 @@ def test_flags_clocks_aliases_and_folds_are_set_aside():
     assert columns.matrix(columns.names).shape == (n, 2)
 
 
+def test_a_function_of_e_is_no_view_of_its_own_where_most_bursts_have_no_fret():
+    """(1-E)*E says nothing E does not: with E of the donor-only bursts scattering around 0 it
+    is nearly, not quite, reversible, and was ranked (first) as a quantity of its own."""
+    rng = np.random.default_rng(3)
+    e = np.concatenate([rng.normal(0.0, 0.05, 6000), rng.normal(0.35, 0.06, 2500),
+                        rng.normal(0.7, 0.06, 1500)])
+    columns = ColumnSet(RankingTable({"E": e, "(1-E)*E": (1 - e) * e,
+                                      "tau": rng.gamma(4, 1, len(e))}))
+    assert 0.9 < columns.eta("E", "(1-E)*E") < 0.98  # the gap between "fold" and "the same"
+    assert columns.left_out["(1-E)*E"] == "a fold of E"
+    assert sorted(columns.names) == ["E", "tau"]
+
+
 def test_a_curve_is_not_a_cloud():
     rng = np.random.default_rng(7)
     x = rng.normal(size=2000)
