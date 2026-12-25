@@ -502,6 +502,23 @@ def compute_values_ast(
     )
 
 
+def chosen_inputs(equations: Sequence[Dict[str, str]], columns: Sequence[str],
+                  constants) -> Dict[str, Tuple[str, ...]]:
+    """``{output: the names its expression reads}`` for a table with *columns*.
+
+    Of an output defined more than once, the alternative that is computed counts: it says
+    whether a "FRET efficiency" is a corrected one or stands in for the proximity ratio.
+    """
+    keys = list(constants.keys()) + [k for k in constant_vectors(constants) if k not in constants]
+    key = _graph_key(equations, columns, keys)
+    graph = _GRAPH_CACHE.get(key)
+    if graph is None:
+        graph = EquationGraph(equations, columns, keys)
+        with _GRAPH_LOCK:
+            _GRAPH_CACHE[key] = graph
+    return {str(e.out_key): tuple(e.refs) for e in graph._ordered}
+
+
 def constant_vectors(constants) -> Dict[str, Any]:
     """The vector constants of a constants mapping (``{}`` when all are scalars).
 

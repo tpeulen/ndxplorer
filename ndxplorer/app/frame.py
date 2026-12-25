@@ -331,7 +331,8 @@ class NdxApp:
             axes = line.get("axes")
             if not axes:
                 continue
-            resolved = {key: resolve_axis(self.model.parameter_names, axes.get(key, ""))
+            computed = getattr(self.model.source, "computed_columns", {})
+            resolved = {key: resolve_axis(self.model.parameter_names, axes.get(key, ""), computed)
                         for key in ("x", "y")}
             if not all(resolved.values()) or resolved["x"] == resolved["y"]:
                 raise ValueError(f"Cannot use overlay axes {axes!r}: select explicit, distinct "

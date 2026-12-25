@@ -83,8 +83,8 @@ def test_axis_hints_select_the_projection_before_drawing(app):
         ({"Tau (green)": TAU, "FRET efficiency": E},
          ("Tau (green)", "FRET efficiency")),
         ({"tau_f (ns)": TAU, "E": E}, ("tau_f (ns)", "E")),
-        ({"tau_x (ns)": TAU, "FRET efficiency(PIE)": E},
-         ("tau_x (ns)", "FRET efficiency(PIE)")),
+        ({"tau_x (ns)": TAU, "FRET efficiency (corrected)": E},
+         ("tau_x (ns)", "FRET efficiency (corrected)")),
     ],
 )
 def test_provider_quantity_names_resolve_to_table_columns(app, columns, expected):

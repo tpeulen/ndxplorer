@@ -96,7 +96,7 @@ def test_the_pto_map_holds_every_burst_inside_both_ranges():
 
     model = ExplorerModel()
     assert model.open(str(PTO))
-    model.set_parameter("x", "Stoichiometry (PIE)")
+    model.set_parameter("x", "Stoichiometry")
     model.set_parameter("y", "FRET efficiency")
     model.y.lo, model.y.hi = -0.93, 1.49
     model.invalidate()
@@ -104,7 +104,7 @@ def test_the_pto_map_holds_every_burst_inside_both_ranges():
     H = model.histograms.H
     assert H.shape == (model.y.bins_2d, model.x.bins_2d)
 
-    x = np.asarray(model.source.column_values("Stoichiometry (PIE)"), dtype=np.float64)
+    x = np.asarray(model.source.column_values("Stoichiometry"), dtype=np.float64)
     y = np.asarray(model.source.column_values("FRET efficiency"), dtype=np.float64)
     finite = np.isfinite(x) & np.isfinite(y)
     expected, _, _ = np.histogram2d(

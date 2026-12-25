@@ -14,13 +14,15 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .equation_graph import _ALLOWED_FUNCS, validate_equation
+from .equation_graph import _ALLOWED_FUNCS, _parse_expression, validate_equation
 
-__all__ = ["OK_MARK", "BAD_MARK", "EquationTable", "validate_rows", "summary",
+__all__ = ["OK_MARK", "BAD_MARK", "UNUSED_MARK", "EquationTable", "validate_rows", "summary",
            "allowed_functions"]
 
 OK_MARK = "✓"
 BAD_MARK = "✗"
+#: an alternative definition this table has no columns for: another one of the output is used
+UNUSED_MARK = "–"
 
 
 def allowed_functions() -> List[str]:
@@ -32,14 +34,15 @@ def validate_rows(rows: Sequence[dict], columns: Iterable[str] = (),
                   constants: Iterable[str] = ()) -> int:
     """Mark every row ``ok``/``message``/``status``; returns how many are bad.
 
-    An output may reference any other output: the engine orders them.
+    An output may reference any other output: the engine orders them. It may also be defined
+    more than once, as alternatives for tables with different columns: one that names a column
+    this table lacks is no problem as long as another definition of the same output holds.
     """
     from ..i18n import tr
 
     columns, constants = list(columns), list(constants)
     outputs = [str(r.get("output", "")).strip() for r in rows]
     outputs = [o for o in outputs if o]
-    bad = 0
     for row in rows:
         name = str(row.get("output", "")).strip()
         ok, message = validate_equation(str(row.get("expression", "")).strip(), columns,
@@ -48,9 +51,22 @@ def validate_rows(rows: Sequence[dict], columns: Iterable[str] = (),
             ok, message = False, tr("missing output name")
         row["ok"] = bool(ok)
         row["message"] = "" if ok else (message or tr("invalid"))
-        row["status"] = OK_MARK if ok else BAD_MARK
-        bad += 0 if ok else 1
-    return bad
+    holds = {str(row.get("output", "")).strip() for row in rows if row["ok"]}
+    for row in rows:
+        row["status"] = OK_MARK if row["ok"] else BAD_MARK
+        if not row["ok"] and str(row.get("output", "")).strip() in holds and _parses(row):
+            row["ok"], row["status"] = True, UNUSED_MARK
+            row["message"] = tr("not used here: {reason}").format(reason=row["message"])
+    return sum(1 for row in rows if not row["ok"])
+
+
+def _parses(row: dict) -> bool:
+    """Whether the row's expression is a formula at all (it may still name unknown columns)."""
+    try:
+        _parse_expression(str(row.get("expression", "")).strip())
+    except Exception:  # noqa: BLE001 - a syntax error, or something the whitelist refuses
+        return False
+    return True
 
 
 def summary(total: int, bad: int) -> str:

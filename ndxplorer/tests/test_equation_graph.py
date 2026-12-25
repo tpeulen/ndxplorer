@@ -157,3 +157,25 @@ def test_validate_equation_flags_empty():
 
 if __name__ == "__main__":  # pragma: no cover
     pytest.main([__file__, "-q"])
+
+
+def test_an_alternative_the_table_cannot_use_is_no_problem():
+    """An output with two definitions: the one whose columns are missing is only not used."""
+    from ndxplorer.core.equation_table import validate_rows
+
+    rows = [{"output": "Rate", "expression": "'Count rate'"},
+            {"output": "Rate", "expression": "'Photons' / 'Duration'"},
+            {"output": "Other", "expression": "'Nowhere'"},
+            {"output": "Rate", "expression": "'Photons' /"}]
+    assert validate_rows(rows, ["Photons", "Duration"]) == 2
+    assert [row["ok"] for row in rows] == [True, True, False, False]
+    assert [row["status"] for row in rows] == ["–", "✓", "✗", "✗"]
+    assert "Count rate" in rows[0]["message"]  # and it says why
+
+
+def test_chosen_inputs_names_the_alternative_that_is_computed():
+    from ndxplorer.core.equation_graph import chosen_inputs
+
+    equations = [{"E": "'Fr' / 'F'"}, {"E": "'Ratio'"}]
+    assert chosen_inputs(equations, ["Fr", "F", "Ratio"], {}) == {"E": ("Fr", "F")}
+    assert chosen_inputs(equations, ["Ratio"], {}) == {"E": ("Ratio",)}

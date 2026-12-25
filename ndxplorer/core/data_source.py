@@ -558,6 +558,8 @@ class DataSource:
                  is_computed: bool = False):
         self._store = store if store is not None else tttrlib.DataStore()
         self.is_computed = is_computed
+        #: the columns the equations added (not those the table came with), and what each reads
+        self.computed_columns: Dict[str, Tuple[str, ...]] = {}
         #: Where the table was read from (files and folders as chosen, absolute),
         #: so a bare file name in a ``First File`` column can be found again.
         #: Empty for a table that was built in memory.
@@ -811,6 +813,7 @@ class DataSource:
             rows = np.flatnonzero(rows)
         taken = self._store.take(np.ascontiguousarray(rows, dtype=np.int32))
         source = DataSource(taken, is_computed=self.is_computed)
+        source.computed_columns = dict(self.computed_columns)
         source.source_paths = list(self.source_paths)
         source.source_runs = dict(self.source_runs)
         source.source_provenances = dict(self.source_provenances)
@@ -824,6 +827,7 @@ class DataSource:
     def copy(self) -> "DataSource":
         """An independent copy of the table, without its row selection."""
         source = DataSource(self._store.copy(), is_computed=self.is_computed)
+        source.computed_columns = dict(self.computed_columns)
         source.source_paths = list(self.source_paths)
         source.source_runs = dict(self.source_runs)
         source.source_provenances = dict(self.source_provenances)
@@ -848,6 +852,8 @@ class DataSource:
         """Evaluate the equations into the store; returns the columns written."""
         self._drop_gate_scratch()
         n_before = self._store.n_columns()
+        measured = [name for name in (self._store.column(i).name() for i in range(n_before))
+                    if name not in self.computed_columns]
         computed = compute_values(
             store=self._store,
             constants=constants,
@@ -857,6 +863,12 @@ class DataSource:
             targets=targets,
         )
         self.is_computed = True
+        added = set(computed) - set(measured)
+        if added:
+            from .equation_graph import chosen_inputs
+
+            inputs = chosen_inputs(equations or [], measured, constants or {})
+            self.computed_columns.update({name: inputs.get(name, ()) for name in added})
         if self._store.n_columns() != n_before:
             self._structure_changed()
         else:

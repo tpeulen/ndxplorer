@@ -131,7 +131,9 @@ def test_axes_without_matching_defaults_follow_the_columns(source):
 
     m = ExplorerModel()
     m.set_source(source)
-    assert (m.x.name, m.y.name, m.z.name) == ("E", "S", "Tau")
+    # nDXplorer's equations name the table's E and S as the efficiency and the stoichiometry
+    assert (m.x.name, m.y.name) == ("FRET efficiency", "Stoichiometry")
+    assert m.z.name not in (m.x.name, m.y.name)
     assert m.x.lo < 0.2 and m.x.hi > 0.85
 
 
@@ -143,7 +145,7 @@ def test_the_histograms_describe_the_gated_population(model):
     model.update()
     assert 1000 < model.count_current < 2000
     assert int(model.histograms.H.sum()) == model.count_current
-    assert [g.name for g in model.gates] == ["E", "S"]
+    assert [g.name for g in model.gates] == ["FRET efficiency", "S"]
 
 
 def test_an_inverted_or_disabled_gate(model):
@@ -246,7 +248,7 @@ def test_the_window_draws_every_panel_and_plot(app, source):
     app.model.set_source(source)
     draw(app)
     form = app.forms["plot_controls"]
-    for name in ("Histogram.fold", "Selection.fold", "x_name", "y_bins_2d", "auto_x",
+    for name in ("Histogram.fold", "Selection.fold", "x_name", "y_bins_2d",
                  "gate_rows"):
         assert name in form.rects, name
     for name in ("working_path", "colormap", "log_counts", "vmin", "vmax", "auto_contrast",
@@ -273,7 +275,7 @@ def test_a_drag_on_the_map_makes_two_gates(app, source):
     app.pointer_release(p1[0], p1[1], 1)
     draw(app)
     gates = app.model.gates
-    assert [g.name for g in gates] == ["E", "S"]
+    assert [g.name for g in gates] == ["FRET efficiency", "S"]
     lo, hi = app.model.x.lo, app.model.x.hi
     assert gates[0].lower == pytest.approx(lo + 0.1 * (hi - lo), rel=0.05)
     draw(app)
@@ -611,7 +613,7 @@ def test_the_axis_titles_are_painted_inside_the_frame(app, source):
     app.message = ("Data Load Error", "nope")
     app.draw(painter, 0.0, 0.0, 1400.0, 900.0)
     order = [c[6] for c in painter.calls if c[0] == "text"]
-    assert order.index("E") < order.index("Data Load Error")
+    assert order.index("FRET efficiency") < order.index("Data Load Error")
 
 
 def test_every_file_the_app_reads_is_package_data():

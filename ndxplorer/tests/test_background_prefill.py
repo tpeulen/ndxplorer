@@ -176,7 +176,7 @@ def test_opening_the_run_prefills_the_parameters(container, tmp_path, monkeypatc
 
 
 # ------------------------------------------------------------- settings folders
-def _old_settings(folder: pathlib.Path, days_old: int = 30):
+def _old_settings(folder: pathlib.Path, written: str = "2026-10-01"):
     """A settings folder seeded before the background became ``Bg_<detector>``."""
     from ndxplorer.settings import defaults
 
@@ -187,7 +187,7 @@ def _old_settings(folder: pathlib.Path, days_old: int = 30):
         {"gG/gR": 0.7, "Bg": 1.2, "Br": 0.6, "By": 0.6, "n_bg": 0.0, "g_bg": 0.0, "PhiA": 0.3}))
     (folder / "mfd.equations.yaml").write_text(
         "- Fg: >-\n    'Sg' - 'Bg'\n- Mine: >-\n    'Fg' * 2\n")
-    old = time.time() - days_old * 86400
+    old = time.mktime(time.strptime(written, "%Y-%m-%d"))
     for f in folder.iterdir():
         os.utime(f, (old, old))
     return folder / "mfd.settings.json"
@@ -200,7 +200,8 @@ def test_an_old_settings_folder_takes_the_rewritten_equations(tmp_path):
     equations = {next(iter(e)): next(iter(e.values())) for e in bundle.equations}
     assert "'Bg_G|G' * 'Duration (ms)'" in equations["Fg"]
     assert equations["Mine"] == "'Fg' * 2"  # the user's own stays
-    assert [next(iter(e)) for e in bundle.equations][:2] == ["Fg", "Mine"]  # and its order
+    names = list(dict.fromkeys(next(iter(e)) for e in bundle.equations))  # "Fg" has alternatives
+    assert names[:2] == ["Fg", "Mine"]  # and its order
     assert bundle.constants["gG/gR"] == 0.7  # the user's values stay
     assert not {"Bg", "Br", "By", "n_bg", "g_bg"} & set(bundle.constants)
     assert bundle.constants["Bg_G|G"] == 0.0
@@ -217,4 +218,5 @@ def test_a_folder_saved_since_keeps_its_own_definitions(tmp_path):
         os.utime(f, (tomorrow, tomorrow))
     bundle = read_settings(path)
     equations = {next(iter(e)): next(iter(e.values())) for e in bundle.equations}
-    assert equations["Fg"] == "'Sg' - 'Bg'"
+    # its own formula, with the background under the constant's present name
+    assert equations["Fg"] == "'Sg' - 'Bg_G|G'"

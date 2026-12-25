@@ -241,9 +241,10 @@ def test_separation_is_the_default_and_its_islands_colour_the_map(app):
         if model.run_state == RunState.Done:
             break
     assert model.run_state == RunState.Done
-    assert {model.rows[0]["name0"], model.rows[0]["name1"]} == {"E", "S"}
+    assert {model.rows[0]["name0"], model.rows[0]["name1"]} == {
+        "FRET efficiency", "Stoichiometry"}
     assert model.rows[0]["name2"] == "2"
-    assert {app.model.x.name, app.model.y.name} == {"E", "S"}
+    assert {app.model.x.name, app.model.y.name} == {"FRET efficiency", "Stoichiometry"}
     values = app.model.map_values()
     assert f.map_image(values) is None, "off until asked for"
     model.show_islands = True
@@ -310,7 +311,7 @@ def test_islands_become_the_clusters_of_every_burst(app):
     and the Cluster spin box then shows one island."""
     source, truth = _three_islands()
     f, model = _ranked(app, source)
-    assert {app.model.x.name, app.model.y.name} == {"E", "S"}
+    assert {app.model.x.name, app.model.y.name} == {"FRET efficiency", "Stoichiometry"}
     assert model.clusters_available and not model.use_islands_hidden
     analysis = next(a for a in app.features if a.name == "analysis")
     model.show_islands = True

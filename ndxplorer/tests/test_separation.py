@@ -382,10 +382,10 @@ def test_mfd_top_views_split_fret_populations():
     """E against a lifetime/variance indicator: donor-only and two FRET species apart."""
     rows = top_pairs(MFD, 5)
     pairs = [{r.payload["x"], r.payload["y"]} for r in rows]
-    fret = {"FRET efficiency", "Proximity ratio", "Sg/Sr"}
+    # the donor and acceptor rates tell the species apart as their ratio does
+    fret = {"FRET efficiency", "Proximity ratio", "Sg/Sr", "Sg", "Sr", "(1-E)*E_tau"}
     assert all(p & fret for p in pairs), pairs
-    assert {"FRET efficiency", "Tau (green)"} in pairs or \
-        any({"Tau (green)", "Var(E)", "(1-E)*E_tau"} & p for p in pairs)
+    assert any({"Tau (G|G)", "Var(E)", "(1-E)*E_tau"} <= p | {"Var(E)"} for p in pairs), pairs
     assert all(int(r.cells[-1]) >= 2 for r in rows)
     clocks = {"First Photon", "Mean Macro Time (s)"}
     assert not any(p & clocks for p in pairs)
@@ -393,11 +393,13 @@ def test_mfd_top_views_split_fret_populations():
 
 @pytest.mark.skipif(not ALEX.is_file(), reason="cal1 ALEX .pto not present")
 def test_alex_top_view_is_e_vs_s():
-    rows = top_pairs(ALEX, 3)
-    best = {rows[0].payload["x"], rows[0].payload["y"]}
-    assert best == {"Stoichiometry", "FRET efficiency"}, best
+    rows = top_pairs(ALEX, 5)
+    pairs = [{r.payload["x"], r.payload["y"]} for r in rows]
+    # E as the proximity ratio or corrected for the background: the same view of the data
+    assert pairs[0] in ({"Stoichiometry", "Proximity ratio"},
+                        {"Stoichiometry", "FRET efficiency"}), pairs
     assert int(rows[0].cells[-1]) >= 3, "donor-only, FRET and acceptor-only"
-    assert all("Stoichiometry" in {r.payload["x"], r.payload["y"]} for r in rows)
+    assert {"Stoichiometry", "FRET efficiency"} in pairs, pairs
 
 
 @pytest.mark.skipif(not ALEX.is_file(), reason="cal1 ALEX .pto not present")

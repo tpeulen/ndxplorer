@@ -221,7 +221,7 @@ def test_view_equations_reaches_the_equations_tab(app):
     # Equations relocated to Settings Hub, action opens settings hub or equations panel
     assert app.run_action("toggle_equations")
     draw(app)
-    assert f.equations.status_text() == "75 equation(s), all valid"
+    assert f.equations.status_text() == "89 equation(s), 1 with problems"
 
 
 def test_a_bad_equation_is_marked_and_apply_recomputes(app):
@@ -229,7 +229,10 @@ def test_a_bad_equation_is_marked_and_apply_recomputes(app):
     panel = f.equations
     row = next(r for r in panel.rows() if r["output"] == "Proximity ratio")
     panel.edit_row(row, "expression", "'Sr' / 'nope'")
-    assert row["status"] == "✗" and "nope" in row["message"]
+    # the output has other definitions, so this one is not used; it shows, and says why
+    assert row["status"] == "–" and "nope" in row["message"]
+    panel.edit_row(row, "expression", "'Sr' /")
+    assert row["status"] == "✗"
     panel.edit_row(row, "expression", "2 * 'Sr' / ('Sg' + 'Sr')")
     panel.apply_equations()
     pr, sg, sr = column(app, "Proximity ratio"), column(app, "Sg"), column(app, "Sr")
@@ -256,7 +259,7 @@ def test_the_table_editor_stages_edits_and_apply_writes_them(app):
     app.run_action("show_data")
     editor = f.window
     draw(app)
-    assert editor.status_text() == "12,237 rows × 59 columns"
+    assert editor.status_text() == "12,237 rows × 64 columns"
     first = app.model.source.column_values("Number of Photons")[0]
     editor.edit_cell(0, "Number of Photons", first + 1000)
     assert app.model.source.column_values("Number of Photons")[0] == first   # staged

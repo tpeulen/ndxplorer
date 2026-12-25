@@ -15,126 +15,147 @@
 # of the per-detector count rates are not: each rate is divided by its own
 # detector's span.
 # =====================================================================
-- Sg: >-
+# =====================================================================
+# smFRET count rates, efficiencies & stoichiometry
+# S is count rate (kHz), B is background count rate (kHz).
+# Intensity-wise PIE and ALEX are identical: S_G|G (DD), S_R|G (DA), S_R|R (AA).
+# =====================================================================
+- S_G|G: >-
+    'S prompt G|G (kHz)'
+- S_G|G: >-
     'G|G Count Rate (KHz)'
-- Sr: >-
+- S_G|G: >-
+    'Number of Photons (G|G)' / 'Duration (ms)'
+- S_G|G: >-
+    'S prompt G|G (photons)' / 'Duration (ms)'
+- S_G|G: >-
+    'F_Dexc_Dem' / 'Duration (ms)'
+- S_G|G: >-
+    'S_G|G'
+
+- S_R|G: >-
+    'S prompt R|G (kHz)'
+- S_R|G: >-
     'R|G Count Rate (KHz)'
+- S_R|G: >-
+    'Number of Photons (R|G)' / 'Duration (ms)'
+- S_R|G: >-
+    'S prompt R|G (photons)' / 'Duration (ms)'
+- S_R|G: >-
+    'F_Dexc_Aem' / 'Duration (ms)'
+- S_R|G: >-
+    'S_R|G'
+
+- S_R|R: >-
+    'S delayed R|R (kHz)'
+- S_R|R: >-
+    'R|R Count Rate (KHz)'
+- S_R|R: >-
+    'Number of Photons (R|R)' / 'Duration (ms)'
+- S_R|R: >-
+    'S delayed R|R (photons)' / 'Duration (ms)'
+- S_R|R: >-
+    'F_Aexc_Aem' / 'Duration (ms)'
+- S_R|R: >-
+    'S_R|R'
+
+# Aliases:
+- Sg: >-
+    'S_G|G'
+- Sr: >-
+    'S_R|G'
+- Sy: >-
+    'S_R|R'
+- S_G|G (kHz): >-
+    'S_G|G'
+- S_R|G (kHz): >-
+    'S_R|G'
+- S_R|R (kHz): >-
+    'S_R|R'
 - Sg/Sr: >-
-    'Number of Photons (G|G)' / 'Number of Photons (R|G)'
-- Proximity ratio: >-
-    'Number of Photons (R|G)' / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')
+    'S_G|G' / 'S_R|G'
+
+# Background & spectral crosstalk corrected count rates:
 - Fg: >-
-    'Number of Photons (G|G)' - 'Bg_G|G' * 'Duration (ms)'
-# The leakage is a fraction of the donor's fluorescence, so of Fg (the background
-# on G|G does not leak into R|G).
+    maximum(0.0, 'S_G|G' - 'Bg_G|G')
+- Fy: >-
+    maximum(0.0, 'S_R|R' - 'Bg_R|R')
 - Fr: >-
-    'Number of Photons (R|G)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg'
+    maximum(0.0, 'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg' - 'beta' * 'Fy')
+- Fr: >-
+    maximum(0.0, 'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg')
+
+# Ratios and efficiencies:
 - Fg/Fr: >-
     'Fg' / 'Fr'
 - Fd/Fa: >-
     'Fg/Fr' / 'gG/gR'
+- Proximity ratio: >-
+    'S_R|G' / ('S_R|G' + 'S_G|G')
+- Proximity ratio: >-
+    'Number of Photons (R|G)' / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')
+- Proximity ratio: >-
+    'Epr'
+- Proximity ratio: >-
+    'E'
 - FRET efficiency: >-
     (1.+ 'Fd/Fa' * 'PhiA' / 'PhiD')**(-1.0)
+- FRET efficiency: >-
+    'Fr' / ('Fr' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg')
+- FRET efficiency: >-
+    'Proximity ratio'
 - R_FRET: >-
     'forster_radius' * (1. / 'FRET efficiency' - 1.)**(1./6.)
-# PIE: the photons of each stream (excitation window x detector) of the burst.
-- Sg(PIE): >-
-    'S prompt G|G (kHz)'
-- Fg(PIE): >-
-    'S prompt G|G (photons)' - 'Bg_G|G' * 'Duration (ms)'
-- Sr(PIE): >-
-    'S prompt R|G (kHz)'
-# 'beta' is ndX's name for the direct-excitation coefficient (Hellenkamp's
-# delta): the fraction of the acceptor-excitation signal that the DONOR laser
-# also produces -- as chisurf.core.fluorescence.burst.es.corrected_es.
-- Fr(PIE): >-
-    'S prompt R|G (photons)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg(PIE)' - 'beta' * 'Fy(PIE)'
-- Sy(PIE): >-
-    'S delayed R|R (kHz)'
-- Fy(PIE): >-
-    'S delayed R|R (photons)' - 'Bg_R|R' * 'Duration (ms)'
-- Fg/Fr(PIE): >-
-    'Fg(PIE)' / 'Fr(PIE)'
-- Sg/Sr(PIE): >-
-    'S prompt G|G (photons)' / 'S prompt R|G (photons)'
-- Fd/Fa(PIE): >-
-    'Fg/Fr(PIE)' / 'gG/gR'
-- Proximity ratio(PIE): >-
-    'S prompt R|G (photons)' / ('S prompt R|G (photons)' + 'S prompt G|G (photons)')
-- FRET efficiency(PIE): >-
-    (1.+ 'Fd/Fa(PIE)' * 'PhiA' / 'PhiD')**(-1.0)
-- R_FRET(PIE): >-
-    'forster_radius' * (1. / 'FRET efficiency(PIE)' - 1.)**(1./6.)
-- ratioA(PIE): >-
-    'Fr(PIE)'/ 'Fy(PIE)'
-- FRET efficiency_AA(PIE): >-
-    'ratioA(PIE)' / 'r'
-- R_FRET,AA(PIE): >-
-    'forster_radius' * (1. / 'FRET efficiency_AA(PIE)' - 1.)**(1./6.)
-- Sapp(PIE,S): >-
-    ('S prompt R|G (photons)' + 'S prompt G|G (photons)') / ('S prompt R|G (photons)' + 'S delayed R|R (photons)' + 'S prompt G|G (photons)')
-- Sapp(PIE,F): >-
-    ('Fr(PIE)' + 'Fg(PIE)') / ('Fr(PIE)' + 'Fy(PIE)' + 'Fg(PIE)')
-# Fr(PIE) already has the leakage and the direct excitation removed, so the
-# numerator does not remove them again.
-- Stoichiometry (PIE): >-
-    ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)') / ('Fr(PIE)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(PIE)' + 'r' * 'Fy(PIE)')
+- ratioA: >-
+    'Fr'/ 'Fy'
+- FRET efficiency_AA: >-
+    'ratioA' / 'r'
+- R_FRET,AA: >-
+    'forster_radius' * (1. / 'FRET efficiency_AA' - 1.)**(1./6.)
+- Sapp(S): >-
+    ('S_R|G' + 'S_G|G') / ('S_R|G' + 'S_R|R' + 'S_G|G')
+- Sapp(F): >-
+    ('Fr' + 'Fg') / ('Fr' + 'Fy' + 'Fg')
+- Stoichiometry: >-
+    ('Fr' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg') / ('Fr' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg' + 'r' * 'Fy')
+- Stoichiometry: >-
+    ('Fr' + 'Fg') / ('Fr' + 'Fy' + 'Fg')
+- Stoichiometry: >-
+    ('S_R|G' + 'S_G|G') / ('S_R|G' + 'S_R|R' + 'S_G|G')
+- Stoichiometry: >-
+    'Sraw'
+- Stoichiometry: >-
+    'S'
+
+# ---- Single-laser / Continuous Wave (CW) fallback (when S_G|G is missing) ----
+- Sg: >-
+    'G|G Count Rate (KHz)'
+- Sr: >-
+    'R|G Count Rate (KHz)'
+- Sy: >-
+    'R|R Count Rate (KHz)'
+- Sg/Sr: >-
+    'Number of Photons (G|G)' / 'Number of Photons (R|G)'
+- Fg: >-
+    'Number of Photons (G|G)' - 'Bg_G|G' * 'Duration (ms)'
+- Fr: >-
+    'Number of Photons (R|G)' - 'Bg_R|G' * 'Duration (ms)' - 'alpha' * 'Fg'
+- Proximity ratio: >-
+    'Number of Photons (R|G)' / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')
 - Tg-Tr(ms): >-
+    'Mean Macrotime (G|G) (ms)' - 'Mean Macrotime (R|G) (ms)'
+- TGX-TRR (ms): >-
+    (('Number of Photons (G|G)' * 'Mean Macrotime (G|G) (ms)' + 'Number of Photons (R|G)' * 'Mean Macrotime (R|G) (ms)') / ('Number of Photons (G|G)' + 'Number of Photons (R|G)')) - 'Mean Macrotime (R|R) (ms)'
+- 'Tg-Tr (duration) (ms)': >-
     'Duration (G|G) (ms)' - 'Duration (R|G) (ms)'
 - <tauD(A)>x: >-
     (1 - 'FRET efficiency') * 'tauD0'
 - Var_tauD(A)): >-
     'Tau (G|G)' * '<tauD(A)>x' - '<tauD(A)>x'**(2.0)
-- Total count rate G|G + R|G: >-
+- Total count rate green + red: >-
     'G|G Count Rate (KHz)' + 'R|G Count Rate (KHz)'
 - 1/Sensitivity: >-
     1./(1. - 'FRET efficiency' * (1. - ('gG/gR' * 'PhiD' / 'PhiA')))
-
-# ---- ALEX: photon counts of a burst and its duration 'Tau' (s) ----
-- Sg(ALEX): >-
-    'F_Dexc_Dem' / 'Tau' / 1.0e3
-- Sr(ALEX): >-
-    'F_Dexc_Aem' / 'Tau' / 1.0e3
-- Sy(ALEX): >-
-    'F_Aexc_Aem' / 'Tau' / 1.0e3  # acceptor-excitation acceptor-emission
-- Sx(ALEX): >-
-    'F_Aexc_Dem' / 'Tau' / 1.0e3  # acceptor-excitation donor-emission (usually leakage)
-
-# ---- Background / leakage corrected ALEX photons: Bg (kHz) x Tau (s) x 1e3 ----
-- Fg(ALEX): >-
-    'F_Dexc_Dem' - 'Bg_G|G' * 'Tau' * 1.0e3
-- Fr(ALEX): >-
-    'F_Dexc_Aem' - 'Bg_R|G' * 'Tau' * 1.0e3 - 'alpha' * 'Fg(ALEX)' - 'beta' * 'Fy(ALEX)'
-- Fy(ALEX): >-
-    'F_Aexc_Aem' - 'Bg_R|R' * 'Tau' * 1.0e3
-
-# ---- Derived ALEX ratios and efficiencies ----
-- Fg/Fr(ALEX): >-
-    'Fg(ALEX)' / 'Fr(ALEX)'
-- Sg/Sr(ALEX): >-
-    'F_Dexc_Dem' / 'F_Dexc_Aem'
-- Fd/Fa(ALEX): >-
-    'Fg/Fr(ALEX)' / 'gG/gR'
-- Proximity ratio(ALEX): >-
-    'F_Dexc_Aem' / ('F_Dexc_Aem' + 'F_Dexc_Dem')
-- FRET efficiency(ALEX): >-
-    (1. + 'Fd/Fa(ALEX)' * 'PhiA' / 'PhiD')**(-1.0)
-
-# ---- Apparent stoichiometry from photons and from corrected photons (ALEX) ----
-- Sapp(ALEX,S): >-
-    ('F_Dexc_Aem' + 'F_Dexc_Dem') / ('F_Dexc_Aem' + 'F_Aexc_Aem' + 'F_Dexc_Dem')
-- Sapp(ALEX,F): >-
-    ('Fr(ALEX)' + 'Fg(ALEX)') / ('Fr(ALEX)' + 'Fy(ALEX)' + 'Fg(ALEX)')
-
-# ---- Full ALEX stoichiometry (same form as PIE) ----
-# Fr(ALEX) already has leakage and direct excitation removed; not again here.
-- Stoichiometry (ALEX): >-
-    ('Fr(ALEX)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(ALEX)') /
-    ('Fr(ALEX)' + (1/'gG/gR') * ('PhiA'/'PhiD') * 'Fg(ALEX)' + 'r' * 'Fy(ALEX)')
-
-# ---- Convenience sums (ALEX) ----
-- Total count rate (ALEX): >-
-    'Sg(ALEX)' + 'Sr(ALEX)'
 
 # ---- FRET factors ----
 - Rapp: >-
