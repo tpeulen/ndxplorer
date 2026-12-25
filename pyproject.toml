@@ -39,7 +39,7 @@ dependencies = [
     # Find structure's HDBSCAN and K-means are tttrlib's kernels too
     # (tttrlib.hdbscan, tttrlib.kmeans), so neither scikit-learn nor hdbscan
     # is needed; PCA is NumPy.
-    "tttrlib>=0.27",
+    "tttrlib>=0.27.0a1",
     # ChiSurf. Not an optional integration: region/lasso gates are
     # `chisurf.core.roi` shapes (ndxplorer.core.region_selection). It was used
     # there and declared nowhere, so a clean install imported fine and then

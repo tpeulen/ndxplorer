@@ -39,7 +39,7 @@ requirements:
     - typing-extensions
     - umap-learn
     # Mask image I/O: TIFF via tttrlib's bundled libtiff.
-    - tttrlib >=0.27
+    - tttrlib >=0.27.0a1
     # NOT chisurf, deliberately -- although pyproject.toml names it, and it is a
     # real requirement for region gates. There is no chisurf conda package on
     # any channel this recipe builds against, so listing it here does not
