@@ -15,6 +15,7 @@ every ndX reader of a container repeats.
 from __future__ import annotations
 
 import contextlib
+import time
 from typing import Iterator, List, Optional
 
 import tttrlib
@@ -24,26 +25,63 @@ from ..i18n import tr
 __all__ = ["open_container", "objects_named", "read_store", "software"]
 
 
+#: How long (s) a read waits for whoever is writing the container.
+WRITER_TIMEOUT = 30.0
+
+
+def _open_after_writer(path, timeout: float) -> "tttrlib.PtoFile":
+    """*path* opened for reading once nobody holds its writer lock.
+
+    Opened under the lock, so that no writer can start a commit half way
+    through the open.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        lock = tttrlib.PtoWriteLock(str(path))
+        try:
+            lock.acquire()
+        except tttrlib.PtoLockedError as exc:
+            if time.monotonic() > deadline:
+                raise OSError(tr("could not open {path}: {error}").format(
+                    path=path, error=exc)) from None
+            time.sleep(0.05)
+            continue
+        try:
+            handle = tttrlib.PtoFile()
+            if handle.open(str(path), False):
+                return handle
+            error = handle.error()
+        finally:
+            lock.release()
+        raise OSError(tr("could not open {path}: {error}").format(path=path, error=error))
+
+
 @contextlib.contextmanager
 def open_container(path, writable: bool = False) -> Iterator["tttrlib.PtoFile"]:
     """Open *path*; commit on a clean exit when *writable*; always close.
 
     A writable open takes the container's writer lock first, so ndX saving a
-    calibration and ChiSurf writing an analysis cannot overwrite each other.
+    calibration and ChiSurf writing an analysis cannot overwrite each other. A
+    read takes no lock, so it can meet a writer half way through a commit and
+    find the file damaged: it then waits for that writer
+    (:data:`WRITER_TIMEOUT`) and reads again. A file that still cannot be opened
+    is what the error says it is.
 
     Raises
     ------
     OSError
         When the file is not a container or cannot be opened.
     tttrlib.PtoLockedError
-        When another process is writing it.
+        When another process is writing it (a writable open).
     """
     lock = tttrlib.PtoWriteLock(str(path)).acquire() if writable else None
     handle = tttrlib.PtoFile()
     try:
         if not handle.open(str(path), bool(writable)):
-            raise OSError(tr("could not open {path}: {error}").format(path=path,
-                                                                  error=handle.error()))
+            if writable:
+                raise OSError(tr("could not open {path}: {error}").format(path=path,
+                                                                      error=handle.error()))
+            handle = _open_after_writer(path, WRITER_TIMEOUT)
         yield handle
         if writable and not handle.commit():
             raise OSError(tr("could not commit {path}: {error}").format(path=path,
