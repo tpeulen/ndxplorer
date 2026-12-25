@@ -158,8 +158,10 @@
     1./(1. - 'FRET efficiency' * (1. - ('gG/gR' * 'PhiD' / 'PhiA')))
 
 # ---- FRET factors ----
+# The distance an analysis with kappa2 = 2/3 reports for a pair at RDA whose
+# orientation factor is kappa2: k = 3/2 kappa2 (R0/RDA)^6 / tauD0 = (R0/Rapp)^6 / tauD0.
 - Rapp: >-
-    (3./2.) / ('kappa2') * 'RDA'
+    (2./3. / 'kappa2')**(1./6.) * 'RDA'
 - kFRET: >-
     1/'tauD0'*3/2*'kappa2'*('forster_radius'/'RDA')**(6.0)
 
