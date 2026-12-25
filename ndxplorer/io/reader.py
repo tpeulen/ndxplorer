@@ -937,6 +937,29 @@ def read_csv_file(filename: str) -> "tttrlib.DataStore":
     return store
 
 
+def _alex_duration_ms(cols: Dict[str, np.ndarray]) -> Optional[np.ndarray]:
+    """The burst durations (ms) of an ALEX burst table, or ``None`` when it has none.
+
+    Such files write ``Tau`` in seconds or in milliseconds without saying which.
+    ``BurstStart`` / ``BurstEnd`` (seconds) decide when they are there; without
+    them a typical (median) burst below 0.1 is taken for seconds: 100 ms is
+    longer than a molecule stays in a confocal spot, 0.1 ms shorter than a burst.
+    """
+    span = (cols["BurstEnd"] - cols["BurstStart"]) if {"BurstStart", "BurstEnd"} <= set(cols) else None
+    tau = cols.get("Tau")
+    if tau is None:
+        return None if span is None else span * 1e3
+    known = tau[np.isfinite(tau) & (tau > 0)]
+    if not known.size:
+        return None if span is None else span * 1e3
+    if span is not None and np.any(np.isfinite(span) & (span > 0) & (tau > 0)):
+        both = np.isfinite(span) & (span > 0) & (tau > 0)
+        seconds = np.median(tau[both] / span[both]) < 30.0
+    else:
+        seconds = np.median(known) < 0.1
+    return tau * 1e3 if seconds else tau
+
+
 def normalize_alex_to_pie(store: "tttrlib.DataStore") -> "tttrlib.DataStore":
     """Map ALEX/smFRET burst columns into canonical PIE column names.
 
@@ -961,35 +984,21 @@ def normalize_alex_to_pie(store: "tttrlib.DataStore") -> "tttrlib.DataStore":
             arr = c.numpy()
         cols[c.name()] = np.asarray(arr, dtype=np.float64)
 
-    f_dd = cols.get("F_Dexc_Dem")
-    f_da = cols.get("F_Dexc_Aem")
-    f_aa = cols.get("F_Aexc_Aem", np.zeros_like(f_dd))
-    tau = cols.get("Tau", np.ones_like(f_dd))
-
-    dur_ms = tau * 1000.0 if np.nanmax(tau) < 50.0 else tau
-    dur_safe = np.maximum(dur_ms, 1e-6)
-
-    rate_dd = f_dd / dur_safe
-    rate_da = f_da / dur_safe
-    rate_aa = f_aa / dur_safe
-
-    cols["S_G|G"] = rate_dd
-    cols["S_G|G (kHz)"] = rate_dd
-    cols["G|G Count Rate (KHz)"] = rate_dd
-
-    cols["S_R|G"] = rate_da
-    cols["S_R|G (kHz)"] = rate_da
-    cols["R|G Count Rate (KHz)"] = rate_da
-
-    cols["S_R|R"] = rate_aa
-    cols["S_R|R (kHz)"] = rate_aa
-    cols["R|R Count Rate (KHz)"] = rate_aa
-
-    cols["Number of Photons (G|G)"] = f_dd
-    cols["Number of Photons (R|G)"] = f_da
-    cols["Number of Photons (R|R)"] = f_aa
-    cols["Duration (ms)"] = dur_ms
-    cols["Burst Duration (ms)"] = dur_ms
+    # What the file does not have is left out: without F_Aexc_Aem there is no
+    # stoichiometry, without a duration there are no rates.
+    dur_ms = _alex_duration_ms(cols)
+    for detector, column in (("G|G", "F_Dexc_Dem"), ("R|G", "F_Dexc_Aem"), ("R|R", "F_Aexc_Aem")):
+        if column not in cols:
+            continue
+        photons = cols[column]
+        cols[f"Number of Photons ({detector})"] = photons
+        if dur_ms is not None:
+            rate = np.full_like(photons, np.nan)
+            np.divide(photons, dur_ms, out=rate, where=dur_ms > 0)
+            cols[f"S_{detector}"] = cols[f"S_{detector} (kHz)"] = rate
+            cols[f"{detector} Count Rate (KHz)"] = rate
+    if dur_ms is not None:
+        cols["Duration (ms)"] = cols["Burst Duration (ms)"] = dur_ms
 
     if "Len" in cols and "Number of Photons" not in cols:
         cols["Number of Photons"] = cols["Len"]
