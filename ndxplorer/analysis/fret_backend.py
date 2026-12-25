@@ -340,41 +340,6 @@ def _donor_only_lifetime(tau, split) -> Optional[tuple]:
     return float(mid), float(1.2533 * (hi - lo) / 1.349 / np.sqrt(values.size)), int(values.size)
 
 
-def _lifetime_gamma_sigma(result, counts, tau, line, opts, tau_d0: float) -> Optional[float]:
-    """Bootstrap error of a gamma that was taken from the lifetimes, or ``None`` when it was not.
-
-    ``auto_calibrate`` resamples the E-S fit whenever there are two FRET
-    populations, also when gamma came from the lifetimes or is the mean of both
-    routes. Here the route that gave the value is resampled (the FRET bursts,
-    their assignment held), ``n_bootstrap`` times; NaN when that is less than 3.
-    """
-    split, factors = result["split"], result["factors"]
-    source = str(opts.get("gamma_source", "auto"))
-    es, lifetime = (result["gamma_estimates"].get(k, np.nan) for k in ("es", "lifetime"))
-    labels = np.where(split["fret"], split["fret_labels"], -1)
-    rows = np.flatnonzero(labels >= 0)
-    if (counts("i_aa") is None or not np.isfinite(lifetime) or np.unique(labels[rows]).size < 2
-            or not (source in ("lifetime", "combined") or not np.isfinite(es))):
-        return None
-    dd, da, aa = (np.asarray(counts(role))[rows] for role in ("i_dd", "i_da", "i_aa"))
-    tau, labels = np.asarray(tau)[rows], labels[rows]
-    if line is None:
-        line = ([0.0, float(tau_d0)], [1.0, 0.0])
-    spill = {"alpha": factors["alpha"], "delta": factors["delta"]}
-    rng = np.random.default_rng(int(opts.get("seed", 0)))
-    boots = []
-    for _ in range(int(opts.get("n_bootstrap", 50))):
-        s = rng.integers(0, rows.size, rows.size)
-        routes = [tttrlib.gamma_from_lifetime(dd[s], da[s], tau[s], line=line, i_aa=aa[s],
-                                              labels=labels[s], **spill)["gamma"]]
-        if source == "combined" and np.isfinite(es) and np.unique(labels[s]).size > 1:
-            routes.append(tttrlib.global_es_correction(dd[s], da[s], aa[s], labels[s],
-                                                       **spill)["gamma"])
-        if np.all(np.isfinite(routes)):
-            boots.append(np.mean(routes))
-    return float(np.std(boots)) if len(boots) > 2 else float("nan")
-
-
 def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str, Any],
                       options=None, *, container: str = "",
                       progress: Optional[Callable[[int, int, str], Any]] = None,
@@ -455,8 +420,14 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
         values = pick(role)
         if values is None:
             return None
-        # np.clip keeps NaN: a burst without a count is in no population
-        return np.clip(_missing_is_nan(values) - per_burst.get(role, 0.0), 0.0, None)
+        # not cut at 0: that shifts the mean of a channel that is mostly background and can pile
+        # donor-only bursts up at S = 1 exactly. A burst without a count is in no population
+        return _missing_is_nan(values) - per_burst.get(role, 0.0)
+
+    def removed(role):
+        """The background photons of each burst that :func:`counts` takes off, or ``None``."""
+        taken = per_burst.get(role)
+        return None if taken is None or np.ndim(taken) == 0 else np.asarray(taken, dtype=float)
 
     extra_columns = {dim: _missing_is_nan(table[available[dim]])
                      for dim in ("tau_a", "r_d", "r_a") if dim in dimensions}
@@ -495,7 +466,8 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
         wrapped = None if progress is None else (
             lambda step, total, message: progress(step, total, prefix + message))
         table_ = {"i_dd": counts("i_dd"), "i_da": counts("i_da"), "i_aa": counts("i_aa"),
-                  "tau_f": tau_f, **extra_columns}
+                  "tau_f": tau_f, "removed_da": removed("i_da"), "removed_aa": removed("i_aa"),
+                  **extra_columns}
         try:
             result = tttrlib.auto_calibrate(table_, consts, cal_options, wrapped)
         except Exception as exc:  # noqa: BLE001 - said, and without the extra dimensions again
@@ -546,13 +518,6 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
     result = run(int(opts.get("n_bootstrap", 50)),
                  tr("pass 2 of 2: ") if first is not None else "")
     if tau_f is not None:
-        sigma = _lifetime_gamma_sigma(result, counts, tau_f, line, opts, tau_d0)
-        if sigma is None and int(opts.get("n_bootstrap", 50)) < 3:
-            # without a bootstrap tttrlib gives the spread of the populations'
-            # lifetime gammas, also beside a gamma from the E-S fit
-            sigma = float("nan")
-        if sigma is not None and not (priors or {}).get("gamma"):
-            result["uncertainties"]["gamma"] = sigma
         measured = _donor_only_lifetime(tau_f, result["split"])
         if measured is not None and abs(measured[0] - tau_d0) > max(0.05 * tau_d0, 3 * measured[1]):
             notes.append(tr("the donor-only bursts have a lifetime of {tau} ± {error} ns, but "

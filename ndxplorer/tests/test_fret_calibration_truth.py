@@ -92,6 +92,38 @@ def test_the_default_calibration_finds_the_simulated_factors(dimensions):
         assert result["factors"][name] == pytest.approx(TRUTH[name], abs=tolerance), name
 
 
+@pytest.mark.parametrize("bg", [(0.0, 0.0, 0.0), (1.0, 3.0, 1.0)], ids=["no background", "background"])
+def test_delta_does_not_depend_on_the_cut_that_selects_its_bursts(bg):
+    """Three measurements with 3000 acceptor-only bursts each: delta to 0.6 %. The cut in S
+    removes the bursts with many R|G photons: uncorrected, delta is 2-3 % low."""
+    window = {"Bg_G|G": bg[0], "Bg_R|G": bg[1], "Bg_R|R": bg[2]}
+    deltas, errors = [], []
+    for seed in range(3):
+        table, _ = simulate(seed=seed, n_ao=3000, bg=bg)
+        result = calibrate(table, window=window, background="fixed", n_bootstrap=30)
+        deltas.append(result["factors"]["delta"])
+        errors.append(result["uncertainties"]["delta"])
+    assert np.mean(deltas) == pytest.approx(TRUTH["delta"], rel=0.018)
+    assert np.max(np.abs(np.array(deltas) - TRUTH["delta"]) / errors) < 3.0
+
+
+def test_the_photons_left_after_the_background_are_not_cut_at_0(monkeypatch):
+    """The R|R photons of a donor-only burst are background, around 0 once it is taken off.
+    (In cal1 the cut gave 1600 of 3400 such bursts S = 1 exactly, and only they were taken as
+    donor-only.) The background that was taken off is handed over with the photons."""
+    seen, real = [], tttrlib.auto_calibrate
+    monkeypatch.setattr(tttrlib, "auto_calibrate",
+                        lambda columns, *a, **k: (seen.append(dict(columns)), real(columns, *a, **k))[1])
+    table, _ = simulate(bg=(1.0, 1.0, 2.0))
+    calibrate(table, window={"Bg_G|G": 1.0, "Bg_R|G": 1.0, "Bg_R|R": 2.0}, background="fixed",
+              n_bootstrap=0)
+    for columns in seen:
+        assert min(np.min(columns[key]) for key in ("i_dd", "i_da", "i_aa")) < 0
+        for key, detector in (("da", "R|G"), ("aa", "R|R")):
+            np.testing.assert_allclose(columns["i_" + key] + columns["removed_" + key],
+                                       table[f"Number of Photons ({detector})"], atol=1e-9)
+
+
 @pytest.mark.parametrize("missing", [np.nan, 0.0, -1.0], ids=["nan", "0", "-1"])
 @pytest.mark.parametrize("dimensions", GATINGS, ids="".join)
 def test_a_burst_without_a_lifetime_is_not_a_burst_of_0_ns(dimensions, missing):

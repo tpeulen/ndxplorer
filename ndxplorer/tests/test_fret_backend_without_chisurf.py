@@ -138,9 +138,9 @@ def test_cal1_calibration_without_chisurf(tmp_path):
     out = _child(CALIBRATE, CAL1, json.dumps(CONSTANTS), "fit", cwd=tmp_path)
     assert out["ok"], out["error"]
     # The photon counts are used directly for calibration
-    assert out["factors"]["gamma"] == pytest.approx(0.7175, abs=5e-4)
-    assert out["factors"]["alpha"] == pytest.approx(0.1460, abs=5e-4)
-    assert out["factors"]["delta"] == pytest.approx(0.0553, abs=5e-4)
+    assert out["factors"]["gamma"] == pytest.approx(0.7645, abs=5e-4)
+    assert out["factors"]["alpha"] == pytest.approx(0.1575, abs=5e-4)
+    assert out["factors"]["delta"] == pytest.approx(0.0714, abs=5e-4)
 
 
 @pytest.mark.parametrize("source", ["run", "measurement"])

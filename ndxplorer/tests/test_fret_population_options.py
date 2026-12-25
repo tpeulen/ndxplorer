@@ -305,10 +305,10 @@ def test_cal1_keeps_its_numbers_in_every_mode(mode):
     factors = result["factors"]
     # The window's Bg_<detector> are rates, and these columns count photons: taken off as
     # rate x the burst's Duration (ms).
-    assert factors["gamma"] == pytest.approx(0.7952, abs=5e-4)
-    assert factors["alpha"] == pytest.approx(0.1498, abs=5e-4)
-    assert factors["beta"] == pytest.approx(1.0094, abs=5e-4)
-    assert factors["delta"] == pytest.approx(0.0535, abs=5e-4)
+    assert factors["gamma"] == pytest.approx(0.8136, abs=5e-4)
+    assert factors["alpha"] == pytest.approx(0.1503, abs=5e-4)
+    assert factors["beta"] == pytest.approx(1.0032, abs=5e-4)
+    assert factors["delta"] == pytest.approx(0.0561, abs=5e-4)
     assert result["vectors"] == {}
     if mode != "off":
         assert result["model_selection"]["selected"] == "shared"

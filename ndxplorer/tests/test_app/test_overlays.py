@@ -222,7 +222,9 @@ def test_view_equations_reaches_the_equations_tab(app):
     # Equations relocated to Settings Hub, action opens settings hub or equations panel
     assert app.run_action("toggle_equations")
     draw(app)
-    assert f.equations.status_text() == "89 equation(s), 1 with problems"
+    assert f.equations.status_text().startswith("89 equation(s), ")
+    # this table has no R|R columns, and mmfdb names "Mean Macrotime (R|R) (ms)" since 2026-12-25
+    assert {r["output"] for r in f.equations.rows() if not r["ok"]} <= {"TGX-TRR (ms)"}
 
 
 def test_a_bad_equation_is_marked_and_apply_recomputes(app):
