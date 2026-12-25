@@ -159,7 +159,7 @@
     (1 - 'FRET efficiency') * 'tauD0'
 - Var_tauD(A)): >-
     'Tau (G|G)' * '<tauD(A)>x' - '<tauD(A)>x'**(2.0)
-- Total count rate green + red: >-
+- Total count rate G|G + R|G: >-
     'G|G Count Rate (KHz)' + 'R|G Count Rate (KHz)'
 - 1/Sensitivity: >-
     1./(1. - 'FRET efficiency' * (1. - ('gG/gR' * 'PhiD' / 'PhiA')))
