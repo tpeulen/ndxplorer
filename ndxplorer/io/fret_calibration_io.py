@@ -385,13 +385,22 @@ def restorable(container: str, run: str = "") -> dict:
         the ordinary order of work, and then the saved values for those
         constants are dropped. Applied, ``saved`` goes over ``background``.
         ``warning`` is what is wrong with the saved calibration
-        (:func:`~ndxplorer.analysis.fret_calibration.stored_warning`).
+        (:func:`~ndxplorer.analysis.fret_calibration.stored_warning`), or that
+        the measurement could not be read at all.
     """
     from ..analysis.fret_background import RUN_BACKGROUND, background_constant, stored_background
     from ..analysis.fret_calibration import stored_warning
     from ..settings.defaults import RETIRED
 
     retired = {n for _day, names in RETIRED.values() for n in names}
+    try:
+        with open_container(container):
+            pass
+    except Exception as exc:  # noqa: BLE001 - said, not taken for "nothing is stored"
+        return {"saved": {}, "background": {}, "notes": {}, "vectors": {}, "warning": tr(
+            "What {name} stores could not be read: {error}. The correction factors and backgrounds "
+            "are the window's, not this measurement's").format(
+                name=pathlib.Path(container).name, error=exc)}
     stored = stored_calibrations(container=container)
     warning = stored_warning(stored[-1]) if stored else ""
     saved = _numeric(stored[-1].get("constants")) if stored else {}

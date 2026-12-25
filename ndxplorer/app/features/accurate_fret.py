@@ -712,6 +712,9 @@ class AccurateFretFeature(Feature):
         key = container or "<no container>"
         if missing and not values:
             self.write_constants(missing)
+        if not values and stored.get("warning"):
+            logger.warning("%s: %s", container, stored["warning"])
+            self.app.show_status(stored["warning"])
         if not values or self._restored.get(key) == values:
             return {}
         self._restored[key] = values

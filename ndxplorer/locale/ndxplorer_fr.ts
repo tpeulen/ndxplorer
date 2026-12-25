@@ -138,7 +138,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="455" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1043" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1046" />
             <source>A stored calibration.</source>
             <translation>Un étalonnage enregistré.</translation>
         </message>
@@ -184,7 +184,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Accepteur excité par le laser du donneur. Déterminé à partir de la population accepteur seul, il en faut donc une.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="892" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="895" />
             <source>Accurate FRET</source>
             <translation>Accurate FRET</translation>
         </message>
@@ -419,7 +419,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Appliquer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="784" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="787" />
             <source>Apply a saved FRET calibration to the current ndX session.</source>
             <translation>Appliquer un étalonnage FRET enregistré à la session ndX actuelle.</translation>
         </message>
@@ -434,7 +434,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Appliquer l'étalonnage de référence calculé aux données chargées.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1047" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1050" />
             <source>Apply this calibration to the window?</source>
             <translation>Appliquer cet étalonnage à la fenêtre ?</translation>
         </message>
@@ -825,7 +825,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Changer le chemin de travail</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1021" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1024" />
             <source>Changes:</source>
             <translation>Modifications :</translation>
         </message>
@@ -1323,7 +1323,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
 {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="950" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="953" />
             <source>Could not save: {error}</source>
             <translation>Enregistrement impossible : {error}</translation>
         </message>
@@ -1333,7 +1333,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Impossible d'envoyer à {target} : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="970" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="973" />
             <source>Could not store: {error}</source>
             <translation>Impossible d'enregistrer : {error}</translation>
         </message>
@@ -1418,7 +1418,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Déterminer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="775" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="778" />
             <source>Determine FRET correction factors from the loaded burst data.</source>
             <translation>Déterminer les facteurs de correction FRET à partir des données de bursts chargées.</translation>
         </message>
@@ -1498,7 +1498,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Télécharger le .pto avec la session…</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="943" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="946" />
             <source>Downloaded {name}</source>
             <translation>{name} téléchargé</translation>
         </message>
@@ -1808,19 +1808,19 @@ Détails : {error}</translation>
             <translation>Expression évaluée par burst ; peut utiliser d'autres noms de colonnes.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="774" />
             <location filename="ndxplorer/app/features/accurate_fret.py" line="777" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="778" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="782" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="780" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="781" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
             <source>FRET</source>
             <translation>FRET</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="134" />
             <location filename="ndxplorer/app/features/accurate_fret.py" line="209" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="927" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="934" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1006" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="930" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="937" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1009" />
             <location filename="ndxplorer/app/features/accurate_fret/report.view.json" line="0" />
             <source>FRET calibration</source>
             <translation>Étalonnage FRET</translation>
@@ -1831,23 +1831,23 @@ Détails : {error}</translation>
             <translation>Étalonnage FRET (*.fretcal.json);;Tous les fichiers (*)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="882" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="885" />
             <source>FRET calibration cancelled; the constants are unchanged</source>
             <translation>Étalonnage FRET annulé ; les constantes restent inchangées</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="916" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="919" />
             <source>FRET calibration — applied</source>
             <translation>Étalonnage FRET — appliqué</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1041" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1044" />
             <source>FRET calibration — loaded</source>
             <translation>Étalonnage FRET — chargé</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="369" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="774" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="777" />
             <location filename="ndxplorer/app/features/accurate_fret/progress.view.json" line="0" />
             <source>FRET calibration…</source>
             <translation>Étalonnage FRET…</translation>
@@ -1903,7 +1903,7 @@ Détails : {error}</translation>
 {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="788" />
             <location filename="ndxplorer/app/menus.py" line="22" />
             <source>File</source>
             <translation>Fichier</translation>
@@ -2167,7 +2167,7 @@ Charger tel quel ?</translation>
             <translation>Les paramètres libres sont optimisés, les fixes sont maintenus. Les constantes et les paramètres liés démarrent fixes -- les libérer pour les ajuster.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="786" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="789" />
             <source>From MMFDB…</source>
             <translation>Depuis MMFDB…</translation>
         </message>
@@ -2484,7 +2484,7 @@ Charger tel quel ?</translation>
             <translation>Si coché et que l'axe est modifié sans échelle par défaut définie, l'échelle de l'axe est mise à jour.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="788" />
             <location filename="ndxplorer/app/menus.py" line="23" />
             <source>Import</source>
             <translation>Importer</translation>
@@ -2740,14 +2740,14 @@ Charger tel quel ?</translation>
             <translation>Charger un fichier report.yaml (YAML ou JSON)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="985" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="999" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1046" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="988" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1002" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1049" />
             <source>Load calibration</source>
             <translation>Charger un étalonnage</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="782" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
             <source>Load calibration…</source>
             <translation>Charger un étalonnage…</translation>
         </message>
@@ -2762,7 +2762,7 @@ Charger tel quel ?</translation>
             <translation type="obsolete">Charger les paramètres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1001" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1004" />
             <source>Load the most recent one? No opens a file instead.</source>
             <translation>Charger le plus récent ? Non ouvre un fichier à la place.</translation>
         </message>
@@ -3433,7 +3433,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Non enregistré automatiquement : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1019" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1022" />
             <source>Note: {note}</source>
             <translation>Remarque : {note}</translation>
         </message>
@@ -3453,7 +3453,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Rien à faire</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1021" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1024" />
             <source>Nothing would change.</source>
             <translation>Rien ne changerait.</translation>
         </message>
@@ -3613,7 +3613,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir des fichiers smFRET</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="788" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="791" />
             <source>Open a burst selection registered in MMFDB (ChiSurf's database; {reason}).</source>
             <translation>Ouvrir une sélection de bursts enregistrée dans MMFDB (la base de données de ChiSurf ; {reason}).</translation>
         </message>
@@ -3638,7 +3638,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir des équations</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1057" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1060" />
             <source>Open from MMFDB</source>
             <translation>Ouvrir depuis MMFDB</translation>
         </message>
@@ -3663,7 +3663,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir le tableau choisi.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1058" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1061" />
             <source>Opening a burst selection registered in MMFDB needs ChiSurf's MMFDB client: it works when ndX runs inside ChiSurf.</source>
             <translation>L'ouverture d'une sélection de bursts enregistrée dans MMFDB nécessite le client MMFDB de ChiSurf : cela fonctionne lorsque ndX s'exécute dans ChiSurf.</translation>
         </message>
@@ -4360,7 +4360,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Session enregistrée le {when} UTC restaurée ; non restauré : {notes}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="732" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="735" />
             <source>Restored {n} constants stored in {name}</source>
             <translation>{n} constantes enregistrées dans {name} restaurées</translation>
         </message>
@@ -4561,13 +4561,13 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer les paramètres d'étiquettes d'axe dans le dossier des paramètres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="952" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="974" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="955" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="977" />
             <source>Save calibration</source>
             <translation>Enregistrer l'étalonnage</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="778" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="781" />
             <location filename="ndxplorer/app/features/accurate_fret/report.view.json" line="0" />
             <source>Save calibration…</source>
             <translation>Enregistrer l'étalonnage…</translation>
@@ -4691,12 +4691,12 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="462" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="949" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="952" />
             <source>Saved to {target}</source>
             <translation>Enregistré dans {target}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1016" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1019" />
             <source>Saved {when} ({where}: {target})</source>
             <translation>Enregistré {when} ({where} : {target})</translation>
         </message>
@@ -5264,12 +5264,12 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer l'étalonnage dans la mesure</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="975" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="978" />
             <source>Store the calibration in the measurement?</source>
             <translation>Enregistrer l'étalonnage dans la mesure ?</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="780" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="783" />
             <source>Store the current FRET factors in the measurement or a calibration file.</source>
             <translation>Enregistrer les facteurs FRET actuels dans la mesure ou dans un fichier d'étalonnage.</translation>
         </message>
@@ -5279,7 +5279,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistré dans la mesure : {target}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="968" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="971" />
             <source>Stored in {target}</source>
             <translation>Enregistré dans {target}</translation>
         </message>
@@ -5585,7 +5585,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ce ChiSurf n'annonce aucune analyse de bursts. Il s'agit peut-être d'une version plus ancienne, ou les services de bursts ne sont pas chargés.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1000" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1003" />
             <source>This measurement carries {n} stored calibration(s).</source>
             <translation>Cette mesure contient {n} étalonnage(s) enregistré(s).</translation>
         </message>
@@ -5615,7 +5615,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Cette fenêtre ne peut pas encore afficher de menus contextuels.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="927" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="930" />
             <source>This window carries no constants to save.</source>
             <translation>Cette fenêtre ne contient aucune constante à enregistrer.</translation>
         </message>
@@ -6083,7 +6083,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Oui</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="976" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="979" />
             <source>Yes keeps it beside the photons and the burst table. No writes a separate file instead.</source>
             <translation>Oui la conserve à côté des photons et du tableau de bursts. Non écrit à la place un fichier distinct.</translation>
         </message>
@@ -6155,7 +6155,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>la table des bursts n'a pas de colonne(s) de provenance {missing} ; la sélection ne peut pas être résolue en intervalles de photons TTTR</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="895" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="898" />
             <source>calibration failed</source>
             <translation>échec de l'étalonnage</translation>
         </message>
@@ -6795,12 +6795,12 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>la population de chaque colonne</translation>
         </message>
         <message>
-            <location filename="ndxplorer/io/fret_calibration_io.py" line="452" />
+            <location filename="ndxplorer/io/fret_calibration_io.py" line="461" />
             <source>this file is not a ChiSurf FRET calibration</source>
             <translation>ce fichier n'est pas un étalonnage FRET de ChiSurf</translation>
         </message>
         <message>
-            <location filename="ndxplorer/io/fret_calibration_io.py" line="494" />
+            <location filename="ndxplorer/io/fret_calibration_io.py" line="503" />
             <source>this measurement carries no stored calibration</source>
             <translation>cette mesure ne contient aucun étalonnage enregistré</translation>
         </message>
@@ -7069,7 +7069,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>{name} contient {n} tableaux. Lequel ?</translation>
         </message>
         <message>
-            <location filename="ndxplorer/io/fret_calibration_io.py" line="451" />
+            <location filename="ndxplorer/io/fret_calibration_io.py" line="460" />
             <source>{name} is not a ChiSurf FRET calibration</source>
             <translation>{name} n'est pas un étalonnage FRET de ChiSurf</translation>
         </message>
@@ -7524,7 +7524,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>{rate} kHz : {source}, enregistré avec {run}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="721" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="724" />
             <source>{value} kHz: the FRET calibration saved in {name}</source>
             <translation>{value} kHz : la calibration FRET enregistrée dans {name}</translation>
         </message>
@@ -8637,6 +8637,11 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/app/features/analysis.py" line="802" />
             <source>not converged, stopped at the iteration limit</source>
             <translation>pas de convergence, arrêt à la limite d'itérations</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/io/fret_calibration_io.py" line="400" />
+            <source>What {name} stores could not be read: {error}. The correction factors and backgrounds are the window's, not this measurement's</source>
+            <translation>Le contenu de {name} n'a pas pu être lu : {error}. Les facteurs de correction et les bruits de fond sont ceux de la fenêtre, pas ceux de cette mesure</translation>
         </message>
     </context>
 </TS>

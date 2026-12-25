@@ -387,3 +387,13 @@ def test_the_options_start_with_the_windows_donor_lifetime_and_hdbscan(app):
     options = f.window.options
     assert options.donor_lifetime == pytest.approx(3.3)
     assert options.population_method == "hdbscan"
+
+
+def test_a_measurement_whose_stored_constants_cannot_be_read_says_so(app, tmp_path):
+    """The window keeps its own factors then: alpha 0.10 where the calibration found 0.061."""
+    f, container = _stored(app, tmp_path)
+    container.write_bytes(b"not a container any more")
+    said = []
+    app.show_status = said.append
+    app.data_changed()
+    assert "old.pto" in said[-1] and "could not be read" in said[-1]
