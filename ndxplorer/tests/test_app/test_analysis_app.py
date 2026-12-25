@@ -304,6 +304,19 @@ def test_gaussians_seed_fit_select_and_draw(closing):
     assert model.count_current < model.count_total
 
 
+def test_a_gaussian_fit_that_ran_out_of_iterations_says_so(closing):
+    run = replay(GAUSS, setup="mfd")
+    closing(run)
+    panel, said = feature_of(run).gaussians, []
+    run.app.show_status = said.append
+    panel.gmm_settings = lambda: {"max_iter": 2, "tol": 1e-12}
+    panel.fit()
+    assert "not converged" in said[-1]
+    panel.gmm_settings = lambda: {"max_iter": 5000, "tol": 1e-4}
+    panel.fit()
+    assert said[-1] == "Fitted 2 Gaussians"
+
+
 def test_gaussian_table_edits_links_and_deletes(closing):
     run = replay(GAUSS, setup="mfd")
     closing(run)

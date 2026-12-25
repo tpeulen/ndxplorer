@@ -433,7 +433,8 @@ def seed_component(H, x_edges, y_edges, x: float, y: float, window: int = 10):
 
 # ----------------------------------------------------------------------- fit
 def fit_mixture(components: Sequence[Any], x, y, x_range, y_range, log_x: bool = False,
-                log_y: bool = False, settings: Optional[Dict[str, Any]] = None) -> List[tuple]:
+                log_y: bool = False, settings: Optional[Dict[str, Any]] = None,
+                report: Optional[Dict[str, Any]] = None) -> List[tuple]:
     """Fit the Gaussians to the points ``(x, y)`` inside the displayed ranges.
 
     Parameters
@@ -448,6 +449,8 @@ def fit_mixture(components: Sequence[Any], x, y, x_range, y_range, log_x: bool =
         Fit in log space on that axis (positive values only).
     settings : dict, optional
         GMM settings (:data:`GMM_DEFAULTS`).
+    report : dict, optional
+        Filled with ``converged`` and ``iterations``.
 
     Returns
     -------
@@ -515,6 +518,8 @@ def fit_mixture(components: Sequence[Any], x, y, x_range, y_range, log_x: bool =
                                 verbose=int(cfg["verbose"]),
                                 weight_floor=float(cfg["weight_floor"]))
     em.fit(X, fix_mu, fix_cov, means, covs)
+    if report is not None:
+        report.update(converged=em.converged_, iterations=em.n_iter_)
     out = []
     for i, c in enumerate(components):
         mu_v, cov_v = to_value_space(em.means_[i], em.covs_[i], log_x, log_y)

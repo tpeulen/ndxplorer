@@ -159,7 +159,7 @@ def fit_population_mixture(group, x, y, column: Callable[[str], Optional[np.ndar
 
     *column(name)* gives a burst column over the same points (the label or
     probability columns of the vectors' axis). Returns ``{"labels", "values",
-    "shares"}``: per population (and ``None``, no population) the fitted
+    "shares", "converged"}``: per population (and ``None``, no population) the fitted
     ``(mu, cov, w)`` of every component in value space, and each population's
     share of the fitted bursts. :func:`write_population_fit` writes it.
     """
@@ -194,14 +194,14 @@ def fit_population_mixture(group, x, y, column: Callable[[str], Optional[np.ndar
     names = [group.parameters_of(k) for k in range(len(group))]
     vec = np.array([[p[slot].name in sources for slot in SLOTS] for p in names], dtype=bool)
     mu, cov, w, held = _em_start(states, log_x, log_y)
-    mu, cov, w = _em(X, member, mu, cov, w, held, vec, float(cfg["reg_covar"]),
-                     int(cfg["max_iter"]), float(cfg["tol"]))
+    mu, cov, w, converged = _em(X, member, mu, cov, w, held, vec, float(cfg["reg_covar"]),
+                                int(cfg["max_iter"]), float(cfg["tol"]))
     values = {}
     for q, label in enumerate(labels + [None]):
         values[label] = [gm.to_value_space(mu[q, k], cov[q, k], log_x, log_y) + (float(w[q, k]),)
                          for k in range(len(group))]
     fractions = member.sum(axis=0) / max(float(len(X)), 1.0)
-    return {"labels": labels, "values": values,
+    return {"labels": labels, "values": values, "converged": converged,
             "shares": {label: float(f) for label, f in zip(labels + [None], fractions)}}
 
 
@@ -223,7 +223,7 @@ def _em_start(states, log_x, log_y):
 
 
 def _em(X, member, mu, cov, w, held, vec, reg, max_iter, tol):
-    """EM of the population-conditional mixture; returns ``(mu, cov, w)``."""
+    """EM of the population-conditional mixture; returns ``(mu, cov, w, converged)``."""
     from .gaussian_mixture import _floored, _log_densities
 
     n_q, n_k = w.shape
@@ -274,9 +274,9 @@ def _em(X, member, mu, cov, w, held, vec, reg, max_iter, tol):
         _stamp(mu, cov, w, held, anchor)
         ll /= max(float(len(X)), 1.0)
         if ll - previous < tol:
-            break
+            return mu, cov, w, True
         previous = ll
-    return mu, cov, w
+    return mu, cov, w, False
 
 
 def _stamp(mu, cov, w, held, anchor):

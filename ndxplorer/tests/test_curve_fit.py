@@ -203,3 +203,51 @@ def test_a_linked_parameter_is_held_and_not_written_back():
 
 if __name__ == "__main__":  # pragma: no cover
     pytest.main([__file__, "-q"])
+
+
+def test_the_status_says_when_a_fit_did_not_converge():
+    from ndxplorer.analysis.curve_fit import CurveFitResult
+    from ndxplorer.analysis.curve_fit_setup import result_text
+
+    done = CurveFitResult(True, params={"a": 1.0}, chi2r=1.1)
+    assert result_text(done)[0].startswith("reduced χ² = 1.1")
+    stopped = CurveFitResult(True, params={"a": 1.0}, chi2r=7.0, converged=False)
+    assert result_text(stopped)[0].startswith("not converged")
+
+
+def test_a_fit_stopped_by_the_iteration_limit_is_not_reported_as_converged(monkeypatch):
+    from ndxplorer.analysis import curve_fit
+    from ndxplorer.core.least_squares import least_squares
+
+    x, y = _gauss_hist(mu=0.6, sig=0.08)
+    start = {"a": 500.0, "mu": 0.5, "sig": 0.2}
+    equation = "a*exp(-(x-mu)**2/(2*sig**2))"
+
+    def solver(iterations):
+        return lambda variables, residuals, diff_step=None: least_squares(
+            residuals, [p.value for p in variables], max_iterations=iterations)
+
+    monkeypatch.setattr(curve_fit, "_least_squares", solver(1))
+    assert not fit_equation_to_marginal(equation, dict(start), x, y).converged
+    monkeypatch.setattr(curve_fit, "_least_squares", solver(200))
+    assert fit_equation_to_marginal(equation, dict(start), x, y).converged
+
+
+def test_only_a_fit_to_points_with_errors_has_a_chi_square():
+    """The cloud fit's number is a weighted log distance: about 0.3 here for a perfect model."""
+    from ndxplorer.analysis.curve_fit import ParametricCurveFit
+    from ndxplorer.core.parameters import Parameter
+
+    rng = np.random.default_rng(2)
+    x = np.linspace(0.0, 1.0, 40)
+    y = 2.0 * x + rng.normal(0.0, 0.05, x.size)
+
+    def line(m):
+        return x, m * x
+
+    for weights, is_chi2 in ((None, True), (np.ones(x.size), False)):
+        fit = ParametricCurveFit(line, [Parameter("m", 1.5)], x, y, ey=np.full(x.size, 0.05),
+                                 weights=weights)
+        result = fit.run()
+        assert result.ok and result.params["m"] == pytest.approx(2.0, abs=0.05)
+        assert result.is_chi2 is is_chi2

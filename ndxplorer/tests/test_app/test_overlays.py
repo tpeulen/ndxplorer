@@ -199,7 +199,8 @@ def test_fit_moves_the_curve_onto_the_data(app):
     dialog.run_fit()
     dialog.wait()
     draw(app)
-    assert dialog.status_text().startswith("reduced χ²"), dialog.status_text()
+    # the cloud's misfit is a weighted log distance: 1 is not "a good fit" of it
+    assert dialog.status_text().startswith("misfit per bin"), dialog.status_text()
     assert curve.get_parameters() != before
 
 

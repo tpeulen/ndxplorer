@@ -67,7 +67,10 @@ class CurveFitResult:
     params
         Fitted ``{name: value}`` for every free/fixed model parameter.
     chi2r
-        Reduced chi-square of the fit (``nan`` on failure).
+        Reduced chi-square of the fit (``nan`` on failure); with ``is_chi2`` False the robust
+        misfit per occupied bin of a fit to the cloud, which has no expected value of 1.
+    converged
+        False when the optimiser stopped at its iteration limit: the values are its last ones.
     y_fit
         The fitted model evaluated at the input x (for redraw/preview).
     message
@@ -88,6 +91,8 @@ class CurveFitResult:
     data_params: Dict[str, float] = field(default_factory=dict)
     #: A population-wise fit's reduced chi-square per population.
     population_chi2r: Dict[str, float] = field(default_factory=dict)
+    is_chi2: bool = True
+    converged: bool = True
 
     def __bool__(self) -> bool:  # noqa: D105
         return self.ok
@@ -846,7 +851,8 @@ class CurveFit(_DataParameterHost):
         good = int(np.sum(np.isfinite(model) & np.isfinite(self._y)))
         dof = max(1, good - len(variables))
         return CurveFitResult(True, params=self.values(), chi2r=float(2.0 * solution.cost / dof),
-                              y_fit=model, data_params=self.fitted_data_values())
+                              y_fit=model, data_params=self.fitted_data_values(),
+                              converged=bool(getattr(solution, "success", True)))
 
 
 def is_held_by_link(parameter: Any) -> bool:
@@ -1106,6 +1112,8 @@ class ParametricCurveFit(_DataParameterHost):
             chi2r=self._chi2r,
             y_fit=model,
             data_params=self.fitted_data_values(),
+            is_chi2=self._weights is None,
+            converged=bool(getattr(fit, "success", True)),
         )
 
 

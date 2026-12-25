@@ -777,11 +777,12 @@ class GaussianPanel:
         if labels:
             self._fit_populations(x, y, hist, log_x, log_y, labels)
             return
+        report: Dict[str, Any] = {}
         try:
             fitted = gm.fit_mixture(self.components(), x, y,
                                     (hist.x_edges[0], hist.x_edges[-1]),
                                     (hist.y_edges[0], hist.y_edges[-1]),
-                                    log_x, log_y, self.gmm_settings())
+                                    log_x, log_y, self.gmm_settings(), report)
         except gm.GaussianFitError as exc:
             self.feature.message(exc.title, exc.text)
             return
@@ -791,8 +792,14 @@ class GaussianPanel:
         for index, (mu, cov, w) in enumerate(fitted):
             self.group.write(index, mu, cov, w)
         self.feature.app.show_status(
-            tr("Fitted {n} Gaussian").format(n=len(fitted)) if len(fitted) == 1
-            else tr("Fitted {n} Gaussians").format(n=len(fitted)))
+            (tr("Fitted {n} Gaussian").format(n=len(fitted)) if len(fitted) == 1
+             else tr("Fitted {n} Gaussians").format(n=len(fitted)))
+            + self._unconverged(report["converged"]))
+
+    @staticmethod
+    def _unconverged(converged: bool) -> str:
+        """What the status adds when the EM ran into its iteration limit."""
+        return "" if converged else ": " + tr("not converged, stopped at the iteration limit")
 
     def _fit_populations(self, x, y, hist, log_x, log_y, labels) -> None:
         """Fit the population-wise mixture (:mod:`ndxplorer.analysis.gaussian_populations`)."""
@@ -820,7 +827,8 @@ class GaussianPanel:
         self.feature.app.show_status(
             (tr("Fitted {n} Gaussian per population ({populations})") if count == 1
              else tr("Fitted {n} Gaussians per population ({populations})"))
-            .format(n=count, populations=", ".join(labels)))
+            .format(n=count, populations=", ".join(labels))
+            + self._unconverged(fit["converged"]))
 
     def select(self) -> None:
         """The chosen Gaussian (or the only one) as an elliptical gate."""

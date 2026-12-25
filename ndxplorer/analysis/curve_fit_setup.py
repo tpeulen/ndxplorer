@@ -503,7 +503,13 @@ def result_text(result) -> Tuple[str, bool]:
         fitted = dict(result.params)
         fitted.update(result.data_params)
         per = dict(getattr(result, "population_chi2r", None) or {})
-        pops = ("   ·   " + ", ".join(f"χ²ᵣ[{k}]={v:.4g}" for k, v in per.items())) if per else ""
-        return (tr("reduced χ² = {chi2r}").format(chi2r=f"{result.chi2r:.4g}") + pops + "   ·   "
+        sign = "χ²ᵣ" if result.is_chi2 else ""
+        pops = ("   ·   " + ", ".join(f"{sign}[{k}]={v:.4g}" for k, v in per.items())) if per else ""
+        head = (tr("reduced χ² = {chi2r}") if result.is_chi2 else
+                tr("misfit per bin = {chi2r} (robust, not a χ²)")).format(
+                    chi2r=f"{result.chi2r:.4g}")
+        if not result.converged:
+            head = tr("not converged, stopped at the iteration limit") + "   ·   " + head
+        return (head + pops + "   ·   "
                 + ", ".join(f"{k}={v:.4g}" for k, v in fitted.items())), False
     return (result.message or tr("fit failed")), True

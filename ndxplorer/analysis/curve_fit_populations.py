@@ -208,7 +208,9 @@ class PopulationCurveFit:
             total, points = total + cost, points + n
         return CurveFitResult(True, params=self.values(),
                               chi2r=total / max(1, points - len(free)),
-                              population_chi2r=per)
+                              population_chi2r=per,
+                              is_chi2=all(getattr(f, "_weights", None) is None for f in self._fits),
+                              converged=bool(getattr(solution, "success", True)))
 
 
 def _vector_axis(vector):
