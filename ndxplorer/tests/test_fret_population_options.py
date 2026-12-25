@@ -121,8 +121,11 @@ def test_off_writes_scalar_factors_only():
     off, auto = run(columns, "off"), run(columns, "auto")
     assert off["vectors"] == {} and off["model_selection"] is None
     assert "P(FRET 1)" not in off["new_columns"]
-    # the scalar constants are the calibration's either way
-    assert off["constants"] == auto["constants"]
+    # the scalar constants are the calibration's either way; r = 1/beta is the beta that goes with
+    # the gammas written (simulated: 0.9)
+    assert {k: v for k, v in off["constants"].items() if k != "r"} == \
+        {k: v for k, v in auto["constants"].items() if k != "r"}
+    assert 1.0 / auto["constants"]["r"] == pytest.approx(BETA, abs=0.03)
     written = []
     fc.apply_result(off, write_constants=lambda values: None,
                     write_vector=lambda name, vector: written.append(name))

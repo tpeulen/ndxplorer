@@ -110,16 +110,14 @@
      "label": "Population finder",
      "attr": "population_method",
      "options": [
-      "likelihood",
       "hdbscan",
       "gmm"
      ],
      "labels": [
-      "Global likelihood",
       "HDBSCAN",
       "Gaussian mixture"
      ],
-     "description": "How the donor-only, acceptor-only and FRET populations are calibrated. 'Global likelihood' (default) globally optimizes the joint likelihood against E, S, and the static FRET line (tau_GG), simultaneously determining the correction factors (alpha, delta, gamma, beta) and the donor lifetime tau_D(0). 'HDBSCAN' uses density clustering in the selected gating dimensions. 'Gaussian mixture' fits GMM components."
+     "description": "How the donor-only, acceptor-only and FRET populations are found in the gating dimensions. 'HDBSCAN' (default) finds dense clusters of any shape and leaves sparse bursts unassigned, so a smeared or non-Gaussian population is not split into several components or merged with a neighbour; outliers are removed per dimension before the dimensions are scaled. 'Gaussian mixture' fits Gaussian components and picks their number by the BIC. On cal1 with S+E the mixture took 45 s and lost the donor-only class; HDBSCAN took 3 s. Only used when gating dimensions beyond S are chosen. Needs a tttrlib whose calibration has the population_method option; otherwise this choice is disabled and the Gaussian mixture is used."
     },
     {
      "type": "panel",
@@ -183,7 +181,7 @@
       "lifetime",
       "combined"
      ],
-     "description": "E-S fit: the 1/S = Ω + Σ·E fit, needs at least two FRET sub-populations. Lifetime: the static FRET line through Tau (G|G); works on a single population, but needs a per-burst Tau (G|G) and a trustworthy τ_D(0). Combined: the precision-weighted mean. Auto: the E-S fit, else the lifetime. The two routes are independent, so their disagreement is itself a diagnostic.",
+     "description": "E-S fit: the 1/S = Ω + Σ·E fit, needs at least two FRET sub-populations. Lifetime: the static FRET line through Tau (G|G); works on a single population, but needs a per-burst Tau (G|G) and a trustworthy τ_D(0). Combined: the mean of the two. Auto: the E-S fit, else the lifetime. The two routes are independent, so their disagreement is itself a diagnostic.",
      "labels": [
       "Auto",
       "E-S fit",
@@ -216,7 +214,7 @@
      "maximum": 100.0,
      "step": 0.1,
      "decimals": 3,
-     "description": "Donor-only lifetime τ_D(0) on G|G, which anchors the static FRET line. Only used by the lifetime route; a wrong value there shows up as γ disagreeing between the two routes."
+     "description": "Donor-only lifetime τ_D(0) on G|G, which anchors the static FRET line. It decides γ from the lifetime and γ per population; a wrong value shows up as γ disagreeing between the two routes. While it is a default nobody changed, the donor-only bursts of the measurement give it, when they have lifetimes; the report says so."
     },
     {
      "type": "value",
@@ -231,9 +229,9 @@
     },
     {
      "type": "toggle",
-     "label": "Add accurate E / S / R_DA columns",
+     "label": "Write E / S / R_DA columns",
      "attr": "inject_columns",
-     "description": "Write the corrected per-burst columns under new names (FRET efficiency (accurate), Stoichiometry (accurate), R_DA (accurate)). Not redundant with applying the constants: ndX's own efficiency equation has no direct-excitation term, so constants alone cannot make its native column accurate. Its own columns are left untouched."
+     "description": "Write the corrected per-burst columns: FRET efficiency, Stoichiometry, R_DA, the population of every burst and its distance from the static FRET line. FRET efficiency and Stoichiometry replace the columns of these names; ndX's equations give the same values from the constants the calibration writes, and follow them when a constant is changed later."
     }
    ],
    "description": "How γ, the uncertainties and the static FRET line are obtained."

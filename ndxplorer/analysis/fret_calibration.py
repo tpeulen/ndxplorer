@@ -49,6 +49,12 @@ __all__ = [
     "apply_result",
     "report_text",
     "population_summary",
+    "undetermined",
+    "stored_warning",
+    "uncertainties_were_written",
+    "DEFAULT_METHOD",
+    "METHOD_NAMES",
+    "REMOVED_METHODS",
 ]
 
 logger = logging.getLogger(__name__)
@@ -87,6 +93,29 @@ DIMENSION_ATTRS = {
 #: species model is not even tried), ``auto`` per population when the BIC
 #: prefers it, ``on`` per population whenever the populations identify it.
 SPECIES_MODES = ("off", "auto", "on")
+
+#: The population finders of the gating dimensions, as a report names them
+#: (tttrlib's ``population_method``).
+METHOD_NAMES = {"hdbscan": "HDBSCAN", "gmm": "Gaussian mixture"}
+
+#: The finder a window, a run and a setting without one take.
+DEFAULT_METHOD = "hdbscan"
+
+#: What ndX of 2026-11-21 to 2026-12-25 offered, and used by default, as
+#: "Global likelihood". It minimised a hand-weighted sum of robust distances, and
+#: its uncertainties, BICs and chi2 were constants in the program. A setting that
+#: names it takes :data:`DEFAULT_METHOD`; a stored result of it is recognised by
+#: :func:`stored_warning`.
+REMOVED_METHODS = ("likelihood", "global", "global_likelihood", "global likelihood", "mle")
+
+#: What a result is stored with since its numbers are all computed. Without it, a
+#: calibration saved from :data:`_REVISION_SINCE` on is one of the versions
+#: :func:`stored_warning` is about.
+RESULT_REVISION = 2
+_REVISION_SINCE = "2026-11-21"
+
+#: The uncertainties every "Global likelihood" result carried.
+_WRITTEN_UNCERTAINTIES = {"gamma": 0.01, "alpha": 0.005, "beta": 0.02, "delta": 0.005}
 
 
 class CalibrationOptions:
@@ -141,9 +170,9 @@ class CalibrationOptions:
         self.inject_columns: bool = True
         #: Population-wise factors (γ per FRET population): "off", "auto", "on".
         self.species_factors: str = "auto"
-        #: How the populations are found: "hdbscan" (HDBSCAN), "likelihood" (global likelihood
-        #: optimization against E, S, tauGG), or "gmm" (Gaussian mixture).
-        self.population_method: str = "hdbscan"
+        #: How the populations are found in more gating dimensions than S: "hdbscan"
+        #: (HDBSCAN) or "gmm" (Gaussian mixture), :data:`METHOD_NAMES`.
+        self.population_method: str = DEFAULT_METHOD
         #: The gating dimensions. S alone is the stoichiometry gating the
         #: calibration always had; any other one switches to the
         #: multidimensional mixture over all ticked ones (about ten times slower).
@@ -197,7 +226,7 @@ class CalibrationOptions:
             "inject_columns": bool(self.inject_columns),
             "species_factors": mode if mode in SPECIES_MODES else "auto",
             "dimensions": self.dimensions(),
-            "population_method": str(self.population_method or "hdbscan").lower(),
+            "population_method": str(self.population_method or DEFAULT_METHOD).lower(),
         }
 
     def save_requested(self) -> bool:
@@ -279,7 +308,8 @@ def calibrate(columns: Mapping[str, np.ndarray], constants: Mapping[str, float],
         ``injected``
             their names, in order;
         ``factors``, ``uncertainties``
-            every factor as determined, and its standard error;
+            every factor as determined, and its standard error (NaN: not
+            computed); ``estimated`` says which ones the data determined;
         ``determined``, ``held``, ``applied_factors``
             what each factor came out as, which ones were held at the
             window's value, and which were written;
@@ -361,7 +391,53 @@ def apply_result(result: Mapping[str, Any], *, write_constants: Callable[[dict],
     return added
 
 
+def uncertainties_were_written(document: Optional[Mapping[str, Any]]) -> bool:
+    """Whether a stored calibration is of :data:`REMOVED_METHODS`.
+
+    Its report names the method, and its uncertainties are the same four
+    numbers in every measurement: constants of the program.
+    """
+    doc = dict(document or {})
+    errors = dict(doc.get("uncertainties") or {})
+    return (str(doc.get("population_method") or "").lower() in REMOVED_METHODS
+            or "(global likelihood)" in str(doc.get("report") or "")
+            or all(errors.get(k) == v for k, v in _WRITTEN_UNCERTAINTIES.items()))
+
+
+def stored_warning(document: Optional[Mapping[str, Any]]) -> str:
+    """What is wrong with a stored calibration (its payload), or ``""``.
+
+    * Written by the removed "Global likelihood"
+      (:func:`uncertainties_were_written`).
+    * Written from 2026-11-21 on by a version that read a burst without a fitted
+      lifetime as 0 ns, from a table with lifetimes.
+    """
+    doc = dict(document or {})
+    if uncertainties_were_written(doc):
+        return tr("This calibration was made with 'Global likelihood', a method that ndX no longer "
+                  "has. Its uncertainties and its model selection (BIC, chi2) were not computed "
+                  "from the data, and its factors are biased, β most of all. Calibrate again.")
+    if (not doc.get("revision") and str(doc.get("saved_utc") or "") >= _REVISION_SINCE
+            and dict(doc.get("columns") or {}).get("tau_f")):
+        return tr("This calibration was made by a version that took bursts without a fitted "
+                  "lifetime for bursts of 0 ns. γ from the lifetime and γ per population can be "
+                  "too low. Calibrate again.")
+    return ""
+
+
 # ------------------------------------------------------------------- report
+def undetermined(result: Mapping[str, Any]) -> List[str]:
+    """The factors this measurement did not determine: they stayed where they started.
+
+    β of a single FRET population is not among them: it is set so that the
+    population has S = 0.5, which the report says.
+    """
+    estimated = dict(result.get("estimated") or {})
+    centred = any("S = 0.5" in line for line in str(result.get("report") or "").splitlines())
+    return [n for n in ("alpha", "delta", "gamma", "beta")
+            if estimated.get(n) is False and not (n == "beta" and centred)]
+
+
 def _bic(value) -> str:
     try:
         value = float(value)
@@ -387,8 +463,13 @@ def population_summary(result: Mapping[str, Any]) -> List[str]:
     dims = list(result.get("dimensions") or [])
     gating = tr("Gating dimensions: {dims}").format(
         dims=", ".join(dims) if dims else tr("S (stoichiometry gating)"))
-    if str(result.get("population_method", "gmm")) == "hdbscan":
-        gating += " — " + tr("populations found by HDBSCAN")
+    if dims:
+        # by what found them: HDBSCAN falls back to the mixture when it finds none
+        found = {"hdbscan": "hdbscan", "mixture_nd": "gmm"}.get(
+            str(result.get("gating") or ""), str(result.get("population_method") or ""))
+        if found in METHOD_NAMES:
+            gating += " — " + tr("populations found by {method}").format(
+                method=METHOD_NAMES[found])
     lines = [tr("Mode: {mode}").format(mode=labels.get(str(mode), mode)), gating]
     ms = dict(result.get("model_selection") or {})
     if mode == "off":
@@ -414,6 +495,8 @@ def population_summary(result: Mapping[str, Any]) -> List[str]:
     if vectors:
         written = []
         for name, vector in vectors.items():
+            if name == "gG/gR" and "gamma" in vectors:
+                continue  # the same factor, as the equations read it
             sigmas = list(vector.get("uncertainties") or [])
             for i, (population, value) in enumerate(zip(vector.get("populations") or [],
                                                         vector.get("values") or [])):
@@ -438,7 +521,12 @@ def report_text(result: Mapping[str, Any]) -> str:
     backgrounds came from, and the columns added.
     """
     before = dict(result.get("before") or {})
-    lines = [str(result.get("report") or ""), "", tr("ndX constants:")]
+    lines = [str(result.get("report") or "")]
+    kept = undetermined(result)
+    if kept:
+        lines += ["", tr("Not determined by this measurement, kept as before: {factors}").format(
+            factors=", ".join(kept))]
+    lines += ["", tr("ndX constants:")]
     lines += [
         f"  {name}: {before.get(name)!s} → {float(value):.4f}"
         for name, value in dict(result.get("constants") or {}).items()

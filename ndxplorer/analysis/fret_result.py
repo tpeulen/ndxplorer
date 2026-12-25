@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Mapping
 import numpy as np
 import tttrlib
 
-__all__ = ["finish", "species_vectors", "force_species", "vector_labels"]
+__all__ = ["finish", "species_vectors", "window_ratio", "force_species", "vector_labels"]
 
 
 def species_vectors(species, new_columns: Dict[str, np.ndarray],
@@ -45,6 +45,19 @@ def species_vectors(species, new_columns: Dict[str, np.ndarray],
             "probabilities": {name: f"P({name})" for name in names},
         }
     return vectors
+
+
+def window_ratio(gamma: Mapping[str, Any], quantum_yields: float) -> dict:
+    """The gamma vector as the vector of ``gG/gR``, which ndX's equations correct with.
+
+    ``gamma = (PhiA/PhiD) / (gG/gR)``; without it the window would recompute the
+    efficiencies with the one gamma of all populations.
+    """
+    values = [float(g) for g in gamma["values"]]
+    return dict(gamma, values=[quantum_yields / g for g in values],
+                uncertainties=[quantum_yields * float(e) / g ** 2
+                               for g, e in zip(values, gamma["uncertainties"])],
+                default=quantum_yields / float(gamma["default"]))
 
 
 def force_species(species: Mapping[str, Any], counts, factors: Mapping[str, float]) -> dict:
@@ -86,7 +99,9 @@ def force_species(species: Mapping[str, Any], counts, factors: Mapping[str, floa
     out["factors"] = dict(species["factors"])
     out["factors"]["gamma"] = dict(species["factors"]["gamma"], values=gammas, sigma=sigmas,
                                    pooled=False)
-    out["factors"]["beta"] = dict(species["factors"]["beta"], values=[beta] * len(gammas))
+    # the error tttrlib gives is the shared model's beta's
+    out["factors"]["beta"] = dict(species["factors"]["beta"], values=[beta] * len(gammas),
+                                  sigma=[float("nan")] * len(gammas))
     out["E"], out["S"] = e, s_
     out["model_selection"] = dict(ms, forced=True)
     return out
@@ -103,7 +118,9 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
            species_mode: str = "auto", dimensions=(), population_method: str = "gmm",
            tau_d0: float = 4.0) -> dict:
     """Assemble the contract's result dict (see ``fret_calibration.calibrate``)."""
+    from ..i18n import tr
     from .fret_backend import FACTOR_NAMES, constants_from_factors
+    from .fret_calibration import METHOD_NAMES, RESULT_REVISION
 
     factors = opts.get("factors")
     selected = list(FACTOR_NAMES) if factors is None else \
@@ -126,40 +143,89 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
         species = dict(species, model_selection=dict(species.get("model_selection") or {},
                                                       held=True))
     write_vectors = bool(species) and "gamma" in selected
+    split = result["split"]
+    held = [n for n in FACTOR_NAMES if n not in selected]
+    # Held factors are what the window corrects with, so the populations the
+    # report lists use them too; nothing is known here about their error.
+    uncertainties = {k: float("nan") if k in held else float(v)
+                     for k, v in dict(result["uncertainties"]).items()}
+    labels = np.where(split["fret"], split["fret_labels"], -1)
     if opts.get("inject_columns", True):
-        split = result["split"]
-        labels = np.where(split["fret"], split["fret_labels"], -1)
-        labels = np.where(split["acceptor_only"], -2, labels)
-        accurate = tttrlib.accurate_fret(
-            counts("i_dd"), counts("i_da"), counts("i_aa"), factors=final,
-            uncertainties=result["uncertainties"], tau_f=tau_f, line=line, labels=labels)
-        new_columns["FRET efficiency"] = np.asarray(accurate["E"], dtype=float)
-        if accurate["S"] is not None:
-            new_columns["Stoichiometry"] = np.asarray(accurate["S"], dtype=float)
-        new_columns["R_DA"] = np.asarray(accurate["distance"], dtype=float)
-        new_columns["Population"] = labels.astype(float)
-        if accurate["deviation"] is not None:
-            new_columns["Off static FRET line"] = np.asarray(accurate["deviation"], dtype=float)
-        injected = list(new_columns)
         vectors = species_vectors(species, new_columns, injected) if write_vectors else {}
+    if "gamma" in vectors:
+        vectors["gG/gR"] = window_ratio(vectors["gamma"], final["phi_a"] / final["phi_d"])
+        beta = species["factors"]["beta"]
+        if "beta" in selected:
+            # the excitation ratio that goes with these gammas, not with one gamma for all
+            notes.append(tr("beta = {beta} belongs to the gammas per population; with one gamma "
+                            "for all it was {shared}").format(beta=f"{beta['values'][0]:.4f}",
+                                                              shared=f"{final['beta']:.4f}"))
+            final["beta"] = float(beta["values"][0])
+            uncertainties["beta"] = float(beta["sigma"][0])
+
+    def accurate(factors, errors, labels):
+        return tttrlib.accurate_fret(counts("i_dd"), counts("i_da"), counts("i_aa"),
+                                     factors=factors, uncertainties=errors, tau_f=tau_f, line=line,
+                                     labels=labels)
+
+    if "gamma" in vectors:
+        populations = []
+        for s, (gamma, sigma) in enumerate(zip(vectors["gamma"]["values"],
+                                               vectors["gamma"]["uncertainties"])):
+            own = accurate(dict(final, gamma=gamma), dict(uncertainties, gamma=sigma),
+                           np.where(labels == s, s, -1))
+            populations += [p for p in own["populations"] if p["label"] == s]
+    else:
+        populations = [p for p in accurate(final, uncertainties, labels)["populations"]
+                       if p["label"] >= 0]
+    result = {**result, "populations": populations,
+              "factors": {**result["factors"], "beta": final["beta"]} if "gamma" in vectors
+              else result["factors"],
+              "uncertainties": {**result["uncertainties"], "beta": uncertainties["beta"]}
+              if "gamma" in vectors else result["uncertainties"]}
+    without = [n for n in ("alpha", "delta", "gamma")
+               if not np.isfinite(uncertainties.get(n, np.nan))]
+    if populations and without:
+        notes.append(tr("the errors of E and R_DA leave out {factors}: held, not determined, or "
+                        "without a bootstrap").format(factors=", ".join(without)))
+    gating = str(split.get("method") or "")
+    if dimensions and population_method == "hdbscan" and gating == "mixture_nd":
+        notes.append(tr("HDBSCAN found no population; the {method} was used").format(
+            method=METHOD_NAMES["gmm"]))
+    if opts.get("inject_columns", True):
+        labels = np.where(split["acceptor_only"], -2, labels)
+        bursts = accurate(final, uncertainties, labels)
+        e, r_da, off = (np.asarray(bursts[k], dtype=float) if bursts[k] is not None else None
+                        for k in ("E", "distance", "deviation"))
+        s_ = None if bursts["S"] is None else np.asarray(bursts["S"], dtype=float)
         if "gamma" in vectors:
-            # the species model won: the accurate columns use each burst's gamma
-            new_columns["FRET efficiency"] = np.asarray(species["E"], dtype=float)
-            if accurate["S"] is not None:
-                new_columns["Stoichiometry"] = np.asarray(species["S"], dtype=float)
+            # each burst's own gamma, in the efficiency and in all that follows from it
+            own = np.asarray(species["E"], dtype=float)
+            inside = (own > 0) & (own < 1)
+            r_da = np.where(inside, final["r0"] * (1.0 / np.where(inside, own, 0.5) - 1.0)
+                            ** (1.0 / 6.0), np.nan)
+            off = None if off is None else off + (own - e)
+            e, s_ = own, None if s_ is None else np.asarray(species["S"], dtype=float)
+        columns = {"FRET efficiency": e, "Stoichiometry": s_, "R_DA": r_da,
+                   "Population": labels.astype(float), "Off static FRET line": off}
+        columns = {name: values for name, values in columns.items() if values is not None}
+        new_columns = {**columns, **new_columns}
+        injected = list(columns) + injected
 
     # ndX's Bg_G|G / Bg_R|G / Bg_R|R are rates: push the ones the per-burst subtraction used
     for attribute, value in rates.items():
         final[attribute] = float(value)
-    final["tau_d0"] = float(result.get("tau_d0", tau_d0))
+    if tau_f is not None:  # without lifetimes nothing was calibrated with it
+        final["tau_d0"] = float(tau_d0)
     applied = constants_from_factors(final)
     report = tttrlib.calibration_report(result)
-    if "tau_d0" in final and np.isfinite(final["tau_d0"]):
-        report += f"\n  donor lifetime tau_D(0) = {final['tau_d0']:.4f} ns"
+    if tau_f is not None:
+        report += f"\n  donor lifetime tau_D(0) used = {final['tau_d0']:.4f} ns"
     if notes:
         report += "\n" + "\n".join(f"  ! {note}" for note in notes)
     return {
         "ok": True,
+        "revision": RESULT_REVISION,
         "constants": applied,
         "before": {k: constants.get(k) for k in applied},
         "factors": dict(result["factors"]),
@@ -174,10 +240,13 @@ def finish(result: Mapping[str, Any], *, start, kept, constants, opts, mapping, 
             k: species[k] for k in ("labels", "names", "populations", "factors",
                                     "model_selection")},
         "vectors": vectors,
-        "vector_labels": vector_labels(vectors),
+        # gG/gR only says gamma again
+        "vector_labels": vector_labels({k: v for k, v in vectors.items() if k != "gG/gR"}),
         "species_mode": species_mode,
         "dimensions": list(dimensions),
         "population_method": str(population_method),
+        "gating": gating,
+        "estimated": {k: bool(v) for k, v in dict(result.get("estimated") or {}).items()},
         "model_selection": None if not species else dict(species.get("model_selection") or {}),
         "determined": determined,
         "applied_factors": selected,

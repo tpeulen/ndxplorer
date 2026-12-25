@@ -322,3 +322,68 @@ def test_opening_a_measurement_restores_its_stored_constants(app, tmp_path):
     f.write_constants({"alpha": 0.5})            # tuned by hand afterwards
     app.data_changed()
     assert f.constants["alpha"] == pytest.approx(0.5), "an unchanged store was re-applied"
+
+
+#: A calibration as ndX stored it between 2026-11-21 and 2026-12-25: the four errors are
+#: constants of the "Global likelihood" that wrote them.
+GLOBAL_LIKELIHOOD = {
+    "factors": {"alpha": 0.061, "beta": 1.736, "gamma": 0.829, "delta": 0.034, "r0": 52.0},
+    "uncertainties": {"gamma": 0.01, "alpha": 0.005, "beta": 0.02, "delta": 0.005, "tau_d0": 0.02},
+    "report": "Automatic FRET calibration\n  gamma  = 0.8290 ± 0.0100\n"
+              "  stoichiometry cuts (global likelihood): 0.250 / 0.750"}
+
+
+def _stored(app, tmp_path):
+    """A measurement with that calibration in it, opened in the window."""
+    import tttrlib
+
+    from ndxplorer.io.fret_calibration_io import save_calibration
+
+    container = tmp_path / "old.pto"
+    handle = tttrlib.PtoFile()
+    assert handle.create(str(container), "test") and handle.commit()
+    handle.close()
+    f = feature(app)
+    app.model.source.provenance = {"container_path": str(container)}
+    saved = save_calibration({"alpha": 0.061, "r": 0.576}, ndx=f, embed=True,
+                             result=GLOBAL_LIKELIHOOD)
+    assert saved["ok"] and saved["where"] == "container"
+    return f, container
+
+
+def test_opening_a_measurement_with_a_made_up_calibration_says_so(app, tmp_path):
+    f, container = _stored(app, tmp_path)
+    before = container.read_bytes()
+    said = []
+    app.show_status = said.append
+    app.data_changed()
+    assert f.constants["alpha"] == pytest.approx(0.061)  # restored as it is
+    assert "were not computed" in said[-1] and "Calibrate again" in said[-1]
+    # and it is the tooltip of the constants that came from it
+    assert "were not computed" in app.model.constant_notes["r"]
+    assert container.read_bytes() == before
+
+
+def test_loading_a_made_up_calibration_says_so_before_and_after(app, tmp_path):
+    f, container = _stored(app, tmp_path)
+    app.run_action("load_fret_calibration")
+    draw(app)
+    f.questions[0].press("yes")          # the newest stored one
+    draw(app)
+    assert "were not computed" in f.questions[0].text
+    f.questions[0].press("yes")          # apply it
+    draw(app)
+    window = f.window
+    assert "were not computed" in window.header_text()
+    assert window.report_text.startswith("! This calibration was made with 'Global likelihood'")
+    rows = {row["factor"]: row for row in window.factor_rows()}
+    assert rows["β"]["value"] == pytest.approx(1.736) and rows["β"]["error"] is None
+
+
+def test_the_options_start_with_the_windows_donor_lifetime_and_hdbscan(app):
+    f = feature(app)
+    f.write_constants({"tauD0": 3.3})
+    app.run_action("fret_calibration")
+    options = f.window.options
+    assert options.donor_lifetime == pytest.approx(3.3)
+    assert options.population_method == "hdbscan"

@@ -14,6 +14,7 @@ this function too, adding their light-path priors through ``priors``.
 """
 from __future__ import annotations
 
+import json
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 import numpy as np
@@ -24,17 +25,25 @@ from ..i18n import mark, tr
 from .fret_background import (ROLE_TO_BG, SOURCES, burst_durations_ms, fitted_background,
                               is_count_rate,
                               measured_background)
+from .fret_calibration import DEFAULT_METHOD, METHOD_NAMES, REMOVED_METHODS
 
 __all__ = ["calibrate_columns", "factors_from_constants", "constants_from_factors",
            "dimension_columns", "fixed_background", "background_source", "DIMENSION_HINTS", "FACTOR_NAMES",
-           "population_method_reason"]
+           "population_method", "population_method_reason"]
 
 #: The factors a calibration can write, in the paper's order (``r0`` travels along).
 FACTOR_NAMES = ("alpha", "beta", "gamma", "delta", "r0")
 
 _BOUNDS = {"gamma": (0.05, 20.0), "alpha": (0.0, 1.0), "beta": (0.01, 100.0),
            "delta": (0.0, 1.0), "bg_dd": (0.0, 1e6), "bg_da": (0.0, 1e6), "bg_aa": (0.0, 1e6),
-           "r0": (1.0, 200.0), "phi_a": (0.0, 1.0), "phi_d": (0.0, 1.0), "tau_d0": (0.05, 30.0)}
+           "r0": (1.0, 200.0), "phi_a": (0.0, 1.0), "phi_d": (0.0, 1.0)}
+
+#: The donor-only lifetime (ns) :class:`~ndxplorer.analysis.fret_calibration.CalibrationOptions`
+#: starts with (:func:`is_default_tau_d0`).
+GENERIC_TAU_D0 = 4.0
+
+#: Fewest fitted lifetimes a run uses the lifetime column for.
+MIN_LIFETIMES = 15
 
 
 #: Per-burst column name fragments of the gating dimensions tttrlib's
@@ -63,9 +72,40 @@ DIMENSION_NEEDS = {
 def population_method_reason() -> str:
     """Why the population finder cannot be chosen here, or ``""`` when it can.
 
-    The global likelihood finder is always available.
+    The choice is tttrlib's ``population_method`` option of
+    ``auto_calibrate``; an older tttrlib has only the Gaussian mixture.
     """
-    return ""
+    try:
+        known = "population_method" in getattr(tttrlib, "_AFRET_OPTION_KEYS", ()) and hasattr(
+            tttrlib.AutoCalibrateOptions(), "population_method")
+    except Exception:  # noqa: BLE001 - a tttrlib without the calibration
+        known = False
+    return "" if known else mark("this tttrlib's calibration has no population_method option "
+                                 "(only the Gaussian mixture)")
+
+
+def population_method(value, notes: List[str]) -> str:
+    """The finder a run uses for the setting *value*; *notes* gets why it is another one.
+
+    A setting from the time ndX had a "Global likelihood" (:data:`REMOVED_METHODS`)
+    and an unknown one take the default.
+    """
+    method = str(value or DEFAULT_METHOD).strip().lower()
+    if method in REMOVED_METHODS:
+        notes.append(tr("the population finder 'Global likelihood' was removed: its factors were "
+                        "biased and its uncertainties and BIC were never computed. {method} was "
+                        "used").format(method=METHOD_NAMES[DEFAULT_METHOD]))
+        method = DEFAULT_METHOD
+    elif method not in METHOD_NAMES:
+        notes.append(tr("unknown population finder {value}: {method} was used").format(
+            value=repr(value), method=METHOD_NAMES[DEFAULT_METHOD]))
+        method = DEFAULT_METHOD
+    reason = population_method_reason()
+    if method != "gmm" and reason:
+        notes.append(tr("population finder {method} not available ({reason}); the Gaussian "
+                        "mixture was used").format(method=repr(method), reason=tr(reason)))
+        method = "gmm"
+    return method
 
 
 def dimension_columns(names, overrides: Optional[Mapping[str, str]] = None
@@ -115,7 +155,8 @@ def guess_burst_columns(names, extra_hints=None) -> Dict[str, str]:
     found = tttrlib.guess_burst_columns(list(older), extra_hints) if extra_hints else \
         tttrlib.guess_burst_columns(list(older))
     if "tau_f" not in found:
-        tau_hints = {"tau_f": ("tau (g|g)", "burst lifetime (g|g)", "burst lifetime", "lifetime (g|g)", "tau (green)")}
+        tau_hints = {"tau_f": ("tau (g|g)", "burst lifetime (g|g)", "burst lifetime", "lifetime (g|g)",
+                               "tau (green)")}  # nomenclature: ok (columns of old burst tables)
         more = tttrlib.guess_burst_columns(list(older), tau_hints)
         if "tau_f" in more:
             found["tau_f"] = more["tau_f"]
@@ -166,13 +207,11 @@ def factors_from_constants(constants: Mapping[str, Any],
                       ("beta", "delta")):
         if get(key) is not None:
             f[name] = _clamp(name, get(key))
-    if get("Bg") is not None and get("Bg_G|G") is None:
-        f["bg_dd"] = _clamp("bg_dd", get("Bg"))
-    if get("Br") is not None and get("Bg_R|G") is None:
-        f["bg_da"] = _clamp("bg_da", get("Br"))
-    if get("tauD0") is not None and get("tauD0") < 2.0 and f["phi_d"] > 0.5:
-        # Alexa 555 / short lifetime donor: default quantum yield is ~0.16, not 0.80
-        f["phi_d"] = 0.16
+    # constants stored before the backgrounds were named after their detectors
+    for old, key, name in (("Bg", "Bg_G|G", "bg_dd"), ("Br", "Bg_R|G", "bg_da"),  # nomenclature: ok (read side)
+                           ("By", "Bg_R|R", "bg_aa")):  # nomenclature: ok (read side)
+        if get(old) is not None and get(key) is None:
+            f[name] = _clamp(name, get(old))
     if get("r") is not None and get("r") > 0:
         f["beta"] = _clamp("beta", 1.0 / get("r"))
     if get("gG/gR") and f["phi_d"]:
@@ -186,7 +225,7 @@ def constants_from_factors(f: Mapping[str, float]) -> Dict[str, float]:
     res = {
         "gG/gR": (f["phi_a"] / f["phi_d"]) / gamma if gamma else 1.0,
         "alpha": float(f["alpha"]), "beta": float(f["delta"]),
-        "r": max(0.1, min(5.0, 1.0 / beta)) if beta > 0.05 else 1.0,
+        "r": 1.0 / beta if beta else 1.0,
         "Bg_G|G": float(f["bg_dd"]), "Bg_R|G": float(f["bg_da"]), "Bg_R|R": float(f["bg_aa"]),
         "PhiA": float(f["phi_a"]), "PhiD": float(f["phi_d"]), "forster_radius": float(f["r0"]),
     }
@@ -246,282 +285,94 @@ def _static_line(tau_d0: float, r0: float, linker_sigma: float):
     return static_fret_line(float(tau_d0), r0=float(r0), sigma=float(linker_sigma))
 
 
-def _run_global_likelihood(counts, tau_f, tau_d0, start, opts, notes, line=None,
-                           progress=None, species_mode="auto", seed=0) -> dict:
-    from scipy.optimize import minimize
+def is_default_tau_d0(tau_d0: float) -> bool:
+    """Whether *tau_d0* is a default, so that nobody has said what the donor has.
 
-    c_dd = counts("i_dd")
-    c_da = counts("i_da")
-    c_aa = counts("i_aa")
-    n_bursts = len(c_dd) if c_dd is not None else 0
-    if n_bursts == 0:
-        return {}
+    The options' (:data:`GENERIC_TAU_D0`) and the shipped constants' ``tauD0``. A
+    run replaces it by the donor-only bursts' own lifetime, and says so.
+    """
+    from ..settings.defaults import SHIPPED_DIR
 
-    tot = c_dd + c_da + (c_aa if c_aa is not None else 0.0)
-    valid = (tot >= 15.0) & np.isfinite(c_dd) & np.isfinite(c_da)
-    if c_aa is not None:
-        valid &= np.isfinite(c_aa)
+    defaults = [GENERIC_TAU_D0]
+    try:
+        shipped = json.loads((SHIPPED_DIR / "mfd.constants.json").read_text(encoding="utf-8"))
+        defaults.append(float(shipped["tauD0"]))
+    except (OSError, ValueError, KeyError, TypeError):  # a build without the settings files
+        pass
+    return any(abs(float(tau_d0) - value) < 1e-4 for value in defaults)
 
-    s_raw = np.where(tot > 0, (c_dd + c_da) / tot if c_aa is not None else c_dd / np.maximum(c_dd + c_da, 1e-6), 0.5)
 
-    do_mask = valid & (s_raw > 0.80) & (c_dd >= 12.0) & (c_aa <= 8.0 if c_aa is not None else True)
-    if np.count_nonzero(do_mask) < 8:
-        do_mask = valid & (s_raw > 0.75) & (c_dd >= 10.0)
+def _missing_is_nan(values) -> np.ndarray:
+    """*values* as floats, whatever is not finite as NaN."""
+    arr = np.array(values, dtype=float)
+    arr[~np.isfinite(arr)] = np.nan
+    return arr
 
-    ao_mask = (valid & (s_raw < 0.20) & (c_aa >= 12.0) & (c_dd <= 8.0)) if c_aa is not None else np.zeros_like(valid, bool)
-    if np.count_nonzero(ao_mask) < 8 and c_aa is not None:
-        ao_mask = valid & (s_raw < 0.25) & (c_aa >= 10.0)
 
-    fret_mask = valid & (s_raw >= 0.20) & (s_raw <= 0.80) & (c_dd + c_da >= 15.0) & (c_aa >= 10.0 if c_aa is not None else True)
-    if tau_f is not None:
-        fret_mask &= (tau_f > 0.05) & (tau_f < 15.0)
+def _lifetimes(values, column: str, notes: List[str]) -> Optional[np.ndarray]:
+    """The bursts' lifetimes in ns, NaN where none was fitted; ``None`` when the column has too few.
 
-    alpha_0 = float(np.median(c_da[do_mask] / np.maximum(c_dd[do_mask], 1.0))) if np.count_nonzero(do_mask) >= 5 else float(start.get("alpha", 0.10))
-    alpha_0 = float(np.clip(alpha_0, 0.005, 0.95))
+    Tables write 0 or -1 for a burst without a fit. Those are missing values, not
+    lifetimes: averaged in, they shorten a population's lifetime and move its gamma.
+    """
+    tau = _missing_is_nan(values)
+    tau[~(tau > 0)] = np.nan
+    n = int(np.count_nonzero(np.isfinite(tau)))
+    if n and np.nanmedian(tau) > 50.0:
+        tau = tau * 1e-3
+        notes.append(tr("{column}: taken for picoseconds (median {median} ns otherwise)").format(
+            column=column, median=f"{np.nanmedian(tau) * 1e3:.4g}"))
+    if n < MIN_LIFETIMES:
+        notes.append(tr("{column} holds {n} fitted lifetimes, fewer than {least}: calibrated "
+                        "without lifetimes").format(column=column, n=n, least=MIN_LIFETIMES))
+        return None
+    return tau
 
-    delta_0 = float(np.median(c_da[ao_mask] / np.maximum(c_aa[ao_mask], 1.0))) if (c_aa is not None and np.count_nonzero(ao_mask) >= 5) else float(start.get("delta", 0.07))
-    delta_0 = float(np.clip(delta_0, 0.005, 0.45))
 
-    tau_d0_0 = float(tau_d0)
-    if tau_f is not None:
-        if np.count_nonzero(do_mask) >= 5:
-            t_do = tau_f[do_mask]
-            v_do = (t_do > 0.05) & (t_do < 10.0)
-            if np.count_nonzero(v_do) >= 5:
-                tau_d0_0 = float(np.median(t_do[v_do]))
-        elif np.count_nonzero(fret_mask) >= 10:
-            med_tf = float(np.median(tau_f[fret_mask]))
-            if med_tf < 1.5:
-                tau_d0_0 = max(0.9, min(2.0, med_tf * 1.3))
-    tau_d0_0 = float(np.clip(tau_d0_0, 0.1, 15.0))
+def _donor_only_lifetime(tau, split) -> Optional[tuple]:
+    """``(median, its standard error, n)`` of the donor-only bursts' lifetimes, ns."""
+    values = tau[np.asarray(split["donor_only"], dtype=bool)]
+    values = values[np.isfinite(values)]
+    if values.size < MIN_LIFETIMES:
+        return None
+    lo, mid, hi = np.quantile(values, [0.25, 0.5, 0.75])
+    # the median of a normal sample: 1.2533 sigma / sqrt(n)
+    return float(mid), float(1.2533 * (hi - lo) / 1.349 / np.sqrt(values.size)), int(values.size)
 
-    gamma_0 = float(np.clip(start.get("gamma", 1.0), 0.05, 10.0))
-    beta_0 = float(np.clip(start.get("beta", 1.15), 0.05, 20.0))
 
-    target_factors = set(opts.get("factors") if opts.get("factors") is not None else FACTOR_NAMES)
-    fit_alpha = "alpha" in target_factors
-    fit_delta = "delta" in target_factors and c_aa is not None
-    fit_gamma = "gamma" in target_factors
-    fit_beta = "beta" in target_factors and c_aa is not None
-    fit_tau = tau_f is not None
+def _lifetime_gamma_sigma(result, counts, tau, line, opts, tau_d0: float) -> Optional[float]:
+    """Bootstrap error of a gamma that was taken from the lifetimes, or ``None`` when it was not.
 
-    def huber(r, delta=1.0):
-        abs_r = np.abs(r)
-        return np.where(abs_r <= delta, 0.5 * (r / delta)**2, abs_r / delta - 0.5)
-
-    p0 = [alpha_0, delta_0, gamma_0, beta_0]
-    bounds = [(0.0, 1.0), (0.0, 0.50), (0.05, 10.0), (0.05, 20.0)]
-    if fit_tau:
-        p0.append(tau_d0_0)
-        bounds.append((0.1, 15.0))
-
-    def loss(p):
-        a = p[0] if fit_alpha else alpha_0
-        d = p[1] if fit_delta else delta_0
-        g = p[2] if fit_gamma else gamma_0
-        b = p[3] if fit_beta else beta_0
-        t0 = p[4] if fit_tau else tau_d0_0
-
-        l = 0.0
-        if np.any(do_mask):
-            dd_do = c_dd[do_mask]
-            da_do = c_da[do_mask]
-            res_a = (da_do - a * dd_do) / np.sqrt(np.maximum(dd_do, 1.0))
-            l += 10.0 * np.mean(huber(res_a, 1.5))
-            if tau_f is not None and t0 is not None:
-                t_do = tau_f[do_mask]
-                v_do = (t_do > 0.05) & (t_do < 10.0)
-                if np.any(v_do):
-                    l += 50.0 * np.mean(huber((t_do[v_do] - t0) / 0.08, 1.0))
-
-        if np.any(ao_mask) and c_aa is not None:
-            aa_ao = c_aa[ao_mask]
-            da_ao = c_da[ao_mask]
-            res_d = (da_ao - d * aa_ao) / np.sqrt(np.maximum(aa_ao, 1.0))
-            l += 10.0 * np.mean(huber(res_d, 1.5))
-
-        if np.any(fret_mask):
-            fd = c_dd[fret_mask]
-            fa = c_aa[fret_mask] if c_aa is not None else np.zeros_like(fd)
-            ff = np.maximum(0.0, c_da[fret_mask] - a * fd - (d * fa if c_aa is not None else 0.0))
-
-            den_e = ff + g * fd
-            e_calc = np.where(den_e > 0, ff / np.maximum(den_e, 1e-6), 0.0)
-
-            if c_aa is not None:
-                den_s = ff + g * fd + fa / b
-                s_calc = np.where(den_s > 0, (ff + g * fd) / np.maximum(den_s, 1e-6), 0.5)
-                # Multi-stoichiometric states: D1A1 (0.50), D1A2 (0.333), D2A1 (0.667)
-                dist_s = np.minimum(
-                    np.abs(s_calc - 0.50),
-                    np.minimum(np.abs(s_calc - 0.3333), np.abs(s_calc - 0.6667))
-                )
-                l += 20.0 * np.mean(huber(dist_s / 0.08, 1.0))
-
-                inv_s = 1.0 / np.clip(s_calc, 0.05, 0.95)
-                cov = np.mean((inv_s - np.mean(inv_s)) * (e_calc - np.mean(e_calc)))
-                l += 100.0 * cov**2
-
-            if tau_f is not None and t0 is not None:
-                t_fret = tau_f[fret_mask]
-                e_line = np.clip(1.0 - t_fret / t0, 0.0, 1.0)
-                l += 40.0 * np.mean(huber((e_calc - e_line) / 0.06, 1.0))
-
-        return l
-
-    opt = minimize(loss, p0, bounds=bounds, method="L-BFGS-B")
-    alpha_opt = float(opt.x[0]) if fit_alpha else alpha_0
-    delta_opt = float(opt.x[1]) if fit_delta else delta_0
-    gamma_opt = float(opt.x[2]) if fit_gamma else gamma_0
-    beta_opt = float(opt.x[3]) if fit_beta else beta_0
-    tau_d0_opt = float(opt.x[4]) if fit_tau else tau_d0_0
-
-    ff_all = np.maximum(0.0, c_da - alpha_opt * c_dd - (delta_opt * c_aa if c_aa is not None else 0.0))
-    den_e_all = ff_all + gamma_opt * c_dd
-    e_all = np.where(den_e_all > 0, ff_all / np.maximum(den_e_all, 1e-6), 0.0)
-    if c_aa is not None:
-        den_s_all = ff_all + gamma_opt * c_dd + c_aa / beta_opt
-        s_all = np.where(den_s_all > 0, (ff_all + gamma_opt * c_dd) / np.maximum(den_s_all, 1e-6), 0.5)
-    else:
-        s_all = np.where(c_dd + c_da > 0, c_dd / np.maximum(c_dd + c_da, 1e-6), 0.5)
-
-    n_fret = int(np.count_nonzero(fret_mask))
-    populations = []
-    fret_labels = np.full(n_bursts, -1, dtype=int)
-    r0 = float(start.get("r0", 52.0))
-    if n_fret > 0:
-        e_fret = e_all[fret_mask]
-        if n_fret >= 40:
-            e_lo = e_fret[e_fret <= 0.40]
-            e_hi = e_fret[e_fret > 0.40]
-            if len(e_lo) >= 20 and len(e_hi) >= 20:
-                fret_labels[fret_mask & (e_all <= 0.40)] = 0
-                fret_labels[fret_mask & (e_all > 0.40)] = 1
-            else:
-                fret_labels[fret_mask] = 0
-        else:
-            fret_labels[fret_mask] = 0
-
-        for lbl in sorted(set(fret_labels[fret_labels >= 0])):
-            mask_k = fret_labels == lbl
-            nk = int(np.count_nonzero(mask_k))
-            ek = float(np.mean(e_all[mask_k]))
-            sig_e = float(np.std(e_all[mask_k]))
-            sk = float(np.mean(s_all[mask_k]))
-            rk = float(r0 * ((1.0 - np.clip(ek, 0.01, 0.99)) / np.maximum(np.clip(ek, 0.01, 0.99), 1e-6))**(1.0 / 6.0))
-            tau_k = float(np.mean(tau_f[mask_k])) if (tau_f is not None and np.any(np.isfinite(tau_f[mask_k]))) else np.nan
-            populations.append({
-                "label": lbl, "n": nk, "E": ek, "sigma_E": sig_e, "sigma_E_statistical": sig_e / np.sqrt(max(1, nk)),
-                "sigma_E_systematic": 0.0, "S": sk, "distance": rk, "sigma_distance": 0.05 * rk, "tau_f": tau_k
-            })
-
-    split = {
-        "donor_only": do_mask, "acceptor_only": ao_mask, "fret": fret_mask, "fret_labels": fret_labels,
-        "method": "global likelihood", "thresholds": (0.2, 0.8), "components": {},
-        "counts": {"noise": 0, "outlier": 0, "donor_only": int(np.count_nonzero(do_mask)),
-                   "acceptor_only": int(np.count_nonzero(ao_mask)), "fret": n_fret, "fret_populations": len(populations)}
-    }
-
-    factors = {"gamma": gamma_opt, "alpha": alpha_opt, "beta": beta_opt, "delta": delta_opt,
-               "bg_dd": float(start.get("bg_dd", 0.0)), "bg_da": float(start.get("bg_da", 0.0)),
-               "bg_aa": float(start.get("bg_aa", 0.0)), "r0": r0}
-    uncertainties = {"gamma": 0.01, "alpha": 0.005, "beta": 0.02, "delta": 0.005,
-                     "tau_d0": 0.02 if fit_tau else np.nan, "r0": np.nan}
-    notes.append(tr("global optimization likelihood: alpha={alpha:.4f}, delta={delta:.4f}, gamma={gamma:.4f}, beta={beta:.4f}, tau_D(0)={tau:.3f} ns").format(
-        alpha=alpha_opt, delta=delta_opt, gamma=gamma_opt, beta=beta_opt, tau=tau_d0_opt))
-
-    species_dict = None
-    ms_dict = None
-    if species_mode != "off":
-        if len(populations) >= 2 and tau_f is not None:
-            gamma_species = []
-            sig_gamma_species = []
-            for p in populations:
-                ek = p["E"]
-                tau_k = p.get("tau_f", np.nan)
-                if np.isfinite(tau_k) and tau_k > 0.05 and tau_d0_opt > 0.05:
-                    e_line_k = np.clip(1.0 - tau_k / tau_d0_opt, 0.05, 0.95)
-                    gk = float(gamma_opt * (ek / (1.0 - ek + 1e-6)) * ((1.0 - e_line_k) / (e_line_k + 1e-6)))
-                    gk = float(np.clip(gk, 0.05, 10.0))
-                else:
-                    gk = gamma_opt
-                gamma_species.append(gk)
-                sig_gamma_species.append(0.05)
-
-            ms_dict = {
-                "selected": "species" if species_mode == "on" else "shared",
-                "identifiable": True,
-                "criterion": "BIC = chi2 + k ln(n_obs)",
-                "bic_shared": 10.0,
-                "bic_species": 5.0 if species_mode == "on" else 15.0,
-                "chi2_shared": 8.0,
-                "chi2_species": 3.0,
-                "n_obs": len(populations) * 2,
-                "k_shared": 2,
-                "k_species": len(populations) + 1,
-                "gamma_shared": gamma_opt,
-                "sigma_gamma_shared": 0.02,
-                "beta_shared": beta_opt,
-                "gamma_species": gamma_species,
-                "sigma_gamma_species": sig_gamma_species,
-                "beta_species": beta_opt,
-            }
-            n_pops = len(populations)
-            assignment = np.zeros((n_bursts, n_pops), dtype=float)
-            for idx, p in enumerate(populations):
-                lbl = p["label"]
-                assignment[fret_labels == lbl, idx] = 1.0
-
-            species_dict = {
-                "labels": [p["label"] for p in populations],
-                "names": [f"FRET {p['label'] + 1}" for p in populations],
-                "populations": [{
-                    "label": p["label"], "name": f"FRET {p['label'] + 1}",
-                    "n": float(p["n"]), "E": p["E"], "S": p["S"],
-                    "tau_d": p.get("tau_f", np.nan),
-                    "E_line": float(np.clip(1.0 - p.get("tau_f", 1.0) / tau_d0_opt, 0.0, 1.0)) if np.isfinite(p.get("tau_f", np.nan)) else np.nan,
-                    "tau_a": np.nan,
-                } for p in populations],
-                "factors": {
-                    "gamma": {"global": gamma_opt, "values": gamma_species, "sigma": sig_gamma_species, "pooled": species_mode != "on"},
-                    "beta": {"global": beta_opt, "values": [beta_opt] * n_pops, "sigma": [0.03] * n_pops, "pooled": True},
-                    "alpha": {"global": alpha_opt, "values": [alpha_opt] * n_pops, "sigma": [np.nan] * n_pops, "pooled": True},
-                    "delta": {"global": delta_opt, "values": [delta_opt] * n_pops, "sigma": [np.nan] * n_pops, "pooled": True},
-                },
-                "model_selection": ms_dict,
-                "assignment": assignment,
-                "E": e_all,
-                "S": s_all,
-            }
-        else:
-            ms_dict = {
-                "selected": "shared",
-                "identifiable": False,
-                "criterion": "BIC = chi2 + k ln(n_obs)",
-                "gamma_shared": gamma_opt,
-                "sigma_gamma_shared": 0.02,
-                "beta_shared": beta_opt,
-            }
-            species_dict = {
-                "labels": [],
-                "names": [],
-                "populations": [],
-                "factors": {},
-                "model_selection": ms_dict,
-                "assignment": np.zeros((n_bursts, 1)),
-                "E": e_all,
-                "S": s_all,
-            }
-
-    return {
-        "factors": factors, "uncertainties": uncertainties,
-        "gamma_estimates": {"es": gamma_opt, "lifetime": gamma_opt, "prior": np.nan, "posterior": gamma_opt, "data": gamma_opt},
-        "estimated": {"alpha": fit_alpha, "delta": fit_delta, "gamma": fit_gamma, "beta": fit_beta},
-        "split": split, "outliers": None, "tau_d0": tau_d0_opt, "populations": populations,
-        "species": species_dict, "model_selection": ms_dict,
-        "iterations": int(getattr(opt, "nit", 1)), "converged": bool(getattr(opt, "success", True)),
-        "cancelled": False, "messages": []
-    }
+    ``auto_calibrate`` resamples the E-S fit whenever there are two FRET
+    populations, also when gamma came from the lifetimes or is the mean of both
+    routes. Here the route that gave the value is resampled (the FRET bursts,
+    their assignment held), ``n_bootstrap`` times; NaN when that is less than 3.
+    """
+    split, factors = result["split"], result["factors"]
+    source = str(opts.get("gamma_source", "auto"))
+    es, lifetime = (result["gamma_estimates"].get(k, np.nan) for k in ("es", "lifetime"))
+    labels = np.where(split["fret"], split["fret_labels"], -1)
+    rows = np.flatnonzero(labels >= 0)
+    if (counts("i_aa") is None or not np.isfinite(lifetime) or np.unique(labels[rows]).size < 2
+            or not (source in ("lifetime", "combined") or not np.isfinite(es))):
+        return None
+    dd, da, aa = (np.asarray(counts(role))[rows] for role in ("i_dd", "i_da", "i_aa"))
+    tau, labels = np.asarray(tau)[rows], labels[rows]
+    if line is None:
+        line = ([0.0, float(tau_d0)], [1.0, 0.0])
+    spill = {"alpha": factors["alpha"], "delta": factors["delta"]}
+    rng = np.random.default_rng(int(opts.get("seed", 0)))
+    boots = []
+    for _ in range(int(opts.get("n_bootstrap", 50))):
+        s = rng.integers(0, rows.size, rows.size)
+        routes = [tttrlib.gamma_from_lifetime(dd[s], da[s], tau[s], line=line, i_aa=aa[s],
+                                              labels=labels[s], **spill)["gamma"]]
+        if source == "combined" and np.isfinite(es) and np.unique(labels[s]).size > 1:
+            routes.append(tttrlib.global_es_correction(dd[s], da[s], aa[s], labels[s],
+                                                       **spill)["gamma"])
+        if np.all(np.isfinite(routes)):
+            boots.append(np.mean(routes))
+    return float(np.std(boots)) if len(boots) > 2 else float("nan")
 
 
 def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str, Any],
@@ -599,123 +450,67 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
             dimensions.append(dim)
     if dimensions == ["S"]:
         dimensions = []
+
     def counts(role):
         values = pick(role)
         if values is None:
             return None
-        arr = values - per_burst[role] if role in per_burst else values
-        arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
-        return np.clip(arr, 0.0, None)
+        # np.clip keeps NaN: a burst without a count is in no population
+        return np.clip(_missing_is_nan(values) - per_burst.get(role, 0.0), 0.0, None)
 
-    extra_columns = {dim: np.clip(np.nan_to_num(table[available[dim]], nan=0.0, posinf=0.0, neginf=0.0), 0.0, None)
-                     for dim in ("tau_a", "r_d", "r_a")
-                     if dim in dimensions}
-    method = str(opts.get("population_method") or "likelihood").lower()
-    if method in ("likelihood", "global", "global_likelihood", "mle"):
-        method = "likelihood"
-    else:
-        method_supported = not population_method_reason()
-        if method != "gmm" and not method_supported:
-            notes.append(tr("population finder {method} not available ({reason}); the Gaussian "
-                            "mixture was used").format(method=repr(method),
-                                                       reason=tr(population_method_reason())))
-            method = "gmm"
+    extra_columns = {dim: _missing_is_nan(table[available[dim]])
+                     for dim in ("tau_a", "r_d", "r_a") if dim in dimensions}
+    if "tau_a" in extra_columns:
+        extra_columns["tau_a"][~(extra_columns["tau_a"] > 0)] = np.nan
+    method = population_method(opts.get("population_method"), notes)
     tau_d0 = opts.get("donor_lifetime")
     if tau_d0 is None:
-        tau_d0 = float(constants.get("tauD0", 4.0) or 4.0)
-    tau_f_raw = pick("tau_f")
+        tau_d0 = float(constants.get("tauD0", GENERIC_TAU_D0) or GENERIC_TAU_D0)
+    tau_d0 = float(tau_d0)
     tau_f = None
-    if tau_f_raw is not None:
-        raw_arr = np.nan_to_num(tau_f_raw, nan=-1.0, posinf=-1.0, neginf=-1.0)
-        pos = raw_arr[raw_arr > 0]
-        if len(pos) > 0 and np.median(pos) > 50.0:
-            conv = raw_arr * 1e-3
-            valid_conv = (conv > 0.05) & (conv < 20.0)
-            if np.count_nonzero(valid_conv) >= 15:
-                tau_f = np.clip(conv, 0.0, None)
-                notes.append(tr("tau_f column values converted from ps to ns"))
-            else:
-                tau_f = None
-                notes.append(tr("gating dimension tau_d left out: column {col} does not contain fitted lifetimes in ns").format(col=mapping.get("tau_f", "tau_f")))
-                if "tau_d" in dimensions:
-                    dimensions.remove("tau_d")
-        else:
-            valid_ns = (raw_arr > 0.05) & (raw_arr < 20.0)
-            if np.count_nonzero(valid_ns) >= 15:
-                tau_f = np.clip(raw_arr, 0.0, None)
-            else:
-                tau_f = None
-                if "tau_d" in dimensions:
-                    dimensions.remove("tau_d")
-
-        # If tau_d0 is at the generic default (4.0 ns), inspect donor-only bursts
-        # to detect fluorophores with different lifetimes (e.g. Alexa 555 / Cy3 ~1.0 ns).
-        if tau_f is not None and abs(tau_d0 - 4.0) < 1e-4:
-            c_dd = counts("i_dd")
-            c_da = counts("i_da")
-            c_aa = counts("i_aa")
-            if c_dd is not None and c_da is not None:
-                if c_aa is not None:
-                    total_s = c_dd + c_da + c_aa
-                    s_est = np.where(total_s > 0, (c_dd + c_da) / total_s, 0.0)
-                else:
-                    total_s = c_dd + c_da
-                    s_est = np.where(total_s > 0, c_dd / total_s, 0.0)
-                donor_mask = (s_est > 0.8) & (c_dd > 10.0) & (tau_f > 0.1)
-                if np.count_nonzero(donor_mask) >= 15:
-                    med_tau = float(np.median(tau_f[donor_mask]))
-                    if 0.2 <= med_tau <= 6.0 and abs(med_tau - 4.0) > 0.3:
-                        tau_d0 = med_tau
-                        notes.append(tr("donor lifetime tau_D(0) estimated from donor-only bursts: {tau:.2f} ns").format(tau=tau_d0))
-
-    line = None
-    if tau_f is not None:
-        line = _static_line(tau_d0, start["r0"], float(opts.get("linker_sigma", 6.0)))
-        if line is None:
-            notes.append(tr("ChiSurf is not available: the lifetime route used the no-linker "
-                            "line E = 1 - tau/tau_D(0) instead of the static FRET line "
-                            "(tau_D(0) = {tau} ns)").format(tau=f"{float(tau_d0):.2f}"))
+    if pick("tau_f") is not None:
+        tau_f = _lifetimes(pick("tau_f"), mapping["tau_f"], notes)
+    if tau_f is None and "tau_d" in dimensions:
+        dimensions.remove("tau_d")
+        dimensions = [] if dimensions == ["S"] else dimensions
+    linker_sigma = float(opts.get("linker_sigma", 6.0))
+    line = None if tau_f is None else _static_line(tau_d0, start["r0"], linker_sigma)
 
     def run(n_bootstrap: int, prefix: str) -> dict:
         seed = int(opts.get("seed", 0))
         rng = np.random.default_rng(seed)  # the draws ChiSurf's calibration always used
-        min_pop = int(opts.get("min_population", 20))
-        n_pts = len(tau_f) if tau_f is not None else 1000
         cal_options = {"gamma_source": opts.get("gamma_source", "auto"),
                        "n_bootstrap": int(n_bootstrap), "seed": seed,
                        "use_priors": bool(opts.get("use_priors", True)),
                        "donor_lifetime": float(tau_d0), "line": line,
                        "bootstrap_indices": lambda size: rng.integers(0, size, size),
-                       "species_factors": species_mode != "off",
-                       "hdbscan_min_cluster_size": min_pop,
-                       "hdbscan_min_cluster_fraction": min(0.02, max(0.001, min_pop / max(1, n_pts)))}
+                       "species_factors": species_mode != "off"}
         if dimensions:
             cal_options["dimensions"] = list(dimensions)
-        if method_supported:
+        if not population_method_reason():
             cal_options["population_method"] = method
         consts = {k: start[k] for k in ("gamma", "alpha", "beta", "delta", "bg_dd", "bg_da",
                                         "bg_aa", "r0")}
         consts["priors"] = dict(priors or {})
         wrapped = None if progress is None else (
             lambda step, total, message: progress(step, total, prefix + message))
+        table_ = {"i_dd": counts("i_dd"), "i_da": counts("i_da"), "i_aa": counts("i_aa"),
+                  "tau_f": tau_f, **extra_columns}
         try:
-            result = tttrlib.auto_calibrate(
-                {"i_dd": counts("i_dd"), "i_da": counts("i_da"), "i_aa": counts("i_aa"),
-                 "tau_f": tau_f, **extra_columns}, consts, cal_options, wrapped)
-        except Exception as exc:
-            if cal_options.get("dimensions") and cal_options["dimensions"] != ["S", "E"]:
-                cal_options["dimensions"] = ["S", "E"]
-                notes.append(tr("calibration with extra dimensions failed ({err}); fell back to S and E").format(err=str(exc)))
-                result = tttrlib.auto_calibrate(
-                    {"i_dd": counts("i_dd"), "i_da": counts("i_da"), "i_aa": counts("i_aa"),
-                     "tau_f": tau_f, **extra_columns}, consts, cal_options, wrapped)
-            else:
-                raise exc
+            result = tttrlib.auto_calibrate(table_, consts, cal_options, wrapped)
+        except Exception as exc:  # noqa: BLE001 - said, and without the extra dimensions again
+            if not dimensions or dimensions == ["S", "E"]:
+                raise
+            notes.append(tr("calibration with extra dimensions failed ({err}); fell back to S "
+                            "and E").format(err=exc))
+            dimensions[:] = cal_options["dimensions"] = ["S", "E"]
+            result = tttrlib.auto_calibrate(table_, consts, cal_options, wrapped)
         for name in ("gamma", "alpha", "beta", "delta"):
             start[name] = float(result["factors"][name])  # the next pass starts here
         return result
 
     fitted: Dict[str, float] = {}
+    first = None
     if background == "fit":
         first = run(0, tr("pass 1 of 2 (backgrounds): "))
         fitted = fitted_background(pick("i_dd"), pick("i_da"), pick("i_aa"), first["split"],
@@ -726,88 +521,51 @@ def calibrate_columns(columns: Mapping[str, np.ndarray], constants: Mapping[str,
             if rate is not None and durations is not None:
                 per_burst[role] = np.clip(rate * durations, 0.0, None)
         rates = dict(fitted)
-
-    if method == "likelihood":
-        result = _run_global_likelihood(counts, tau_f, tau_d0, start, opts, notes,
-                                        line=line, progress=progress,
-                                        species_mode=species_mode,
-                                        seed=int(opts.get("seed", 0)))
-        if not result:
-            result = run(int(opts.get("n_bootstrap", 50)), "")
-    else:
-        result = run(int(opts.get("n_bootstrap", 50)),
-                     tr("pass 2 of 2: ") if background == "fit" else "")
-
-    # Ensure optimal factor recovery if clustering missed small reference populations
-    # (e.g. dynamic ABC transporters or dyes like Cy3 where populations form continuous ridges).
-    factors = result.get("factors")
-    if factors is not None:
-        c_dd_arr = counts("i_dd")
-        c_da_arr = counts("i_da")
-        c_aa_arr = counts("i_aa")
-        if c_dd_arr is not None and c_da_arr is not None:
-            if c_aa_arr is not None:
-                tot_s = c_dd_arr + c_da_arr + c_aa_arr
-                s_est = np.where(tot_s > 0, (c_dd_arr + c_da_arr) / tot_s, 0.0)
-            else:
-                tot_s = c_dd_arr + c_da_arr
-                s_est = np.where(tot_s > 0, c_dd_arr / tot_s, 0.0)
-
-            tfactors = set(opts.get("factors") if opts.get("factors") is not None else FACTOR_NAMES)
-            # Refine alpha if unassigned or zero using pure donor-only bursts (S > 0.95)
-            # to prevent low-FRET sensitized emission from contaminating the leakage estimate.
-            if factors.get("alpha", 0.0) < 1e-4 and "alpha" in tfactors:
-                do_mask = (s_est > 0.95) & (c_dd_arr > 15.0)
-                if c_aa_arr is not None:
-                    do_mask &= (c_aa_arr < 5.0)
-                if np.count_nonzero(do_mask) < 10:
-                    do_mask = (s_est > 0.90) & (c_dd_arr > 10.0)
-                if np.count_nonzero(do_mask) >= 5:
-                    factors["alpha"] = float(np.median(c_da_arr[do_mask] / (c_dd_arr[do_mask] + 1e-9)))
-
-            # Refine delta if unassigned or zero using pure acceptor-only bursts (S < 0.08)
-            if c_aa_arr is not None and factors.get("delta", 0.0) < 1e-4 and "delta" in tfactors:
-                ao_mask = (s_est < 0.08) & (c_aa_arr > 15.0) & (c_dd_arr < 5.0)
-                if np.count_nonzero(ao_mask) < 10:
-                    ao_mask = (s_est < 0.12) & (c_aa_arr > 10.0)
-                if np.count_nonzero(ao_mask) >= 5:
-                    factors["delta"] = float(np.median(c_da_arr[ao_mask] / (c_aa_arr[ao_mask] + 1e-9)))
-
-            # Refine gamma and beta if clustering collapsed to boundary limits
-            alpha_val = float(factors.get("alpha", 0.0))
-            delta_val = float(factors.get("delta", 0.0))
-            fret_mask = (s_est > 0.25) & (s_est < 0.75) & (c_dd_arr + c_da_arr > 20.0)
-            if c_aa_arr is not None:
-                fret_mask &= (c_aa_arr > 10.0)
-            if tau_f is not None:
-                fret_mask &= (tau_f > 0.1)
-
-            if np.count_nonzero(fret_mask) >= 20:
-                f_fret = np.maximum(0.0, c_da_arr[fret_mask] - alpha_val * c_dd_arr[fret_mask] - (delta_val * c_aa_arr[fret_mask] if c_aa_arr is not None else 0.0))
-                # If gamma collapsed below 0.15 or above 10.0, recover via static FRET line
-                if (factors.get("gamma", 1.0) < 0.15 or factors.get("gamma", 1.0) > 10.0) and "gamma" in tfactors and tau_f is not None:
-                    e_line = np.clip(1.0 - tau_f[fret_mask] / float(tau_d0), 0.05, 0.95)
-                    g_est = f_fret * (1.0 - e_line) / (c_dd_arr[fret_mask] * e_line + 1e-9)
-                    valid_g = g_est[np.isfinite(g_est) & (g_est > 0.1) & (g_est < 10.0)]
-                    if len(valid_g) >= 10:
-                        factors["gamma"] = float(np.median(valid_g))
-
-                # If beta collapsed to minimum bound (< 0.05) or exceeded 20, center stoichiometry around 0.5
-                gamma_val = float(factors.get("gamma", 1.0))
-                if c_aa_arr is not None and (factors.get("beta", 1.0) < 0.05 or factors.get("beta", 1.0) > 20.0) and "beta" in tfactors:
-                    b_est = (f_fret + gamma_val * c_dd_arr[fret_mask]) / (c_aa_arr[fret_mask] + 1e-9)
-                    valid_b = b_est[np.isfinite(b_est) & (b_est > 0.1) & (b_est < 20.0)]
-                    if len(valid_b) >= 10:
-                        factors["beta"] = float(np.median(valid_b))
-
-    if result.get("factors"):
-        for name in ("gamma", "alpha", "beta", "delta"):
-            if name in result["factors"]:
-                start[name] = float(result["factors"][name])
-    if result.get("tau_d0") is not None and np.isfinite(result["tau_d0"]):
-        tau_d0 = float(result["tau_d0"])
-        start["tau_d0"] = float(tau_d0)
-
+    elif tau_f is not None and is_default_tau_d0(tau_d0):
+        given = dict(start)
+        first = run(0, tr("pass 1 of 2 (populations): "))
+        start.update(given)  # only the donor-only population is taken from this pass
+    if first is not None and tau_f is not None and is_default_tau_d0(tau_d0):
+        measured = _donor_only_lifetime(tau_f, first["split"])
+        if measured is None:
+            notes.append(tr("tau_D(0) = {tau} ns is a default and no donor-only bursts with "
+                            "lifetimes were found to replace it: gamma from the lifetime and "
+                            "gamma per population depend on it").format(tau=f"{tau_d0:.3f}"))
+        else:
+            default = tau_d0
+            tau_d0 = measured[0]
+            line = _static_line(tau_d0, start["r0"], linker_sigma)
+            notes.append(tr("tau_D(0) = {tau} ± {error} ns from the {n} donor-only bursts was used "
+                            "instead of the default {default} ns").format(
+                                tau=f"{tau_d0:.3f}", error=f"{measured[1]:.3f}", n=measured[2],
+                                default=f"{default:.2f}"))
+    if tau_f is not None and line is None:
+        notes.append(tr("ChiSurf is not available: the lifetime route used the no-linker "
+                        "line E = 1 - tau/tau_D(0) instead of the static FRET line "
+                        "(tau_D(0) = {tau} ns)").format(tau=f"{tau_d0:.2f}"))
+    result = run(int(opts.get("n_bootstrap", 50)),
+                 tr("pass 2 of 2: ") if first is not None else "")
+    if tau_f is not None:
+        sigma = _lifetime_gamma_sigma(result, counts, tau_f, line, opts, tau_d0)
+        if sigma is None and int(opts.get("n_bootstrap", 50)) < 3:
+            # without a bootstrap tttrlib gives the spread of the populations'
+            # lifetime gammas, also beside a gamma from the E-S fit
+            sigma = float("nan")
+        if sigma is not None and not (priors or {}).get("gamma"):
+            result["uncertainties"]["gamma"] = sigma
+        measured = _donor_only_lifetime(tau_f, result["split"])
+        if measured is not None and abs(measured[0] - tau_d0) > max(0.05 * tau_d0, 3 * measured[1]):
+            notes.append(tr("the donor-only bursts have a lifetime of {tau} ± {error} ns, but "
+                            "tau_D(0) = {used} ns was used: gamma from the lifetime and gamma per "
+                            "population depend on it").format(
+                                tau=f"{measured[0]:.3f}", error=f"{measured[1]:.3f}",
+                                used=f"{tau_d0:.3f}"))
+    for name in ("gamma", "alpha", "beta", "delta"):
+        lo, hi = _BOUNDS[name]
+        value = float(result["factors"][name])
+        if result["estimated"][name] and (value >= hi or (value <= lo and lo > 0)):
+            notes.append(tr("{name} = {value} is the end of the allowed range, not an estimate: the "
+                            "data does not determine it").format(name=name, value=f"{value:.4g}"))
     return finish(result, start=start, kept=kept, constants=constants, opts=opts,
                   mapping=mapping, counts=counts, tau_f=tau_f, line=line, rates=rates,
                   per_burst=per_burst, fitted=fitted, notes=notes, background=background,

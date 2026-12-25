@@ -229,6 +229,9 @@ def replace_shared_factors(group, result: Mapping[str, Any]) -> List[str]:
         parameter.to_scalar()
         parameter.value = float(factors[name])
         replaced.append(str(name))
+    ratio = group.get("gG/gR")
+    if "gamma" in applied and "gamma" not in vectors and ratio is not None and ratio.is_vector:
+        ratio.to_scalar()  # gamma as the equations read it; its new value is among the constants
     if replaced and isinstance(result, dict):
         result["replaced_vectors"] = replaced
         from ..i18n import tr

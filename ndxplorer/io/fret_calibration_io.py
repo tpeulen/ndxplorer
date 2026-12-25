@@ -147,6 +147,10 @@ def payload(constants: dict, *, result: dict | None = None, note: str = "",
         "background",
         "background_fitted",
         "columns",
+        "population_method",
+        "gating",
+        "estimated",
+        "revision",
     ):
         if key in result and result[key] not in (None, {}, []):
             doc[key] = result[key]
@@ -369,7 +373,8 @@ def restorable(container: str, run: str = "") -> dict:
     Returns
     -------
     dict
-        ``{"saved": {...}, "background": {...}, "notes": {...}, "vectors": {...}}``:
+        ``{"saved": {...}, "background": {...}, "notes": {...}, "vectors": {...},
+        "warning": str}``:
         the newest saved calibration (its constants as :func:`saved_constants`
         reads them, without the constants ndX no longer has, and its vector
         constants) and the background the pipeline stored for *run* as
@@ -379,12 +384,16 @@ def restorable(container: str, run: str = "") -> dict:
         objects. A background re-measured after the calibration was saved is
         the ordinary order of work, and then the saved values for those
         constants are dropped. Applied, ``saved`` goes over ``background``.
+        ``warning`` is what is wrong with the saved calibration
+        (:func:`~ndxplorer.analysis.fret_calibration.stored_warning`).
     """
     from ..analysis.fret_background import RUN_BACKGROUND, background_constant, stored_background
+    from ..analysis.fret_calibration import stored_warning
     from ..settings.defaults import RETIRED
 
     retired = {n for _day, names in RETIRED.values() for n in names}
     stored = stored_calibrations(container=container)
+    warning = stored_warning(stored[-1]) if stored else ""
     saved = _numeric(stored[-1].get("constants")) if stored else {}
     saved = {k: v for k, v in saved.items() if k not in retired}
     vectors = dict(stored[-1].get("vectors") or {}) if stored else {}
@@ -410,7 +419,8 @@ def restorable(container: str, run: str = "") -> dict:
                                  or n.rpartition("/")[2] == "burst_calibration")
         if newest_background > last(lambda n: n == CALIBRATION_ARTIFACT) >= 0:
             saved = {k: v for k, v in saved.items() if k not in background}
-    return {"saved": saved, "background": background, "notes": notes, "vectors": vectors}
+    return {"saved": saved, "background": background, "notes": notes, "vectors": vectors,
+            "warning": warning if saved else ""}
 
 
 def read_payload(data, *, target: str = "") -> dict:
@@ -428,6 +438,8 @@ def read_payload(data, *, target: str = "") -> dict:
     dict
         As :func:`load_calibration` with a path: ``where`` is ``"file"``.
     """
+    from ..analysis.fret_calibration import stored_warning
+
     try:
         if isinstance(data, (bytes, bytearray)):
             data = bytes(data).decode("utf-8")
@@ -447,6 +459,7 @@ def read_payload(data, *, target: str = "") -> dict:
         "note": doc.get("note", ""),
         "report": doc.get("report", ""),
         "vectors": doc.get("vectors") or {},
+        "warning": stored_warning(doc),
         "document": doc,
     }
 
@@ -460,11 +473,15 @@ def load_calibration(*, ndx=None, path: str | None = None, uid: int | None = Non
     Returns
     -------
     dict
-        ``{"ok", "constants", "where", "target", "saved_utc", "note", "report"}``
+        ``{"ok", "constants", "where", "target", "saved_utc", "note", "report", "warning"}``
+        (``warning``: what is wrong with it,
+        :func:`~ndxplorer.analysis.fret_calibration.stored_warning`)
         or ``{"ok": False, "error": …}``. Nothing is applied — the caller
         decides whether to write these into the window, because replacing a
         calibration is a decision and this function is a reader.
     """
+    from ..analysis.fret_calibration import stored_warning
+
     if path:
         try:
             data = pathlib.Path(path).read_bytes()
@@ -487,5 +504,6 @@ def load_calibration(*, ndx=None, path: str | None = None, uid: int | None = Non
         "note": doc.get("note", ""),
         "report": doc.get("report", ""),
         "vectors": doc.get("vectors") or {},
+        "warning": stored_warning(doc),
         "document": doc,
     }

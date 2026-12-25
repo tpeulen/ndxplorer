@@ -195,26 +195,8 @@ class OptionsDialog(Dialog):
         from ...analysis.fret_calibration import CalibrationOptions
 
         constants = dict(feature.app.model.manager.constants or {})
-        donor_tau = float(constants.get("tauD0", 4.0) or 4.0)
-        source = getattr(feature.app.model, "source", None)
-        if abs(donor_tau - 4.0) < 1e-4 and source is not None:
-            try:
-                tau_col = next((c for c in ("Tau (G|G)", "Tau (green)", "tau_d", "tau_f") if hasattr(source, "has_column") and source.has_column(c)), None)
-                if tau_col:
-                    tau_arr = np.asarray(source.column_values(tau_col), dtype=float)
-                    s_col = next((c for c in ("Stoichiometry", "Sraw", "S", "Stoichiometry (ALEX)", "Stoichiometry (PIE)") if hasattr(source, "has_column") and source.has_column(c)), None)
-                    if s_col:
-                        s_arr = np.asarray(source.column_values(s_col), dtype=float)
-                        do_mask = (s_arr > 0.8) & np.isfinite(tau_arr) & (tau_arr > 0.1)
-                        if np.count_nonzero(do_mask) >= 15:
-                            med_tau = float(np.median(tau_arr[do_mask]))
-                            if 0.2 <= med_tau <= 6.0 and abs(med_tau - 4.0) > 0.3:
-                                donor_tau = med_tau
-            except Exception:
-                pass
-        opts = CalibrationOptions(donor_lifetime=donor_tau)
-        opts.population_method = "likelihood"
-        object.__setattr__(self, "options", opts)
+        object.__setattr__(self, "options", CalibrationOptions(
+            donor_lifetime=float(constants.get("tauD0", 4.0) or 4.0)))
         #: gating dimension -> why it cannot be ticked here ("" when it can)
         object.__setattr__(self, "missing", {})
         object.__setattr__(self, "method_reason", "")
@@ -328,8 +310,8 @@ class OptionsDialog(Dialog):
                 if label:
                     self.labels[attr] = label
         object.__setattr__(self, "method_reason", population_method_reason())
-        if self.method_reason and self.options.population_method == "hdbscan":
-            self.options.population_method = "likelihood"
+        if self.method_reason:
+            self.options.population_method = "gmm"
             notes["population_method"] = tr("Unavailable: {reason}.").format(
                 reason=tr(self.method_reason))
         return notes
@@ -364,7 +346,7 @@ class OptionsDialog(Dialog):
         if name == "calibrate":
             return self.runnable
         if name == "population_method":
-            return True
+            return not self.method_reason
         dim = next((d for d, attr in DIMENSION_ATTRS.items() if attr == name), None)
         if dim is not None:
             return dim not in self.missing
@@ -716,19 +698,12 @@ class AccurateFretFeature(Feature):
         missing = {background_constant(d): 0.0 for d in detectors
                    if background_constant(d) not in self.constants}
         container = container_of(self)
-        stored = {"saved": {}, "background": {}, "notes": {}, "vectors": {}}
+        stored = {"saved": {}, "background": {}, "notes": {}, "vectors": {}, "warning": ""}
         if container:
             try:
                 stored = restorable(container, run_of(self))
             except Exception:  # noqa: BLE001 - a window that cannot restore keeps its constants
                 logger.debug("could not read the stored constants of %s", container, exc_info=True)
-        # Prune any corrupted parameters (e.g. from greedy detector regexes)
-        if hasattr(self, "constants") and hasattr(self.constants, "group"):
-            for name in list(self.constants.group.parameters_all_dict):
-                if "fit window" in name or (name.startswith("Bg_") and (")" in name or "(" in name)):
-                    from ...core import constants_group as cg
-                    cg.remove_parameter(self.constants.group, name)
-
         for name in [background_constant(d) for d in detectors]:
             notes[name] = stored["notes"].get(name) or tr(
                 "no background stored with these bursts: {value} kHz, set by hand or by the "
@@ -748,8 +723,14 @@ class AccurateFretFeature(Feature):
         for name, vector in stored["vectors"].items():
             if vector.get("values") and vector.get("populations"):
                 self.write_vector(name, vector)
+        warning = stored.get("warning", "")
+        if warning:
+            # the tooltip of every constant that came from it
+            for name in stored["saved"]:
+                notes[name] = "\n\n".join(filter(None, (notes.get(name, ""), warning)))
+            logger.warning("%s: %s", container, warning)
         self.app.show_status(tr("Restored {n} constants stored in {name}").format(
-            n=len(values), name=pathlib.Path(container).name))
+            n=len(values), name=pathlib.Path(container).name) + (f". {warning}" if warning else ""))
         return values
 
     def _detectors(self) -> List[str]:
@@ -1036,6 +1017,7 @@ class AccurateFretFeature(Feature):
                 when=loaded.get("saved_utc", ""), where=loaded.get("where"),
                 target=loaded.get("target", ""))]
             + ([tr("Note: {note}").format(note=loaded["note"])] if loaded.get("note") else [])
+            + (["", loaded["warning"]] if loaded.get("warning") else [])
             + ["", (tr("Changes:") if changes else tr("Nothing would change."))] + changes)
 
         def answered(answer: str) -> None:
@@ -1046,13 +1028,20 @@ class AccurateFretFeature(Feature):
                 if vector.get("values") and vector.get("populations"):
                     self.write_vector(name, vector)
             if loaded.get("report"):
+                from ...analysis.fret_calibration import uncertainties_were_written
+
                 document = dict(loaded.get("document") or {})
                 result = {k: document[k] for k in ("factors", "uncertainties", "held",
                                                    "determined", "background",
                                                    "background_fitted") if k in document}
-                self.window = ReportWindow(self, tr("FRET calibration — loaded"),
-                                           loaded["report"], result=result,
-                                           header=tr("A stored calibration."), kind="loaded")
+                if uncertainties_were_written(document):
+                    result.pop("uncertainties", None)
+                warning = str(loaded.get("warning") or "")
+                self.window = ReportWindow(
+                    self, tr("FRET calibration — loaded"),
+                    (f"! {warning}\n\n" if warning else "") + loaded["report"], result=result,
+                    header="\n".join(filter(None, (tr("A stored calibration."), warning))),
+                    kind="loaded")
 
         self.ask(tr("Load calibration"),
                  tr("Apply this calibration to the window?") + "\n\n" + detail,
