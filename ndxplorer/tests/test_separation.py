@@ -382,10 +382,11 @@ def test_mfd_top_views_split_fret_populations():
     """E against a lifetime/variance indicator: donor-only and two FRET species apart."""
     rows = top_pairs(MFD, 5)
     pairs = [{r.payload["x"], r.payload["y"]} for r in rows]
-    # the donor and acceptor rates tell the species apart as their ratio does
-    fret = {"FRET efficiency", "Proximity ratio", "Sg/Sr", "Sg", "Sr", "(1-E)*E_tau"}
+    # the donor and acceptor rates tell the species apart as their ratio does; (1-E)*E is E
+    # folded at 0.5, where the bursts without FRET scatter around 0 (they were all cut to 0)
+    fret = {"FRET efficiency", "(1-E)*E", "Proximity ratio", "Sg/Sr", "Sg", "Sr", "(1-E)*E_tau"}
     assert all(p & fret for p in pairs), pairs
-    assert any({"Tau (G|G)", "Var(E)", "(1-E)*E_tau"} <= p | {"Var(E)"} for p in pairs), pairs
+    assert any(p & fret and p & {"Tau (G|G)", "Var(E)", "(1-E)*E_tau"} for p in pairs), pairs
     assert all(int(r.cells[-1]) >= 2 for r in rows)
     clocks = {"First Photon", "Mean Macro Time (s)"}
     assert not any(p & clocks for p in pairs)
