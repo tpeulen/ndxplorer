@@ -17,45 +17,50 @@
 # =====================================================================
 # =====================================================================
 # smFRET count rates, efficiencies & stoichiometry
-# S is count rate (kHz), B is background count rate (kHz).
+# S is a count rate over the burst's window (kHz), Bg a background rate (kHz).
 # Intensity-wise PIE and ALEX are identical: S_G|G (DD), S_R|G (DA), S_R|R (AA).
+# So the photons of a detector are divided by 'Duration (ms)'; the table's own
+# '... (kHz)' columns, each over its detector's span, are what a table without
+# photon numbers has. Nothing is clipped at zero: background and spillover
+# leave a population without FRET scattered around 0, and cutting the negative
+# half off would move its mean up.
 # =====================================================================
+- S_G|G: >-
+    'S prompt G|G (photons)' / 'Duration (ms)'
+- S_G|G: >-
+    'Number of Photons (G|G)' / 'Duration (ms)'
+- S_G|G: >-
+    'F_Dexc_Dem' / 'Duration (ms)'
 - S_G|G: >-
     'S prompt G|G (kHz)'
 - S_G|G: >-
     'G|G Count Rate (KHz)'
 - S_G|G: >-
-    'Number of Photons (G|G)' / 'Duration (ms)'
-- S_G|G: >-
-    'S prompt G|G (photons)' / 'Duration (ms)'
-- S_G|G: >-
-    'F_Dexc_Dem' / 'Duration (ms)'
-- S_G|G: >-
     'S_G|G'
 
+- S_R|G: >-
+    'S prompt R|G (photons)' / 'Duration (ms)'
+- S_R|G: >-
+    'Number of Photons (R|G)' / 'Duration (ms)'
+- S_R|G: >-
+    'F_Dexc_Aem' / 'Duration (ms)'
 - S_R|G: >-
     'S prompt R|G (kHz)'
 - S_R|G: >-
     'R|G Count Rate (KHz)'
 - S_R|G: >-
-    'Number of Photons (R|G)' / 'Duration (ms)'
-- S_R|G: >-
-    'S prompt R|G (photons)' / 'Duration (ms)'
-- S_R|G: >-
-    'F_Dexc_Aem' / 'Duration (ms)'
-- S_R|G: >-
     'S_R|G'
 
+- S_R|R: >-
+    'S delayed R|R (photons)' / 'Duration (ms)'
+- S_R|R: >-
+    'Number of Photons (R|R)' / 'Duration (ms)'
+- S_R|R: >-
+    'F_Aexc_Aem' / 'Duration (ms)'
 - S_R|R: >-
     'S delayed R|R (kHz)'
 - S_R|R: >-
     'R|R Count Rate (KHz)'
-- S_R|R: >-
-    'Number of Photons (R|R)' / 'Duration (ms)'
-- S_R|R: >-
-    'S delayed R|R (photons)' / 'Duration (ms)'
-- S_R|R: >-
-    'F_Aexc_Aem' / 'Duration (ms)'
 - S_R|R: >-
     'S_R|R'
 
@@ -77,13 +82,13 @@
 
 # Background & spectral crosstalk corrected count rates:
 - Fg: >-
-    maximum(0.0, 'S_G|G' - 'Bg_G|G')
+    'S_G|G' - 'Bg_G|G'
 - Fy: >-
-    maximum(0.0, 'S_R|R' - 'Bg_R|R')
+    'S_R|R' - 'Bg_R|R'
 - Fr: >-
-    maximum(0.0, 'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg' - 'beta' * 'Fy')
+    'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg' - 'beta' * 'Fy'
 - Fr: >-
-    maximum(0.0, 'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg')
+    'S_R|G' - 'Bg_R|G' - 'alpha' * 'Fg'
 
 # Ratios and efficiencies:
 - Fg/Fr: >-

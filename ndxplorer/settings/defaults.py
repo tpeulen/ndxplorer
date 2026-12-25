@@ -146,8 +146,10 @@ SHIPPED_SINCE: Dict[str, Dict[str, str]] = {
 #: definition of every shipped name replaces the user's on load (the user's own
 #: names, and their order, stay). 2026-11-04: the background is a rate per
 #: detector, ``Bg_<detector>`` (kHz) x the burst's ``Duration (ms)``, and E, S
-#: and the proximity ratio are ratios of photon counts.
-REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-11-19'}
+#: and the proximity ratio are ratios of photon counts. 2026-12-25: that again,
+#: after a month in which they were ratios of the detectors' own count rates and
+#: cut off at 0.
+REDEFINED: Dict[str, str] = {'mfd.equations.yaml': '2026-12-25'}
 
 #: Constants that are no longer ndX's, and the day they went: a user file
 #: written before that day loses them on load. 2026-11-04: the background
@@ -336,7 +338,7 @@ def merge_equations(user: Sequence[Any], user_path: PathLike) -> Tuple[List[Any]
     # constants even after the settings bundle removed those constants. Replace
     # the references in memory with the canonical per-channel rate names. This
     # preserves the original formula and does not rewrite the user's file.
-    aliases = {"Bg": "Bg_G|G", "Br": "Bg_R|G", "By": "Bg_R|R"}
+    aliases = {"Bg": "Bg_G|G", "Br": "Bg_R|G", "By": "Bg_R|R"}  # nomenclature: ok (read side)
     normalized = []
     for entry in merged:
         if not isinstance(entry, dict):
