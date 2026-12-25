@@ -1595,13 +1595,26 @@ class OverlaysFeature(Feature):
             "toggle_equations": self._open_equations_in_settings,
         }
 
+    def _settings_feature(self):
+        return next((f for f in self.app.features if f.name == "settings"), None)
+
     def _open_equations_in_settings(self) -> None:
-        """Equations relocated to Settings Hub."""
-        settings_feature = next((f for f in self.app.features if f.name == "settings"), None)
+        """View > Equations: the Settings hub at its Equations page."""
+        settings_feature = self._settings_feature()
         if settings_feature is not None:
             settings_feature.settings_hub()
             if settings_feature.window is not None:
                 settings_feature.window.selected_category = "equations"
+
+    def _equations_shown(self) -> bool:
+        hub = getattr(self._settings_feature(), "window", None)
+        return getattr(hub, "selected_category", None) == "equations"
+
+    def _show_equations(self, value) -> None:
+        if value:
+            self._open_equations_in_settings()
+        elif self._equations_shown():
+            self._settings_feature().window = None
 
     def available(self, action: str) -> Optional[bool]:
         if action in ("toggle_parameters", "toggle_overlays", "toggle_equations"):
@@ -1620,11 +1633,12 @@ class OverlaysFeature(Feature):
 
             return (lambda: self.app.docks.is_visible(title), set_)
 
-        return {f"show_{title.lower()}": field(title)
-                for title in ("Parameters", "Overlays", "Equations")}
+        fields = {f"show_{title.lower()}": field(title) for title in ("Parameters", "Overlays")}
+        fields["show_equations"] = (self._equations_shown, self._show_equations)
+        return fields
 
     def _toggle(self, title: str) -> None:
-        """View > Parameters/Overlays/Equations: open the window on top, or put it away."""
+        """View > Parameters/Overlays: open the window on top, or put it away."""
         self.app.docks.toggle(title)
 
     def show_data(self) -> None:

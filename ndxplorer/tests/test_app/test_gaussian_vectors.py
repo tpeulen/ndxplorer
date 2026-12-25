@@ -60,21 +60,21 @@ def test_the_map_draws_each_population_of_a_vector_component(gaussians, monkeypa
     from emtk import implot
 
     run, panel = gaussians
-    lines, texts = [], []
-    real_line, real_text = implot.plot_line, implot.plot_text
-    monkeypatch.setattr(implot, "plot_line",
-                        lambda label, *a, **k: (lines.append(label), real_line(label, *a, **k))[1])
+    ellipses, texts = [], []
+    real_polygon, real_text = implot.plot_polygon, implot.plot_text
+    monkeypatch.setattr(implot, "plot_polygon", lambda label, *a, **k: (
+        ellipses.append(label), real_polygon(label, *a, **k))[1])
     monkeypatch.setattr(implot, "plot_text",
                         lambda text, *a, **k: (texts.append(text), real_text(text, *a, **k))[1])
     run.settle(2)
-    assert {l.split(".")[1] for l in lines if l.startswith("##gauss0.")} == {"None"}
-    lines.clear()
+    assert {e.split(".")[1] for e in ellipses if e.startswith("##gauss_fill_0.")} == {"None"}
+    ellipses.clear()
     panel.group.get("x_1").to_vector(["HF", "LF"])
     panel.group.get("x_1[LF]").value = panel.group.get("x_1").value * 1.1
     run.settle(2)
-    pops = {l.split(".")[1] for l in lines if l.startswith("##gauss0.")}
+    pops = {e.split(".")[1] for e in ellipses if e.startswith("##gauss_fill_0.")}
     assert pops == {"HF", "LF"}
-    assert {l.split(".")[1] for l in lines if l.startswith("##gauss1.")} == {"HF", "LF"}
+    assert {e.split(".")[1] for e in ellipses if e.startswith("##gauss_fill_1.")} == {"HF", "LF"}
     assert {"HF", "LF"} <= set(texts)
     assert len(panel.rows()) == 4                               # 2 populations x 2 Gaussians
 

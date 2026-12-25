@@ -176,7 +176,7 @@ class TestExportAPI:
             manifest_path = filepath.with_suffix(filepath.suffix + ".manifest.json")
             assert not manifest_path.exists()
 
-    def test_payload_metadata_must_be_mapping(self):
+    def test_payload_metadata_must_be_mapping_in_a_values_payload(self):
         """metadata must be dict-like."""
         payload = SelectionExportPayload(
             values=np.ones((2, 2)),
@@ -187,7 +187,7 @@ class TestExportAPI:
             with pytest.raises(ExportValidationError):
                 save_selection(payload, filepath, format='csv')
 
-    def test_payload_none_selection_entries(self):
+    def test_payload_none_selection_entries_in_a_two_row_table(self):
         """None selections should trigger validation error."""
         payload = SelectionExportPayload(
             table=store_from_columns({"x": [1, 2]}),

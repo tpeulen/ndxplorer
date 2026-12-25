@@ -43,8 +43,8 @@ def test_the_first_start_is_the_qt_windows_layout(home):
     assert docks.docked("right") == ["Plot"]
     assert docks.active_tab("left") == "Plot controls"
     # The windows View opens are there, hidden: no tab until asked for.
-    assert {"Equations", "Gaussian Fit"} <= set(docks.docked("left"))
-    assert not docks.is_visible("Equations") and not docks.is_visible("Gaussian Fit")
+    assert "Gaussian Fit" in docks.docked("left") and not docks.is_visible("Gaussian Fit")
+    assert "Equations" not in docks.docked("left")  # a page of the Settings hub
     shown = [k for k, _r in docks._tab_rects["left"]]
     assert shown == ["Plot controls", "Parameters", "Overlays"]
     left, right = docks.region_boxes["left"], docks.region_boxes["right"]
@@ -56,8 +56,7 @@ def test_the_view_menu_toggles_every_window(home):
     app = make()
     draw(app)
     for action, title in (("toggle_plot_controls", "Plot controls"), ("toggle_plot", "Plot"),
-                          ("toggle_parameters", "Parameters"), ("toggle_overlays", "Overlays"),
-                          ("toggle_equations", "Equations")):
+                          ("toggle_parameters", "Parameters"), ("toggle_overlays", "Overlays")):
         app.docks.focus(title)
         draw(app)
         assert app.docks.is_shown(title)
@@ -83,8 +82,13 @@ def test_the_view_ticks_follow_the_windows(home):
     assert app.panel.show_plot_controls and app.panel.show_plot and app.panel.show_parameters
     app.docks.hide("Parameters")
     assert not app.panel.show_parameters
-    app.panel.show_equations = True
-    assert app.docks.is_shown("Equations")
+    assert not app.panel.show_equations
+    app.panel.show_equations = True  # the Settings hub at its Equations page
+    draw(app)
+    assert app.panel.show_equations
+    app.panel.show_equations = False
+    draw(app)
+    assert not app.panel.show_equations
 
 
 def test_closing_with_the_cross_hides_and_view_reopens(home):

@@ -214,7 +214,6 @@ class ExplorerModel:
         self.app = None
 
         self.histograms: Optional[Histograms] = None
-        self.density_view: str = "histogram"
         #: Where the axes a table opened on came from (:mod:`.default_view`).
         self.default_view = ""
         self._dirty = True
@@ -614,7 +613,7 @@ class ExplorerModel:
         data. The binning and bandwidth are explicit, and no source data or
         histogram used for fitting and gating is modified.
         """
-        if self.histograms is None:
+        if self.histograms is None or not self.has_data:
             return None
         counts = self.histograms.H
         if self.density_view == "hexbin":
@@ -687,31 +686,6 @@ class ExplorerModel:
         if key == "z":
             self._fit_z_range(force=True)
         self.invalidate()
-
-    def map_counts(self) -> Optional[np.ndarray]:
-        """The 2-D counts according to density_view (histogram, hexbin, kde)."""
-        if self.histograms is None or not self.has_data:
-            return None
-        if self.density_view == "hexbin":
-            from ..plotting.hexbin import hexbin_raster
-            keep = self._keep_mask()
-            xv = self.source.column_values(self.x.name)
-            yv = self.source.column_values(self.y.name)
-            if xv is None or yv is None:
-                return self.histograms.H
-            wv = self.source.column_values(self.weight_name) if self.weight_enabled and self.weight_name else None
-            if keep is not None:
-                xv = xv[keep]
-                yv = yv[keep]
-                if wv is not None:
-                    wv = wv[keep]
-            x_span = self.x.hi - self.x.lo
-            y_span = self.y.hi - self.y.lo
-            xn = (xv - self.x.lo) / (x_span if x_span != 0 else 1.0)
-            yn = (yv - self.y.lo) / (y_span if y_span != 0 else 1.0)
-            raster, _ = hexbin_raster(xn, yn, self.x.bins_2d, self.y.bins_2d, weights=wv)
-            return raster
-        return self.histograms.H
 
     def map_values(self) -> Optional[np.ndarray]:
         """What the 2-D map colours, ``(n_y, n_x)``, row 0 at the lowest y."""

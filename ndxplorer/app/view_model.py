@@ -247,15 +247,6 @@ class PanelModel:
         self.model.z_gate_enabled = bool(value)
         self.model.invalidate()
 
-    @property
-    def z_dynamic(self) -> bool:
-        return self.model.z_dynamic
-
-    @z_dynamic.setter
-    def z_dynamic(self, value: bool) -> None:
-        self.model.z_dynamic = bool(value)
-        self.model.invalidate()
-
     def z_select(self) -> None:
         """The z panel's "select": the z range becomes a gate, then every
         feature hears of it (``Feature.on_z_select``)."""

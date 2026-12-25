@@ -564,7 +564,9 @@ class ParameterTable:
             entries.append((tr("Link…"), lambda: self._linker()(parameter, self)))
         if getattr(parameter, "is_linked", False):
             entries.append((tr("Unlink"), lambda: self.unlink(parameter)))
-        if not record.get("parent") and hasattr(parameter, "set_vector") \
+        # an element of a vector is no scalar of its own; a parameter under a group heading is
+        parent = str(record.get("parent") or "")
+        if (not parent or parent.startswith("group:")) and hasattr(parameter, "set_vector") \
                 and self._vector_dialog() is not None:
             entries.append((tr("Make vector…"), lambda: self._vector_dialog()(parameter, self)))
         return entries
