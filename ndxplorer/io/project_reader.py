@@ -29,7 +29,7 @@ from typing import Dict, Iterator, List, Optional, Union
 from ndxplorer.core.data_source import DataSource
 from ndxplorer.i18n import tr
 
-__all__ = ["ENTRY_KIND", "SUFFIX", "is_project", "list_stores", "nested_reads", "read_store"]
+__all__ = ["ENTRY_KIND", "SUFFIX", "is_project", "list_stores", "read_store"]
 
 #: The PTO object kind of a project's embedded entries (ChiSurf's
 #: ``chisurf.core.project.pto``).
@@ -110,22 +110,13 @@ def _embedded_containers(path: PathLike) -> List[str]:
         handle.close()
 
 
-def nested_reads() -> bool:
-    """Whether tttrlib reads a member of a container in place (``project.cs.pto/m000.pto``)."""
-    import tttrlib
-
-    return hasattr(tttrlib, "split_address")
-
-
 @contextlib.contextmanager
 def _container_file(path: PathLike, name: str) -> Iterator[pathlib.Path]:
-    """The embedded container *name* of the project *path*, as something the burst reader opens."""
-    if nested_reads():
-        yield pathlib.Path(f"{path}/{name}")
-        return
-    # FALLBACK (2026-10-26): tttrlib 0.27 has no nested addresses, so the member is
-    # extracted to a temporary file and read there. Delete this branch with the relock
-    # onto a tttrlib that has tttrlib.split_address.
+    """The container *name* of the project *path*, as a file the burst reader opens.
+
+    A linked one is the file the link points to. An embedded one is taken out into a temporary
+    file: tttrlib addresses its members, but opens a container only as a file of its own.
+    """
     import tttrlib
 
     handle = tttrlib.PtoFile()
@@ -136,6 +127,12 @@ def _container_file(path: PathLike, name: str) -> Iterator[pathlib.Path]:
     target = scratch / pathlib.PurePosixPath(name).name
     try:
         uid = next((o.uid for o in handle.objects() if str(o.name) == name), None)
+        if uid is not None and hasattr(handle, "is_link") and handle.is_link(uid):
+            linked = handle.resolve_link(uid)
+            if linked:
+                handle.close()
+                yield pathlib.Path(linked)
+                return
         if uid is None or not handle.extract(uid, str(target)):
             raise FileNotFoundError(tr("{name} holds no {member}").format(
                 name=pathlib.Path(path).name, member=name))
