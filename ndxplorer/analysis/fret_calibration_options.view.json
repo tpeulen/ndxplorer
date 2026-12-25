@@ -63,6 +63,13 @@
       "Fit (reference populations)",
       "None"
      ],
+     "descriptions": [
+      "The run's own background record: the strict selection of background photons around its bursts.",
+      "The rates of a buffer measurement (Data Selection's Buffer row).",
+      "The window's Bg_<detector> parameters as they stand. The calibration does not change them.",
+      "Fitted from the donor-only and acceptor-only bursts of this measurement. Needs well-populated ones.",
+      "Subtract nothing."
+     ],
      "descriptions_source": "background_notes",
      "enabled_source": "background_enabled",
      "description": "Where Bg_G|G, Bg_R|G and Bg_R|R come from. Rates in kHz, subtracted as rate × the burst's duration, so a 4 ms burst carries four times the background of a 1 ms one.\n\nRun: the run's own background record (<run>/background: the strict selection of background photons around its bursts). The default when the run has one.\nBuffer: a buffer measurement's rates (Data Selection's Buffer row).\nFixed: the window's Bg_<detector> parameters as they stand (Parameters tab); the calibration never changes them.\nFit: from the reference populations — an acceptor-only burst has nothing on G|G but background, a donor-only burst nothing on R|R, and the leakage line R|G = α·G|G + Bg_R|G·T gives the third. Needs well-populated donor-only and acceptor-only populations; costs a second calibration pass.\nNone: subtracts nothing.\n\nThis is the correction whose error is hardest to see: it moves the dim bursts and leaves the bright ones, which looks exactly like a real sub-population."

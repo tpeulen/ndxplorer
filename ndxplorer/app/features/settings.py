@@ -422,6 +422,19 @@ class SettingsHubDialog:
         ("language", "🌐", mark("Language")),
     ]
 
+    #: What each category holds, shown on its row.
+    CATEGORY_TIPS = {
+        "plot": mark("How the 2D plot is drawn: plot type, colormap and default axes."),
+        "selection": mark("What happens when a gate is drawn on a parameter that has one."),
+        "axis": mark("Which axes and axis titles the plots show, and the titles' colour."),
+        "equations": mark("The formulas of the computed columns."),
+        "constants": mark("The constants the equations and overlays use."),
+        "templates": mark("Sets of gates that can be applied to any table."),
+        "output_templates": mark("Plot templates and the settings of File > Make Report."),
+        "performance": mark("Histogram computation and caching settings, saved to the settings file."),
+        "language": mark("The language of the menus, dialogs and messages."),
+    }
+
     categories = (
         "Display",
         "Selection",
@@ -520,7 +533,9 @@ class SettingsHubDialog:
             if filt and filt not in name_str.lower() and filt not in icon:
                 continue
             selected = (self.selected_category == cat_id)
-            if im.selectable(name_str, selected=selected, size=(0, 26), icon=icon):
+            picked = im.selectable(name_str, selected=selected, size=(0, 26), icon=icon)
+            im.set_item_tooltip(tr(self.CATEGORY_TIPS[cat_id]))
+            if picked:
                 self.selected_category = cat_id
 
         im.end_child()
@@ -534,7 +549,9 @@ class SettingsHubDialog:
 
         im.separator()
         # Bottom button row
-        if im.button(tr("Close"), (90.0, 26.0)):
+        clicked = im.button(tr("Close"), (90.0, 26.0))
+        im.set_item_tooltip(tr("Close the settings. What was applied stays."))
+        if clicked:
             self.close()
 
         self.frame.end()
@@ -549,14 +566,22 @@ class SettingsHubDialog:
             im.spacing()
             im.text(tr("2D Density Plot Type:"))
             current_mode = getattr(model, "density_mode", "histogram")
-            modes = [("histogram", tr("Histogram (2D regular bins)")),
-                     ("hexbin", tr("Hexbin (Honeycomb hexagonal bins)")),
-                     ("kde", tr("KDE (Kernel Density Estimation)")),
-                     ("surface3d", tr("3D Surface Plot"))]
+            modes = [("histogram", tr("Histogram (2D regular bins)"),
+                      tr("Counts in rectangular bins: what is measured, nothing smoothed.")),
+                     ("hexbin", tr("Hexbin (Honeycomb hexagonal bins)"),
+                      tr("Counts in hexagonal bins.")),
+                     ("kde", tr("KDE (Kernel Density Estimation)"),
+                      tr("A smoothed density. Its width depends on the kernel, not only on the data.")),
+                     ("surface3d", tr("3D Surface Plot"),
+                      tr("The histogram drawn as a surface; the height is the count."))]
             preview = next((m[1] for m in modes if m[0] == current_mode), current_mode)
-            if im.begin_combo("##hub_density_mode", preview):
-                for m_id, m_label in modes:
-                    if im.selectable(m_label, selected=(current_mode == m_id)):
+            opened = im.begin_combo("##hub_density_mode", preview)
+            im.set_item_tooltip(tr("How the 2D plot shows the density of the points."))
+            if opened:
+                for m_id, m_label, m_tip in modes:
+                    picked = im.selectable(m_label, selected=(current_mode == m_id))
+                    im.set_item_tooltip(m_tip)
+                    if picked:
                         model.density_mode = m_id
                         model.invalidate()
                 im.end_combo()
@@ -566,20 +591,28 @@ class SettingsHubDialog:
             from ...plotting.colormap_lut import available_colormaps
             cmaps = available_colormaps()
             cur_cmap = getattr(model, "colormap", "gist_earth")
-            if im.begin_combo("##hub_colormap", cur_cmap):
+            opened = im.begin_combo("##hub_colormap", cur_cmap)
+            im.set_item_tooltip(tr("The colours of the 2D plot, from few to many counts."))
+            if opened:
                 for cm in cmaps:
-                    if im.selectable(cm, selected=(cur_cmap == cm)):
+                    picked = im.selectable(cm, selected=(cur_cmap == cm))
+                    im.set_item_tooltip(tr("Draw the 2D plot in the colormap {name}.").format(name=cm))
+                    if picked:
                         model.colormap = cm
                         model.invalidate()
                 im.end_combo()
 
             im.spacing()
             im.separator()
-            if im.button(tr("Set Current as Default Axis & Colormap")):
+            clicked = im.button(tr("Set Current as Default Axis & Colormap"))
+            im.set_item_tooltip(tr("Start with the present x, y, z, weight and colormap the next time a table of this kind is opened."))
+            if clicked:
                 self.feature.set_default_axis()
             if model.has_data:
                 im.same_line()
-                if im.button(tr("Save Axis Ranges to File…")):
+                clicked = im.button(tr("Save Axis Ranges to File…"))
+                im.set_item_tooltip(tr("Write range, bins and scale of the axes used so far to an axis settings file."))
+                if clicked:
                     self.feature.save_axis_settings()
 
         elif cat_id == "selection":
@@ -591,6 +624,7 @@ class SettingsHubDialog:
                 tr("Auto merge selections"),
                 cur_auto_merge,
             )
+            im.set_item_tooltip(tr("Combine a new gate with the one its parameter already has, instead of adding a row."))
             if changed:
                 model.auto_merge_selections = bool(new_auto_merge)
             im.text_disabled(tr("When enabled, drawing interval gates on the same parameter combines them instead of adding duplicate rows."))
@@ -598,12 +632,18 @@ class SettingsHubDialog:
 
             cur_mode = getattr(model, "selection_merge_mode", "intersect")
             im.text(tr("Merge combination logic:"))
-            modes = [("intersect", tr("Restrict / Intersect (narrow bounds: max(lo), min(hi))")),
-                     ("union", tr("Expand / Union (widen bounds: min(lo), max(hi))"))]
+            modes = [("intersect", tr("Restrict / Intersect (narrow bounds: max(lo), min(hi))"),
+                      tr("Keep only what both gates select.")),
+                     ("union", tr("Expand / Union (widen bounds: min(lo), max(hi))"),
+                      tr("One gate from the lower to the upper bound of both, with the gap between them."))]
             preview = next((m[1] for m in modes if m[0] == cur_mode), cur_mode)
-            if im.begin_combo("##merge_mode_combo", preview):
-                for m_val, m_text in modes:
-                    if im.selectable(m_text, selected=(cur_mode == m_val)):
+            opened = im.begin_combo("##merge_mode_combo", preview)
+            im.set_item_tooltip(tr("How two gates on one parameter are combined."))
+            if opened:
+                for m_val, m_text, m_tip in modes:
+                    picked = im.selectable(m_text, selected=(cur_mode == m_val))
+                    im.set_item_tooltip(m_tip)
+                    if picked:
                         model.selection_merge_mode = m_val
                 im.end_combo()
             im.spacing()
@@ -612,7 +652,9 @@ class SettingsHubDialog:
             gate_count = len(model.gates) if hasattr(model, "gates") else 0
             im.text(f"  • {tr('Total active gates')}: {gate_count}")
             if hasattr(model, "gates") and len(model.gates) > 0:
-                if im.button(tr("Save Current Gates as New Template…"), (260.0, 26.0)):
+                clicked = im.button(tr("Save Current Gates as New Template…"), (260.0, 26.0))
+                im.set_item_tooltip(tr("Copy the interval gates to the Cut Templates page, where they get a name and are saved."))
+                if clicked:
                     self.selected_category = "templates"
                     cur_gates = []
                     for g in model.gates:
@@ -649,12 +691,17 @@ class SettingsHubDialog:
                     self.cut_template_yaml = yaml.safe_dump(all_templates[self.selected_cut_template], sort_keys=False)
 
             cur_label = all_templates[self.selected_cut_template].get("label", self.selected_cut_template) if self.selected_cut_template else ""
-            if im.begin_combo("##cut_template_combo", cur_label):
+            opened = im.begin_combo("##cut_template_combo", cur_label)
+            im.set_item_tooltip(tr("The template shown below."))
+            if opened:
                 for k in keys:
                     t_label = all_templates[k].get("label", k)
                     is_built_in = (k in CUT_TEMPLATES)
                     disp = f"{t_label} (built-in)" if is_built_in else f"{t_label} (user)"
-                    if im.selectable(disp, selected=(self.selected_cut_template == k)):
+                    picked = im.selectable(disp, selected=(self.selected_cut_template == k))
+                    im.set_item_tooltip(str(all_templates[k].get("description") or "")
+                                        or tr("Show this template."))
+                    if picked:
                         self.selected_cut_template = k
                         self.cut_template_yaml = yaml.safe_dump(all_templates[k], sort_keys=False)
                 im.end_combo()
@@ -672,7 +719,9 @@ class SettingsHubDialog:
             im.spacing()
             _, self.new_cut_template_name = im.input_text_with_hint("##new_cut_key", self.new_cut_template_name, tr("Template key (e.g. my_clean_cut)"))
             im.same_line()
-            if im.button(tr("Save Template"), (120.0, 24.0)):
+            clicked = im.button(tr("Save Template"), (120.0, 24.0))
+            im.set_item_tooltip(tr("Save the text above as a cut template of yours, under the key on the left."))
+            if clicked:
                 key_to_save = self.new_cut_template_name.strip() or (self.selected_cut_template if not is_builtin_sel else "")
                 if key_to_save:
                     try:
@@ -690,14 +739,18 @@ class SettingsHubDialog:
 
             if not is_builtin_sel and self.selected_cut_template:
                 im.same_line()
-                if im.button(tr("Delete Template"), (130.0, 24.0)):
+                clicked = im.button(tr("Delete Template"), (130.0, 24.0))
+                im.set_item_tooltip(tr("Delete this cut template of yours. Built-in ones cannot be deleted."))
+                if clicked:
                     delete_user_template(self.selected_cut_template)
                     self.selected_cut_template = None
                     self.feature.message(tr("Deleted"), tr("User cut template deleted."))
 
             if model.has_data and self.selected_cut_template:
                 im.same_line()
-                if im.button(tr("Apply to Active Data"), (160.0, 24.0)):
+                clicked = im.button(tr("Apply to Active Data"), (160.0, 24.0))
+                im.set_item_tooltip(tr("Add the template's gates to the selection. Gates on columns the table lacks are left out and named."))
+                if clicked:
                     from ..cut_templates import apply_template, missing_gates
                     added, _ = apply_template(model, self.selected_cut_template)
                     text = tr("Added {n} gates to selection.").format(n=added)
@@ -728,11 +781,15 @@ class SettingsHubDialog:
                     self.output_template_yaml = yaml.safe_dump(all_out_templates[self.selected_output_template], sort_keys=False)
 
             preview_label = self.selected_output_template or ""
-            if im.begin_combo("##out_template_combo", preview_label):
+            opened = im.begin_combo("##out_template_combo", preview_label)
+            im.set_item_tooltip(tr("The plot template shown below."))
+            if opened:
                 for k in keys:
                     is_custom = (user_templates_dir / f"{k}.yaml").exists() or (user_templates_dir / f"{k}.json").exists()
                     disp = f"{k} (custom)" if is_custom else f"{k} (built-in)"
-                    if im.selectable(disp, selected=(self.selected_output_template == k)):
+                    picked = im.selectable(disp, selected=(self.selected_output_template == k))
+                    im.set_item_tooltip(tr("Show this template."))
+                    if picked:
                         self.selected_output_template = k
                         self.output_template_yaml = yaml.safe_dump(all_out_templates[k], sort_keys=False)
                 im.end_combo()
@@ -750,7 +807,9 @@ class SettingsHubDialog:
             im.spacing()
             _, self.new_output_template_name = im.input_text_with_hint("##new_out_key", self.new_output_template_name, tr("Template name (e.g. 2d_publication)"))
             im.same_line()
-            if im.button(tr("Save Template"), (120.0, 24.0)):
+            clicked = im.button(tr("Save Template"), (120.0, 24.0))
+            im.set_item_tooltip(tr("Save the text above as a plot template of yours, under the name on the left."))
+            if clicked:
                 key_to_save = self.new_output_template_name.strip() or self.selected_output_template
                 if key_to_save:
                     try:
@@ -770,7 +829,9 @@ class SettingsHubDialog:
 
             if is_custom_file and self.selected_output_template:
                 im.same_line()
-                if im.button(tr("Delete Custom Template"), (170.0, 24.0)):
+                clicked = im.button(tr("Delete Custom Template"), (170.0, 24.0))
+                im.set_item_tooltip(tr("Delete this template's file from the settings folder."))
+                if clicked:
                     target_file = user_templates_dir / f"{self.selected_output_template}.yaml"
                     if target_file.exists():
                         target_file.unlink()
@@ -787,7 +848,9 @@ class SettingsHubDialog:
             else:
                 im.text_disabled(tr("Using default bundled report.yaml"))
 
-            if im.button(tr("Reset report.yaml to Default"), (200.0, 24.0)):
+            clicked = im.button(tr("Reset report.yaml to Default"), (200.0, 24.0))
+            im.set_item_tooltip(tr("Write the default report.yaml to the settings folder. One of yours there is overwritten."))
+            if clicked:
                 try:
                     default_text = default_config_text(get_settings_path())
                     with open(rep_path, "w", encoding="utf-8") as f:
@@ -803,20 +866,27 @@ class SettingsHubDialog:
             im.separator()
             im.spacing()
             _, self.use_fast_histogram = im.checkbox(tr("Use fast tttrlib histograms"), self.use_fast_histogram)
+            im.set_item_tooltip(tr("Enables the caching and pre-binning around the fill. The fill itself is always tttrlib and is not affected."))
             _, self.parallel_histogram = im.checkbox(tr("Parallel histogram computation"), self.parallel_histogram)
+            im.set_item_tooltip(tr("Use multiple CPU cores for histogram computation when available."))
             _, self.aggressive_caching = im.checkbox(tr("Aggressive caching in memory"), self.aggressive_caching)
+            im.set_item_tooltip(tr("Cache more intermediate results for better performance at the cost of higher memory usage."))
 
             im.spacing()
             im.text(tr("Histogram worker threads:"))
             _, self.histogram_threads = im.slider_int("##hub_threads", self.histogram_threads, 1, 16)
+            im.set_item_tooltip(tr("How many CPU cores compute histograms at the same time."))
 
             im.spacing()
             im.text(tr("General cache limit (MB):"))
             _, self.general_cache_mb = im.slider_int("##hub_cache_mb", self.general_cache_mb, 128, 4096)
+            im.set_item_tooltip(tr("Memory limit for cached selections and computed columns."))
 
             im.spacing()
             im.separator()
-            if im.button(tr("Apply Performance Settings"), (180.0, 26.0)):
+            clicked = im.button(tr("Apply Performance Settings"), (180.0, 26.0))
+            im.set_item_tooltip(tr("Save the settings"))
+            if clicked:
                 cfg = PerformanceConfig(
                     use_fast_histogram=self.use_fast_histogram,
                     parallel_histogram=self.parallel_histogram,
@@ -850,6 +920,7 @@ class SettingsHubDialog:
                 for side in sides:
                     vis = self.axis_edit.visible(plot_key, side)
                     chg, new_vis = im.checkbox(f"{tr(side.capitalize())}##{plot_key}_{side}", vis)
+                    im.set_item_tooltip(tr("Show this axis of the plot."))
                     if chg:
                         self.axis_edit.set_visible(plot_key, side, new_vis)
                     im.same_line()
@@ -860,6 +931,7 @@ class SettingsHubDialog:
             im.text_colored(tr("Axis Label Settings"), (220, 220, 220, 255))
             cur_all_labels = self.axis_edit.enable_all_labels
             chg_all, new_all = im.checkbox(tr("Enable All Labels"), cur_all_labels)
+            im.set_item_tooltip(tr("Show every axis title; untick to choose them one by one"))
             if chg_all:
                 self.axis_edit.set_enable_all_labels(new_all)
 
@@ -874,6 +946,7 @@ class SettingsHubDialog:
             for lbl_title, p_key, s_key in lbl_configs:
                 cur_lbl = self.axis_edit.label_switch(p_key, s_key)
                 chg_lbl, new_lbl = im.checkbox(f"{lbl_title}##{p_key}_{s_key}", cur_lbl)
+                im.set_item_tooltip(tr("Show the parameter's name at this side of the plot."))
                 if chg_lbl:
                     self.axis_edit.set_label(p_key, s_key, new_lbl)
 
@@ -882,17 +955,22 @@ class SettingsHubDialog:
             im.text(tr("Title Color:"))
             cur_hex = colour_hex(self.axis_edit.title_colour)
             chg_c, new_hex = im.input_text("##axis_title_col", cur_hex)
+            im.set_item_tooltip(tr("Colour of the axis titles as #RRGGBB."))
             if chg_c and new_hex.startswith("#") and len(new_hex) in (4, 7, 9):
                 self.axis_edit.set_title_colour(new_hex)
 
             im.spacing()
-            if im.button(tr("Apply Axis Settings"), (160.0, 26.0)):
+            clicked = im.button(tr("Apply Axis Settings"), (160.0, 26.0))
+            im.set_item_tooltip(tr("Redraw the plots with these axes"))
+            if clicked:
                 self.feature.display.copy_from(self.axis_edit)
                 self.feature.app.redraw()
                 self.feature.message(tr("Axis Control"), tr("Axis settings applied."))
 
             im.same_line()
-            if im.button(tr("Save Axis Settings"), (160.0, 26.0)):
+            clicked = im.button(tr("Save Axis Settings"), (160.0, 26.0))
+            im.set_item_tooltip(tr("Redraw the plots and save the axis titles and their colour to the settings folder."))
+            if clicked:
                 self.feature.display.copy_from(self.axis_edit)
                 self.feature.app.redraw()
                 self.feature.save_label_settings()
@@ -935,10 +1013,14 @@ class SettingsHubDialog:
             im.spacing()
             cur_lang = self.feature.language_choice()
             is_sys = (cur_lang == "")
-            if im.selectable(tr("System Language (Follow OS)"), selected=is_sys):
+            picked = im.selectable(tr("System Language (Follow OS)"), selected=is_sys)
+            im.set_item_tooltip(tr("Use the language of the operating system."))
+            if picked:
                 self.feature.set_language("")
             for code, name in LANGUAGES:
-                if im.selectable(name, selected=(cur_lang == code)):
+                picked = im.selectable(name, selected=(cur_lang == code))
+                im.set_item_tooltip(tr("Show ndXplorer in {language}.").format(language=name))
+                if picked:
                     self.feature.set_language(code)
 
 

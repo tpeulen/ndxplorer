@@ -137,8 +137,8 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Un paramètre doit avoir un nom.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="455" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1046" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="471" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1062" />
             <source>A stored calibration.</source>
             <translation>Un étalonnage enregistré.</translation>
         </message>
@@ -163,7 +163,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>À propos</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1639" />
+            <location filename="ndxplorer/app/features/settings.py" line="1721" />
             <source>About ndXplorer</source>
             <translation>À propos de ndXplorer</translation>
         </message>
@@ -184,7 +184,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Accepteur excité par le laser du donneur. Déterminé à partir de la population accepteur seul, il en faut donc une.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="895" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="911" />
             <source>Accurate FRET</source>
             <translation>Accurate FRET</translation>
         </message>
@@ -333,8 +333,8 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/app/features/io_service.py" line="191" />
             <location filename="ndxplorer/app/features/io_service.py" line="192" />
             <location filename="ndxplorer/app/features/phasor_reference.py" line="35" />
-            <location filename="ndxplorer/app/features/settings.py" line="1062" />
-            <location filename="ndxplorer/app/features/settings.py" line="1483" />
+            <location filename="ndxplorer/app/features/settings.py" line="1144" />
+            <location filename="ndxplorer/app/features/settings.py" line="1565" />
             <location filename="ndxplorer/io/loading.py" line="87" />
             <location filename="ndxplorer/io/loading.py" line="98" />
             <source>All files</source>
@@ -351,7 +351,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Tout de {lo}–{hi}{unit}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1229" />
+            <location filename="ndxplorer/app/features/settings.py" line="1311" />
             <source>All selected analysis folders already have a report. Nothing to generate.</source>
             <translation>Tous les dossiers d'analyse sélectionnés ont déjà un rapport. Rien à générer.</translation>
         </message>
@@ -361,7 +361,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Tous les {n} · {first}–{last}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1047" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1045" />
             <source>Also this view: {names}.</source>
             <translation>Aussi cette vue : {names}.</translation>
         </message>
@@ -419,7 +419,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Appliquer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="787" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="803" />
             <source>Apply a saved FRET calibration to the current ndX session.</source>
             <translation>Appliquer un étalonnage FRET enregistré à la session ndX actuelle.</translation>
         </message>
@@ -434,7 +434,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Appliquer l'étalonnage de référence calculé aux données chargées.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1050" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1066" />
             <source>Apply this calibration to the window?</source>
             <translation>Appliquer cet étalonnage à la fenêtre ?</translation>
         </message>
@@ -464,7 +464,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Demandé lorsque des données sont déjà chargées et qu'un autre fichier est ouvert : remplacer le tableau ou y fusionner le nouveau.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1637" />
+            <location filename="ndxplorer/app/features/settings.py" line="1719" />
             <source>Author: Thomas-Otavio Peulen. License: {license}.</source>
             <translation>Auteur : Thomas-Otavio Peulen. Licence : {license}.</translation>
         </message>
@@ -507,15 +507,15 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="253" />
-            <location filename="ndxplorer/app/features/settings.py" line="892" />
-            <location filename="ndxplorer/app/features/settings.py" line="1613" />
-            <location filename="ndxplorer/app/features/settings.py" line="1617" />
+            <location filename="ndxplorer/app/features/settings.py" line="968" />
+            <location filename="ndxplorer/app/features/settings.py" line="1695" />
+            <location filename="ndxplorer/app/features/settings.py" line="1699" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Axis Control</source>
             <translation>Contrôle des axes</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="860" />
+            <location filename="ndxplorer/app/features/settings.py" line="931" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Axis Label Settings</source>
             <translation>Paramètres d'étiquettes d'axe</translation>
@@ -526,12 +526,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Axes incompatibles</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1526" />
+            <location filename="ndxplorer/app/features/settings.py" line="1608" />
             <source>Axis file</source>
             <translation>Fichier d'axes</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1618" />
+            <location filename="ndxplorer/app/features/settings.py" line="1700" />
             <source>Axis label and font settings saved and applied successfully.</source>
             <translation>Paramètres d'étiquettes d'axe et de police enregistrés et appliqués.</translation>
         </message>
@@ -556,7 +556,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Paramètres des axes</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1526" />
+            <location filename="ndxplorer/app/features/settings.py" line="1608" />
             <source>Axis settings file</source>
             <translation>Fichier de paramètres d'axe</translation>
         </message>
@@ -602,7 +602,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_calibration.py" line="555" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="542" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="558" />
             <source>Background, fitted from the reference populations: {values}</source>
             <translation>Bruit de fond, ajusté à partir des populations de référence : {values}</translation>
         </message>
@@ -627,7 +627,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Bruit de fond : les populations de référence étaient trop petites pour en ajuster un — les constantes de la fenêtre ont été utilisées</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="545" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="561" />
             <source>Background: {source}</source>
             <translation>Bruit de fond : {source}</translation>
         </message>
@@ -739,17 +739,18 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Fichiers CSV</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="873" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Cache more intermediate results for better performance at the cost of higher memory usage.</source>
             <translation>Mettre en cache davantage de résultats intermédiaires pour de meilleures performances, au prix d'une plus grande consommation de mémoire.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="130" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="144" />
             <source>Calibrate</source>
             <translation>Étalonner</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="133" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="147" />
             <location filename="ndxplorer/app/features/accurate_fret/progress.view.json" line="0" />
             <location filename="ndxplorer/app/features/accurate_fret/question.view.json" line="0" />
             <location filename="ndxplorer/app/features/analysis.py" line="1400" />
@@ -778,7 +779,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Annuler l'importation</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1279" />
+            <location filename="ndxplorer/app/features/settings.py" line="1361" />
             <source>Canceled</source>
             <translation>Annulé</translation>
         </message>
@@ -805,7 +806,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Classement impossible : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1139" />
+            <location filename="ndxplorer/app/features/settings.py" line="1221" />
             <source>Cannot show {name}</source>
             <translation>Impossible d'afficher {name}</translation>
         </message>
@@ -825,7 +826,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Changer le chemin de travail</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1024" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1040" />
             <source>Changes:</source>
             <translation>Modifications :</translation>
         </message>
@@ -925,7 +926,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Choisir les paramètres que la méthode voit. Vivement recommandé : sans choix, elle se rabat sur les axes x/y/z actuels.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="97" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="95" />
             <location filename="ndxplorer/analysis/vizrank.view.json" line="0" />
             <source>Classes</source>
             <translation>Classes</translation>
@@ -940,13 +941,13 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Effacer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1311" />
+            <location filename="ndxplorer/app/features/settings.py" line="1393" />
             <location filename="ndxplorer/app/features/settings/report.view.json" line="0" />
             <source>Clear Reports</source>
             <translation>Supprimer les rapports</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1038" />
+            <location filename="ndxplorer/app/features/settings.py" line="1120" />
             <source>Clear list</source>
             <translation>Vider la liste</translation>
         </message>
@@ -956,7 +957,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Effacer les graphiques et le chemin de travail.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1305" />
+            <location filename="ndxplorer/app/features/settings.py" line="1387" />
             <source>Cleared reports for {n} folder(s).</source>
             <translation>Rapports supprimés pour {n} dossier(s).</translation>
         </message>
@@ -977,7 +978,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/app/features/overlays/curve_fit.view.json" line="0" />
             <location filename="ndxplorer/app/features/overlays/names.view.json" line="0" />
             <location filename="ndxplorer/app/features/phasor_reference/reference.view.json" line="0" />
-            <location filename="ndxplorer/app/features/settings.py" line="537" />
+            <location filename="ndxplorer/app/features/settings.py" line="552" />
             <location filename="ndxplorer/app/features/settings/report.view.json" line="0" />
             <source>Close</source>
             <translation>Fermer</translation>
@@ -1191,7 +1192,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Constantes</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1559" />
+            <location filename="ndxplorer/app/features/settings.py" line="1641" />
             <source>Constants saved to {path}.</source>
             <translation>Constantes enregistrées dans {path}.</translation>
         </message>
@@ -1227,12 +1228,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Copier l'histogramme 2D (CSV)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1146" />
+            <location filename="ndxplorer/app/features/settings.py" line="1228" />
             <source>Copy Image Path</source>
             <translation>Copier le chemin de l'image</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1016" />
+            <location filename="ndxplorer/app/features/settings.py" line="1098" />
             <source>Copy Path(s)</source>
             <translation>Copier le(s) chemin(s)</translation>
         </message>
@@ -1272,7 +1273,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Facteurs de correction</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="96" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="94" />
             <source>Correlation</source>
             <translation>Corrélation</translation>
         </message>
@@ -1311,7 +1312,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Impossible d'enregistrer les ID de burst : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1454" />
+            <location filename="ndxplorer/app/features/settings.py" line="1536" />
             <source>Could not save the language: {error}</source>
             <translation>Impossible d'enregistrer la langue : {error}</translation>
         </message>
@@ -1323,7 +1324,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
 {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="953" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="969" />
             <source>Could not save: {error}</source>
             <translation>Enregistrement impossible : {error}</translation>
         </message>
@@ -1333,14 +1334,14 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Impossible d'envoyer à {target} : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="973" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="989" />
             <source>Could not store: {error}</source>
             <translation>Impossible d'enregistrer : {error}</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/overlays.py" line="298" />
             <location filename="ndxplorer/app/features/overlays.py" line="1374" />
-            <location filename="ndxplorer/app/features/settings.py" line="1557" />
+            <location filename="ndxplorer/app/features/settings.py" line="1639" />
             <source>Could not write {path}:
 {error}</source>
             <translation>Impossible d'écrire {path} :
@@ -1377,7 +1378,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Décomposition</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1602" />
+            <location filename="ndxplorer/app/features/settings.py" line="1684" />
             <source>Default axis settings have been updated.</source>
             <translation>Les paramètres d'axe par défaut ont été mis à jour.</translation>
         </message>
@@ -1418,7 +1419,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Déterminer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="778" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="794" />
             <source>Determine FRET correction factors from the loaded burst data.</source>
             <translation>Déterminer les facteurs de correction FRET à partir des données de bursts chargées.</translation>
         </message>
@@ -1462,7 +1463,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Distances aux centres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="110" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="108" />
             <source>Do the bursts of one label (a gate, the clusters) sit together in this view? Share of each burst's 10 nearest neighbours with its label, above chance.</source>
             <translation>Les bursts d'une étiquette (un gate, les clusters) sont-ils regroupés dans cette vue ? Part des 10 plus proches voisins de chaque burst portant son étiquette, au-dessus du hasard.</translation>
         </message>
@@ -1473,7 +1474,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/playback_export.py" line="428" />
-            <location filename="ndxplorer/app/features/settings.py" line="1279" />
+            <location filename="ndxplorer/app/features/settings.py" line="1361" />
             <source>Done</source>
             <translation>Terminé</translation>
         </message>
@@ -1498,7 +1499,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Télécharger le .pto avec la session…</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="946" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="962" />
             <source>Downloaded {name}</source>
             <translation>{name} téléchargé</translation>
         </message>
@@ -1599,7 +1600,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Activer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="862" />
+            <location filename="ndxplorer/app/features/settings.py" line="933" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Enable All Labels</source>
             <translation>Activer toutes les étiquettes</translation>
@@ -1620,6 +1621,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Activer/désactiver le dessin sur le graphique 2D. Tant qu'il est actif, le bouton gauche peint au lieu de tracer un gate rectangulaire.</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="869" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Enables the caching and pre-binning around the fill. The fill itself is always tttrlib and is not affected.</source>
             <translation>Active la mise en cache et le pré-binning autour du remplissage. Le remplissage lui-même passe toujours par tttrlib et n'est pas affecté.</translation>
@@ -1649,8 +1651,8 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/app/features/overlays.py" line="1139" />
             <location filename="ndxplorer/app/features/overlays.py" line="1152" />
             <location filename="ndxplorer/app/features/settings.py" line="417" />
-            <location filename="ndxplorer/app/features/settings.py" line="919" />
-            <location filename="ndxplorer/app/features/settings.py" line="1571" />
+            <location filename="ndxplorer/app/features/settings.py" line="997" />
+            <location filename="ndxplorer/app/features/settings.py" line="1653" />
             <source>Equations</source>
             <translation>Équations</translation>
         </message>
@@ -1660,7 +1662,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Équations appliquées</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1571" />
+            <location filename="ndxplorer/app/features/settings.py" line="1653" />
             <source>Equations file</source>
             <translation>Fichier d'équations</translation>
         </message>
@@ -1681,17 +1683,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="380" />
-            <location filename="ndxplorer/app/features/settings.py" line="797" />
+            <location filename="ndxplorer/app/features/settings.py" line="860" />
             <source>Error</source>
             <translation>Erreur</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1260" />
+            <location filename="ndxplorer/app/features/settings.py" line="1342" />
             <source>Error for {folder}: {error}</source>
             <translation>Erreur pour {folder} : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1614" />
+            <location filename="ndxplorer/app/features/settings.py" line="1696" />
             <source>Error saving axis label settings.
 Details: {error}</source>
             <translation>Erreur lors de l'enregistrement des paramètres d'étiquettes d'axe.
@@ -1808,19 +1810,19 @@ Détails : {error}</translation>
             <translation>Expression évaluée par burst ; peut utiliser d'autres noms de colonnes.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="777" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="780" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="781" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="793" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="796" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="797" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="801" />
             <source>FRET</source>
             <translation>FRET</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="134" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="209" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="930" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="937" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1009" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="148" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="223" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="946" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="953" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1025" />
             <location filename="ndxplorer/app/features/accurate_fret/report.view.json" line="0" />
             <source>FRET calibration</source>
             <translation>Étalonnage FRET</translation>
@@ -1831,23 +1833,23 @@ Détails : {error}</translation>
             <translation>Étalonnage FRET (*.fretcal.json);;Tous les fichiers (*)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="885" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="901" />
             <source>FRET calibration cancelled; the constants are unchanged</source>
             <translation>Étalonnage FRET annulé ; les constantes restent inchangées</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="919" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="935" />
             <source>FRET calibration — applied</source>
             <translation>Étalonnage FRET — appliqué</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1044" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1060" />
             <source>FRET calibration — loaded</source>
             <translation>Étalonnage FRET — chargé</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="369" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="777" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="385" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="793" />
             <location filename="ndxplorer/app/features/accurate_fret/progress.view.json" line="0" />
             <source>FRET calibration…</source>
             <translation>Étalonnage FRET…</translation>
@@ -1884,7 +1886,7 @@ Détails : {error}</translation>
 {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1599" />
+            <location filename="ndxplorer/app/features/settings.py" line="1681" />
             <source>Failed to save default axis settings:
 {error}</source>
             <translation>Échec de l'enregistrement des paramètres d'axe par défaut :
@@ -1903,7 +1905,7 @@ Détails : {error}</translation>
 {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="788" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="804" />
             <location filename="ndxplorer/app/menus.py" line="22" />
             <source>File</source>
             <translation>Fichier</translation>
@@ -1928,7 +1930,7 @@ Y : {y}
 Les gaussiennes ont été chargées malgré tout.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1055" />
+            <location filename="ndxplorer/app/features/settings.py" line="1137" />
             <source>File read, but failed to parse config (will still load text):
 {error}
 
@@ -2007,7 +2009,7 @@ Charger tel quel ?</translation>
             <translation>Trouver la structure</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="131" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="145" />
             <source>Find the donor-only / acceptor-only / FRET populations in the loaded bursts and determine the correction factors from them.</source>
             <translation>Trouver les populations donneur seul / accepteur seul / FRET dans les bursts chargés et en déterminer les facteurs de correction.</translation>
         </message>
@@ -2167,7 +2169,7 @@ Charger tel quel ?</translation>
             <translation>Les paramètres libres sont optimisés, les fixes sont maintenus. Les constantes et les paramètres liés démarrent fixes -- les libérer pour les ajuster.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="789" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="805" />
             <source>From MMFDB…</source>
             <translation>Depuis MMFDB…</translation>
         </message>
@@ -2272,17 +2274,17 @@ Charger tel quel ?</translation>
             <translation>Générer le rapport et suivre sa progression.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1184" />
+            <location filename="ndxplorer/app/features/settings.py" line="1266" />
             <source>Generating reports...</source>
             <translation>Génération des rapports...</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1182" />
+            <location filename="ndxplorer/app/features/settings.py" line="1264" />
             <source>Generating reports... {index}/{total}: {folder}</source>
             <translation>Génération des rapports... {index}/{total} : {folder}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1271" />
+            <location filename="ndxplorer/app/features/settings.py" line="1353" />
             <source>Generation canceled.</source>
             <translation>Génération annulée.</translation>
         </message>
@@ -2383,6 +2385,7 @@ Charger tel quel ?</translation>
             <translation>Threads d'histogramme :</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="434" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Histogram computation and caching settings, saved to the settings file.</source>
             <translation>Paramètres de calcul et de mise en cache des histogrammes, enregistrés dans le fichier de paramètres.</translation>
@@ -2424,7 +2427,7 @@ Charger tel quel ?</translation>
             <translation>Combien (3 : populations 0, 1, 2) ou leurs noms (HF, LF).</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="102" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="100" />
             <source>How many bursts fall into clearly separated islands: donor-only, acceptor-only and FRET species in E vs S, a dynamic population off the static FRET line. 0: one population; 0.5: two equal islands with empty space between; 0.67: three.</source>
             <translation>Combien de bursts tombent dans des îlots nettement séparés : espèces donneur seul, accepteur seul et FRET en E vs S, une population dynamique hors de la ligne FRET statique. 0 : une population ; 0,5 : deux îlots égaux séparés par un espace vide ; 0,67 : trois.</translation>
         </message>
@@ -2484,7 +2487,7 @@ Charger tel quel ?</translation>
             <translation>Si coché et que l'axe est modifié sans échelle par défaut définie, l'échelle de l'axe est mise à jour.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="788" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="804" />
             <location filename="ndxplorer/app/menus.py" line="23" />
             <source>Import</source>
             <translation>Importer</translation>
@@ -2495,7 +2498,7 @@ Charger tel quel ?</translation>
             <translation>Importer des fichiers texte (*.csv,*.dat)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1644" />
+            <location filename="ndxplorer/app/features/settings.py" line="1726" />
             <source>In the browser the page loads the newest published build: reload the page.</source>
             <translation>Dans le navigateur, la page charge la dernière version publiée : recharger la page.</translation>
         </message>
@@ -2530,7 +2533,7 @@ Charger tel quel ?</translation>
             <translation>L'installation a été annulée ou a échoué : cette méthode ne peut pas s'exécuter.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1651" />
+            <location filename="ndxplorer/app/features/settings.py" line="1733" />
             <source>Installed: ndXplorer {version}</source>
             <translation>Installé : ndXplorer {version}</translation>
         </message>
@@ -2555,7 +2558,7 @@ Charger tel quel ?</translation>
             <translation>Mode de fusion non valide</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1215" />
+            <location filename="ndxplorer/app/features/settings.py" line="1297" />
             <source>Invalid config</source>
             <translation>Configuration invalide</translation>
         </message>
@@ -2606,8 +2609,8 @@ Charger tel quel ?</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="422" />
-            <location filename="ndxplorer/app/features/settings.py" line="931" />
-            <location filename="ndxplorer/app/features/settings.py" line="1453" />
+            <location filename="ndxplorer/app/features/settings.py" line="1009" />
+            <location filename="ndxplorer/app/features/settings.py" line="1535" />
             <source>Language</source>
             <translation>Langue</translation>
         </message>
@@ -2740,14 +2743,14 @@ Charger tel quel ?</translation>
             <translation>Charger un fichier report.yaml (YAML ou JSON)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="988" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1002" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1049" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1004" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1018" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1065" />
             <source>Load calibration</source>
             <translation>Charger un étalonnage</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="785" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="801" />
             <source>Load calibration…</source>
             <translation>Charger un étalonnage…</translation>
         </message>
@@ -2762,7 +2765,7 @@ Charger tel quel ?</translation>
             <translation type="obsolete">Charger les paramètres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1004" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1020" />
             <source>Load the most recent one? No opens a file instead.</source>
             <translation>Charger le plus récent ? Non ouvre un fichier à la place.</translation>
         </message>
@@ -3074,7 +3077,7 @@ Charger tel quel ?</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_calibration.py" line="580" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="547" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="563" />
             <source>New columns: {columns}</source>
             <translation>Nouvelles colonnes : {columns}</translation>
         </message>
@@ -3165,18 +3168,18 @@ Charger tel quel ?</translation>
             <translation>Aucun fichier HDF5 dans le ZIP : {name}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1003" />
-            <location filename="ndxplorer/app/features/settings.py" line="1222" />
+            <location filename="ndxplorer/app/features/settings.py" line="1085" />
+            <location filename="ndxplorer/app/features/settings.py" line="1304" />
             <source>No analysis folders found</source>
             <translation>Aucun dossier d'analyse trouvé</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1296" />
+            <location filename="ndxplorer/app/features/settings.py" line="1378" />
             <source>No analysis folders to clear.</source>
             <translation>Aucun dossier d'analyse à vider.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1004" />
+            <location filename="ndxplorer/app/features/settings.py" line="1086" />
             <source>No analysis folders were found in the dropped directory/directories.</source>
             <translation>Aucun dossier d'analyse trouvé dans le ou les répertoires déposés.</translation>
         </message>
@@ -3282,8 +3285,8 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Aucun dossier sélectionné</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1218" />
-            <location filename="ndxplorer/app/features/settings.py" line="1296" />
+            <location filename="ndxplorer/app/features/settings.py" line="1300" />
+            <location filename="ndxplorer/app/features/settings.py" line="1378" />
             <source>No folders</source>
             <translation>Aucun dossier</translation>
         </message>
@@ -3308,7 +3311,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Aucun histogramme</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1134" />
+            <location filename="ndxplorer/app/features/settings.py" line="1216" />
             <source>No images found</source>
             <translation>Aucune image trouvée</translation>
         </message>
@@ -3338,7 +3341,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Aucune donnée positive disponible sur l'axe logarithmique pour l'ajustement.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1308" />
+            <location filename="ndxplorer/app/features/settings.py" line="1390" />
             <source>No report folders were found to delete.</source>
             <translation>Aucun dossier de rapport à supprimer n'a été trouvé.</translation>
         </message>
@@ -3368,7 +3371,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Aucune ligne gaussienne valide trouvée dans le fichier sélectionné.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1223" />
+            <location filename="ndxplorer/app/features/settings.py" line="1305" />
             <source>No valid analysis subfolders were found. Please check your selection.</source>
             <translation>Aucun sous-dossier d'analyse valide trouvé. Veuillez vérifier la sélection.</translation>
         </message>
@@ -3428,12 +3431,12 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Pas dans le navigateur. Le RPC de ChiSurf nécessite un socket natif ; exécuter ndX sur le bureau pour envoyer une sélection</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="465" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="481" />
             <source>Not stored automatically: {error}</source>
             <translation>Non enregistré automatiquement : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1022" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1038" />
             <source>Note: {note}</source>
             <translation>Remarque : {note}</translation>
         </message>
@@ -3443,17 +3446,17 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Rien n'est peint. Activer d'abord le dessin et peindre sur le graphique 2D.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1307" />
+            <location filename="ndxplorer/app/features/settings.py" line="1389" />
             <source>Nothing to clear</source>
             <translation>Rien à supprimer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1228" />
+            <location filename="ndxplorer/app/features/settings.py" line="1310" />
             <source>Nothing to do</source>
             <translation>Rien à faire</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1024" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1040" />
             <source>Nothing would change.</source>
             <translation>Rien ne changerait.</translation>
         </message>
@@ -3513,7 +3516,7 @@ Choisir des colonnes maintenant ?</translation>
             <translation>Une population dans {x} vs {y} : aucun îlot utilisable comme cluster.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1068" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1066" />
             <source>One population: no significant density valley over {n} sampled bursts.</source>
             <translation>Une seule population : aucune vallée de densité significative sur {n} bursts échantillonnés.</translation>
         </message>
@@ -3613,7 +3616,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir des fichiers smFRET</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="791" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="807" />
             <source>Open a burst selection registered in MMFDB (ChiSurf's database; {reason}).</source>
             <translation>Ouvrir une sélection de bursts enregistrée dans MMFDB (la base de données de ChiSurf ; {reason}).</translation>
         </message>
@@ -3628,7 +3631,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir la boîte de dialogue de clustering : trouver une structure (PCA, UMAP, HDBSCAN, K-means) dans les colonnes choisies.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1061" />
+            <location filename="ndxplorer/app/features/settings.py" line="1143" />
             <source>Open config</source>
             <translation>Ouvrir la configuration</translation>
         </message>
@@ -3638,7 +3641,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir des équations</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1060" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1076" />
             <source>Open from MMFDB</source>
             <translation>Ouvrir depuis MMFDB</translation>
         </message>
@@ -3663,7 +3666,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ouvrir le tableau choisi.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1061" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1077" />
             <source>Opening a burst selection registered in MMFDB needs ChiSurf's MMFDB client: it works when ndX runs inside ChiSurf.</source>
             <translation>L'ouverture d'une sélection de bursts enregistrée dans MMFDB nécessite le client MMFDB de ChiSurf : cela fonctionne lorsque ndX s'exécute dans ChiSurf.</translation>
         </message>
@@ -3781,7 +3784,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Tâches parallèles :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1226" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1224" />
             <location filename="ndxplorer/app/features/overlays/link.view.json" line="0" />
             <location filename="ndxplorer/app/views/plot_controls.view.json" line="0" />
             <source>Parameter</source>
@@ -3820,7 +3823,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Paramètres enregistrés dans {path}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1054" />
+            <location filename="ndxplorer/app/features/settings.py" line="1136" />
             <source>Parse warning</source>
             <translation>Avertissement d'analyse</translation>
         </message>
@@ -3878,7 +3881,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="333" />
-            <location filename="ndxplorer/app/features/settings.py" line="802" />
+            <location filename="ndxplorer/app/features/settings.py" line="865" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Performance Settings</source>
             <translation>Paramètres de performance</translation>
@@ -3941,7 +3944,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Lecture</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1218" />
+            <location filename="ndxplorer/app/features/settings.py" line="1300" />
             <source>Please add analysis folders.</source>
             <translation>Veuillez ajouter des dossiers d'analyse.</translation>
         </message>
@@ -4158,7 +4161,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Lire les équations depuis un fichier YAML</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="308" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="324" />
             <source>Read from the column '{column}'.</source>
             <translation>Lu depuis la colonne '{column}'.</translation>
         </message>
@@ -4180,6 +4183,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Canaux R|G :</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="964" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Redraw the plots with these axes</source>
             <translation>Redessiner les graphiques avec ces axes</translation>
@@ -4205,7 +4209,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Retirer</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1038" />
+            <location filename="ndxplorer/app/features/settings.py" line="1120" />
             <source>Remove all folders from the list?</source>
             <translation>Retirer tous les dossiers de la liste ?</translation>
         </message>
@@ -4285,22 +4289,22 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>YAML du rapport (report.yaml) :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="563" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="579" />
             <source>Report downloaded as {name}</source>
             <translation>Rapport téléchargé sous {name}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="569" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="585" />
             <source>Report written to {path}</source>
             <translation>Rapport écrit dans {path}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1304" />
+            <location filename="ndxplorer/app/features/settings.py" line="1386" />
             <source>Reports cleared</source>
             <translation>Rapports supprimés</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1271" />
+            <location filename="ndxplorer/app/features/settings.py" line="1353" />
             <source>Reports generated.</source>
             <translation>Rapports générés.</translation>
         </message>
@@ -4360,7 +4364,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Session enregistrée le {when} UTC restaurée ; non restauré : {notes}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="735" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="751" />
             <source>Restored {n} constants stored in {name}</source>
             <translation>{n} constantes enregistrées dans {name} restaurées</translation>
         </message>
@@ -4508,7 +4512,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Erreur d'enregistrement</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1286" />
+            <location filename="ndxplorer/app/features/settings.py" line="1368" />
             <source>Save Final Combined Report</source>
             <translation>Enregistrer le rapport combiné final</translation>
         </message>
@@ -4561,25 +4565,25 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer les paramètres d'étiquettes d'axe dans le dossier des paramètres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="955" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="977" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="971" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="993" />
             <source>Save calibration</source>
             <translation>Enregistrer l'étalonnage</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="781" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="797" />
             <location filename="ndxplorer/app/features/accurate_fret/report.view.json" line="0" />
             <source>Save calibration…</source>
             <translation>Enregistrer l'étalonnage…</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1085" />
+            <location filename="ndxplorer/app/features/settings.py" line="1167" />
             <source>Save config</source>
             <translation>Enregistrer la configuration</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1556" />
-            <location filename="ndxplorer/app/features/settings.py" line="1559" />
+            <location filename="ndxplorer/app/features/settings.py" line="1638" />
+            <location filename="ndxplorer/app/features/settings.py" line="1641" />
             <source>Save constants</source>
             <translation>Enregistrer les constantes</translation>
         </message>
@@ -4589,7 +4593,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer les équations</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1071" />
+            <location filename="ndxplorer/app/features/settings.py" line="1153" />
             <source>Save error</source>
             <translation>Erreur d'enregistrement</translation>
         </message>
@@ -4605,7 +4609,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer les paramètres</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="571" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="587" />
             <source>Save report</source>
             <translation>Enregistrer le rapport</translation>
         </message>
@@ -4651,6 +4655,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer le masque en TIFF d'entiers.</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="888" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Save the settings</source>
             <translation>Enregistrer les paramètres</translation>
@@ -4672,8 +4677,8 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
         </message>
         <message>
             <location filename="ndxplorer/app/features/analysis.py" line="899" />
-            <location filename="ndxplorer/app/features/settings.py" line="683" />
-            <location filename="ndxplorer/app/features/settings.py" line="763" />
+            <location filename="ndxplorer/app/features/settings.py" line="732" />
+            <location filename="ndxplorer/app/features/settings.py" line="822" />
             <source>Saved</source>
             <translation>Enregistré</translation>
         </message>
@@ -4690,13 +4695,13 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Courbes de superposition enregistrées dans {path}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="462" />
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="952" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="478" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="968" />
             <source>Saved to {target}</source>
             <translation>Enregistré dans {target}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1019" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1035" />
             <source>Saved {when} ({where}: {target})</source>
             <translation>Enregistré {when} ({where} : {target})</translation>
         </message>
@@ -4817,7 +4822,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Sélectionner une équation pour la voir ici.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1020" />
+            <location filename="ndxplorer/app/features/settings.py" line="1102" />
             <source>Select analysis folder</source>
             <translation>Sélectionner le dossier d'analyse</translation>
         </message>
@@ -4909,8 +4914,8 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>{bursts} bursts de {files} fichier(s) envoyés vers {target} — mais l'enregistrement de la provenance a échoué : {error}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="95" />
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1110" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="93" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1108" />
             <source>Separation</source>
             <translation>Séparation</translation>
         </message>
@@ -4930,8 +4935,8 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Définir</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1598" />
-            <location filename="ndxplorer/app/features/settings.py" line="1602" />
+            <location filename="ndxplorer/app/features/settings.py" line="1680" />
+            <location filename="ndxplorer/app/features/settings.py" line="1684" />
             <source>Set default axis</source>
             <translation>Définir l'axe par défaut</translation>
         </message>
@@ -4947,13 +4952,13 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
         </message>
         <message>
             <location filename="ndxplorer/app/features/analysis/gaussian_fit.view.json" line="0" />
-            <location filename="ndxplorer/app/features/settings.py" line="444" />
+            <location filename="ndxplorer/app/features/settings.py" line="457" />
             <source>Settings</source>
             <translation>Paramètres</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="383" />
-            <location filename="ndxplorer/app/features/settings.py" line="828" />
+            <location filename="ndxplorer/app/features/settings.py" line="898" />
             <source>Settings Applied</source>
             <translation>Paramètres appliqués</translation>
         </message>
@@ -4993,6 +4998,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Tout afficher</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="934" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Show every axis title; untick to choose them one by one</source>
             <translation>Afficher tous les titres d'axe ; décocher pour les choisir un par un</translation>
@@ -5158,7 +5164,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Certaines modifications peuvent nécessiter un redémarrage de ndX pour prendre pleinement effet.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1075" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1073" />
             <source>Spearman ρ = {rho}, p = {p} over {n} sampled bursts: the two move together, which says nothing about populations.</source>
             <translation>ρ de Spearman = {rho}, p = {p} sur {n} bursts échantillonnés : les deux varient ensemble, ce qui ne dit rien des populations.</translation>
         </message>
@@ -5199,7 +5205,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Démarrer le classement, le reprendre ou le relancer avec de nouveaux paramètres.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="376" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="392" />
             <source>Starting…</source>
             <translation>Démarrage…</translation>
         </message>
@@ -5264,22 +5270,22 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Enregistrer l'étalonnage dans la mesure</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="978" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="994" />
             <source>Store the calibration in the measurement?</source>
             <translation>Enregistrer l'étalonnage dans la mesure ?</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="783" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="799" />
             <source>Store the current FRET factors in the measurement or a calibration file.</source>
             <translation>Enregistrer les facteurs FRET actuels dans la mesure ou dans un fichier d'étalonnage.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="460" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="476" />
             <source>Stored in the measurement: {target}</source>
             <translation>Enregistré dans la mesure : {target}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="971" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="987" />
             <source>Stored in {target}</source>
             <translation>Enregistré dans {target}</translation>
         </message>
@@ -5339,7 +5345,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Texte</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="571" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="587" />
             <source>Text (*.txt);;All files (*)</source>
             <translation>Texte (*.txt);;Tous les fichiers (*)</translation>
         </message>
@@ -5410,7 +5416,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>La configuration doit définir une liste 'plots' de premier niveau.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="454" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="470" />
             <source>The correction factors were optimized against the loaded data.</source>
             <translation>Les facteurs de correction ont été optimisés sur les données chargées.</translation>
         </message>
@@ -5480,7 +5486,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Le masque fait {mask_x} x {mask_y} bins ; la carte {map_x} x {map_y}.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1096" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1094" />
             <source>The mean {classes} of each burst's {k} nearest neighbours predicts its own with R² = {r2}; weighted by the {share} of sampled rows that have values.</source>
             <translation>La moyenne de {classes} des {k} plus proches voisins de chaque burst prédit la sienne avec R² = {r2} ; pondérée par la part {share} des lignes échantillonnées qui ont des valeurs.</translation>
         </message>
@@ -5570,7 +5576,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Le paramètre {axis} de la vue ; survoler un nom abrégé pour le voir en entier.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1649" />
+            <location filename="ndxplorer/app/features/settings.py" line="1731" />
             <source>Then restart ndXplorer.</source>
             <translation>Puis redémarrer ndXplorer.</translation>
         </message>
@@ -5585,7 +5591,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Ce ChiSurf n'annonce aucune analyse de bursts. Il s'agit peut-être d'une version plus ancienne, ou les services de bursts ne sont pas chargés.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="1003" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="1019" />
             <source>This measurement carries {n} stored calibration(s).</source>
             <translation>Cette mesure contient {n} étalonnage(s) enregistré(s).</translation>
         </message>
@@ -5605,7 +5611,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Cela effacera la configuration personnalisée.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1312" />
+            <location filename="ndxplorer/app/features/settings.py" line="1394" />
             <source>This will permanently delete report folders for {n} analysis folder(s). Continue?</source>
             <translation>Cela supprimera définitivement les dossiers de rapport de {n} dossier(s) d'analyse. Continuer ?</translation>
         </message>
@@ -5615,7 +5621,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Cette fenêtre ne peut pas encore afficher de menus contextuels.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="930" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="946" />
             <source>This window carries no constants to save.</source>
             <translation>Cette fenêtre ne contient aucune constante à enregistrer.</translation>
         </message>
@@ -5724,12 +5730,12 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Dispersion UMAP ; définit l'étalement des points intégrés.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="303" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="319" />
             <source>Unavailable: this measurement has no {need}.</source>
             <translation>Indisponible : cette mesure n'a pas de {need}.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="315" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="331" />
             <source>Unavailable: {reason}.</source>
             <translation>Indisponible : {reason}.</translation>
         </message>
@@ -5744,7 +5750,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Décocher toutes les colonnes de la liste.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1650" />
+            <location filename="ndxplorer/app/features/settings.py" line="1732" />
             <location filename="ndxplorer/app/menus.py" line="100" />
             <location filename="ndxplorer/app/views/plot_header.view.json" line="0" />
             <source>Update</source>
@@ -5756,7 +5762,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Mettre à jour la plage d'axe par défaut. Pour enregistrer les paramètres d'axe par défaut actuels, utiliser le menu Paramètres-&gt;Enregistrer.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1646" />
+            <location filename="ndxplorer/app/features/settings.py" line="1728" />
             <source>Update with the package manager that installed ndXplorer:</source>
             <translation>Mettre à jour avec le gestionnaire de paquets qui a installé ndXplorer :</translation>
         </message>
@@ -5801,6 +5807,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Utiliser des a priori du trajet optique</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="871" />
             <location filename="ndxplorer/app/features/settings/performance.view.json" line="0" />
             <source>Use multiple CPU cores for histogram computation when available.</source>
             <translation>Utiliser plusieurs cœurs de processeur pour le calcul des histogrammes, si disponibles.</translation>
@@ -5944,6 +5951,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Indique si le facteur a été écrit dans la fenêtre ou conservé à sa valeur antérieure (les bascules Determine des options).</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/settings.py" line="429" />
             <location filename="ndxplorer/app/features/settings/axis_control.view.json" line="0" />
             <source>Which axes and axis titles the plots show, and the titles' colour.</source>
             <translation>Axes et titres d'axes affichés par les graphiques, et couleur des titres.</translation>
@@ -6083,7 +6091,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Oui</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="979" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="995" />
             <source>Yes keeps it beside the photons and the burst table. No writes a separate file instead.</source>
             <translation>Oui la conserve à côté des photons et du tableau de bursts. Non écrit à la place un fichier distinct.</translation>
         </message>
@@ -6155,7 +6163,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>la table des bursts n'a pas de colonne(s) de provenance {missing} ; la sélection ne peut pas être résolue en intervalles de photons TTTR</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="898" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="914" />
             <source>calibration failed</source>
             <translation>échec de l'étalonnage</translation>
         </message>
@@ -6277,7 +6285,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation type="obsolete">colonne de durée de vie du donneur (p. ex. 'Tau (G|G)')</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="302" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="318" />
             <source>donor-excitation channel counts</source>
             <translation>taux de comptage du canal d'excitation du donneur</translation>
         </message>
@@ -6287,7 +6295,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation type="obsolete">sélection z dynamique</translation>
         </message>
         <message>
-            <location filename="ndxplorer/core/equation_graph.py" line="153" />
+            <location filename="ndxplorer/core/equation_graph.py" line="162" />
             <source>empty expression</source>
             <translation>expression vide</translation>
         </message>
@@ -6350,12 +6358,12 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>dimension de gating {dim} omise : cette table n'a pas de {need}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="490" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="506" />
             <source>held</source>
             <translation>maintenu</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="489" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="505" />
             <source>held at {value}</source>
             <translation>maintenu à {value}</translation>
         </message>
@@ -6440,7 +6448,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>napari n'est pas installé</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="952" />
+            <location filename="ndxplorer/app/features/settings.py" line="1034" />
             <location filename="ndxplorer/app/features/settings/report.view.json" line="0" />
             <source>ndX Report Tool</source>
             <translation>Outil de rapport ndX</translation>
@@ -6456,22 +6464,22 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>Constantes ndX :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1482" />
+            <location filename="ndxplorer/app/features/settings.py" line="1564" />
             <source>ndX settings</source>
             <translation>Paramètres ndX</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1481" />
+            <location filename="ndxplorer/app/features/settings.py" line="1563" />
             <source>ndX settings file</source>
             <translation>Fichier de paramètres ndX</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1634" />
+            <location filename="ndxplorer/app/features/settings.py" line="1716" />
             <source>ndXplorer -- interactive exploration of multidimensional data (single-molecule fluorescence, sampling, any table).</source>
             <translation>ndXplorer -- exploration interactive de données multidimensionnelles (fluorescence de molécules uniques, échantillonnage, tout tableau).</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1630" />
+            <location filename="ndxplorer/app/features/settings.py" line="1712" />
             <source>ndXplorer Help</source>
             <translation>Aide de ndXplorer</translation>
         </message>
@@ -6647,7 +6655,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation type="obsolete">populations trouvées par HDBSCAN</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1275" />
+            <location filename="ndxplorer/app/features/settings.py" line="1357" />
             <source>python-docx is not installed: PNGs and CSVs were written, no DOCX.</source>
             <translation>python-docx n'est pas installé : les PNG et CSV ont été écrits, pas de DOCX.</translation>
         </message>
@@ -6714,7 +6722,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>arrêté</translation>
         </message>
         <message>
-            <location filename="ndxplorer/core/equation_graph.py" line="157" />
+            <location filename="ndxplorer/core/equation_graph.py" line="166" />
             <source>syntax error: {error}</source>
             <translation>erreur de syntaxe : {error}</translation>
         </message>
@@ -6847,7 +6855,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="118" />
-            <location filename="ndxplorer/app/features/settings.py" line="1642" />
+            <location filename="ndxplorer/app/features/settings.py" line="1724" />
             <source>unknown</source>
             <translation>inconnu</translation>
         </message>
@@ -6857,7 +6865,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>erreur inconnue</translation>
         </message>
         <message>
-            <location filename="ndxplorer/core/equation_graph.py" line="190" />
+            <location filename="ndxplorer/core/equation_graph.py" line="199" />
             <source>unknown name(s): {names}</source>
             <translation>nom(s) inconnu(s) : {names}</translation>
         </message>
@@ -6867,7 +6875,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>poids</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="488" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="504" />
             <source>written</source>
             <translation>écrit</translation>
         </message>
@@ -6932,7 +6940,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>{channel} : les canaux sont des nombres, par ex. 0 1</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1060" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1058" />
             <source>{count} islands holding {shares} of the {n} sampled bursts; {inside} % sit clearly inside one (not on a bridge or in a tail). Score {score}: the chance that two bursts are in two different, clearly separated populations.</source>
             <translation>{count} îlots contenant {shares} des {n} bursts échantillonnés ; {inside} % se trouvent nettement à l'intérieur de l'un d'eux (ni sur un pont ni dans une queue). Score {score} : la probabilité que deux bursts appartiennent à deux populations différentes nettement séparées.</translation>
         </message>
@@ -7119,7 +7127,7 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>{n} lignes finies</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="1272" />
+            <location filename="ndxplorer/app/features/settings.py" line="1354" />
             <source>{n} folder(s).</source>
             <translation>{n} dossier(s).</translation>
         </message>
@@ -7204,7 +7212,7 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
             <translation>{rows} lignes ajustées ; {share} % de la variance conservée.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1089" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1087" />
             <source>{share} of each burst's {k} nearest neighbours share its class ({classes}); κ = {kappa} above chance, over {valid} of {n} sampled rows.</source>
             <translation>{share} des {k} plus proches voisins de chaque burst partagent sa classe ({classes}) ; κ = {kappa} au-dessus du hasard, sur {valid} des {n} lignes échantillonnées.</translation>
         </message>
@@ -7259,7 +7267,7 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
             <translation>{x} vs {y} n'a pas été classé par Separation : afficher d'abord une vue classée.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="106" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="104" />
             <source>|Spearman rho| of the pair: parameters that measure related things (E and a lifetime, a rate and its count), not populations. Parameters that are the same quantity are ranked once.</source>
             <translation>|rho de Spearman| de la paire : paramètres qui mesurent des grandeurs liées (E et une durée de vie, un taux et son comptage), et non des populations. Les paramètres représentant la même grandeur ne sont classés qu'une fois.</translation>
         </message>
@@ -7449,7 +7457,7 @@ Installer {package} maintenant (conda, conda-forge) ?</translation>
             <translation type="obsolete">fixe</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/projection_scores.py" line="1110" />
+            <location filename="ndxplorer/analysis/projection_scores.py" line="1108" />
             <source>Islands</source>
             <translation>Îlots</translation>
         </message>
@@ -7499,7 +7507,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Définir g_irf, s_irf des colonnes phasor corrigées à partir d'une IRF.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="708" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="724" />
             <source>no background stored with these bursts: {value} kHz, set by hand or by the settings</source>
             <translation>aucun bruit de fond enregistré avec ces bursts : {value} kHz, saisi à la main ou issu des réglages</translation>
         </message>
@@ -7524,7 +7532,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>{rate} kHz : {source}, enregistré avec {run}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="724" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="740" />
             <source>{value} kHz: the FRET calibration saved in {name}</source>
             <translation>{value} kHz : la calibration FRET enregistrée dans {name}</translation>
         </message>
@@ -7614,7 +7622,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Durée de vie</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="273" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="289" />
             <source>No buffer measurement is stored with these bursts.</source>
             <translation>Aucune mesure de tampon n'est enregistrée avec ces bursts.</translation>
         </message>
@@ -7691,7 +7699,7 @@ Un γ par population n'est identifiable qu'avec des durées de vie : chaque popu
             <translation>Les taux de fond Bg_&lt;detector&gt; (kHz) des détecteurs sont une entrée de la calibration, pas l'un de ses facteurs. Chaque burst perd taux × sa durée.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="272" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="288" />
             <source>This run stores no background record.</source>
             <translation>Ce run n'enregistre aucun fond.</translation>
         </message>
@@ -7732,12 +7740,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Écrire les colonnes corrigées par burst sous de nouveaux noms (FRET efficiency (accurate), Stoichiometry (accurate), R_DA (accurate)). Pas redondant avec l'application des constantes : l'équation d'efficacité propre à ndX n'a pas de terme d'excitation directe, les constantes seules ne peuvent donc pas rendre sa colonne exacte. Ses propres colonnes restent inchangées.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="255" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="269" />
             <source>fitted from the donor-only / acceptor-only bursts</source>
             <translation>ajusté à partir des bursts donneur seul / accepteur seul</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/accurate_fret.py" line="257" />
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="271" />
             <source>not stored</source>
             <translation>non enregistré</translation>
         </message>
@@ -7802,22 +7810,22 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>τ (R|R)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="744" />
+            <location filename="ndxplorer/app/features/settings.py" line="801" />
             <source>(Built-in template: save to customize)</source>
             <translation>(Modèle fourni : enregistrer pour le personnaliser)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="664" />
+            <location filename="ndxplorer/app/features/settings.py" line="711" />
             <source>(Built-in template: save under a new key to customize)</source>
             <translation>(Modèle fourni : enregistrer sous une nouvelle clé pour le personnaliser)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="742" />
+            <location filename="ndxplorer/app/features/settings.py" line="799" />
             <source>(Custom template in &lt;settings&gt;/templates)</source>
             <translation>(Modèle personnalisé dans &lt;settings&gt;/templates)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="666" />
+            <location filename="ndxplorer/app/features/settings.py" line="713" />
             <source>(User-defined template)</source>
             <translation>(Modèle défini par l'utilisateur)</translation>
         </message>
@@ -7827,7 +7835,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Dynamique 2CDE (&lt;= 20)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="550" />
+            <location filename="ndxplorer/app/features/settings.py" line="567" />
             <source>2D Density Plot Type:</source>
             <translation>Type de graphique de densité 2D :</translation>
         </message>
@@ -7837,7 +7845,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Vue 2D</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="555" />
+            <location filename="ndxplorer/app/features/settings.py" line="575" />
             <source>3D Surface Plot</source>
             <translation>Surface 3D</translation>
         </message>
@@ -7852,12 +7860,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Accepteur seul (S &lt;= 0.15)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="703" />
+            <location filename="ndxplorer/app/features/settings.py" line="756" />
             <source>Added {n} gates to selection.</source>
             <translation>{n} gates ajoutés à la sélection.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="807" />
+            <location filename="ndxplorer/app/features/settings.py" line="872" />
             <source>Aggressive caching in memory</source>
             <translation>Mise en cache agressive en mémoire</translation>
         </message>
@@ -7867,12 +7875,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Modèle de coupures '{name}' appliqué ({count} gates ajoutés).</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="889" />
+            <location filename="ndxplorer/app/features/settings.py" line="963" />
             <source>Apply Axis Settings</source>
             <translation>Appliquer les paramètres d'axe</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="819" />
+            <location filename="ndxplorer/app/features/settings.py" line="887" />
             <source>Apply Performance Settings</source>
             <translation>Appliquer les paramètres de performance</translation>
         </message>
@@ -7882,17 +7890,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Appliquer les coupures combinées pour un FRET propre : S (0.2-0.8), |Tg-Tr| &lt;= 0.5 ms, 2CDE &lt;= 20, SVA Class == 1, N &gt;= 30.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="700" />
+            <location filename="ndxplorer/app/features/settings.py" line="751" />
             <source>Apply to Active Data</source>
             <translation>Appliquer aux données actives</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="591" />
+            <location filename="ndxplorer/app/features/settings.py" line="624" />
             <source>Auto merge selections</source>
             <translation>Fusionner automatiquement les sélections</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="833" />
+            <location filename="ndxplorer/app/features/settings.py" line="903" />
             <source>Axis &amp; Label Controls</source>
             <translation>Contrôles des axes et des étiquettes</translation>
         </message>
@@ -7902,7 +7910,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Paramètres d'axe</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="892" />
+            <location filename="ndxplorer/app/features/settings.py" line="968" />
             <source>Axis settings applied.</source>
             <translation>Paramètres d'axe appliqués.</translation>
         </message>
@@ -7937,7 +7945,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>FCS par burst</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="934" />
+            <location filename="ndxplorer/app/features/settings.py" line="1012" />
             <source>Choose application display language:</source>
             <translation>Choisir la langue d'affichage de l'application :</translation>
         </message>
@@ -7958,54 +7966,54 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Tous les gates ont été effacés.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="565" />
+            <location filename="ndxplorer/app/features/settings.py" line="590" />
             <source>Colormap:</source>
             <translation>Palette de couleurs :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="718" />
+            <location filename="ndxplorer/app/features/settings.py" line="771" />
             <source>Configure output templates for plots and default report.yaml generation:</source>
             <translation>Configurer les modèles de sortie des graphiques et la génération du report.yaml par défaut :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="611" />
+            <location filename="ndxplorer/app/features/settings.py" line="651" />
             <source>Current Active Gates:</source>
             <translation>Gates actuellement actifs :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="778" />
+            <location filename="ndxplorer/app/features/settings.py" line="839" />
             <source>Custom template deleted.</source>
             <translation>Modèle personnalisé supprimé.</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="419" />
-            <location filename="ndxplorer/app/features/settings.py" line="639" />
+            <location filename="ndxplorer/app/features/settings.py" line="681" />
             <source>Cut Templates</source>
             <translation>Modèles de coupures</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="683" />
+            <location filename="ndxplorer/app/features/settings.py" line="732" />
             <source>Cut template '{name}' saved.</source>
             <translation>Modèle de coupures '{name}' enregistré.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="782" />
+            <location filename="ndxplorer/app/features/settings.py" line="843" />
             <source>Default Report Configuration (report.yaml):</source>
             <translation>Configuration du rapport par défaut (report.yaml) :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="773" />
+            <location filename="ndxplorer/app/features/settings.py" line="832" />
             <source>Delete Custom Template</source>
             <translation>Supprimer le modèle personnalisé</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="693" />
+            <location filename="ndxplorer/app/features/settings.py" line="742" />
             <source>Delete Template</source>
             <translation>Supprimer le modèle</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="696" />
-            <location filename="ndxplorer/app/features/settings.py" line="778" />
+            <location filename="ndxplorer/app/features/settings.py" line="747" />
+            <location filename="ndxplorer/app/features/settings.py" line="839" />
             <source>Deleted</source>
             <translation>Supprimé</translation>
         </message>
@@ -8020,12 +8028,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Éliminer le photoblanchiment en cours de burst par la différence des temps d'arrivée macroscopiques |Tg - Tr| &lt;= 0.50 ms.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="928" />
+            <location filename="ndxplorer/app/features/settings.py" line="1006" />
             <source>Equations panel not available.</source>
             <translation>Panneau des équations indisponible.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="602" />
+            <location filename="ndxplorer/app/features/settings.py" line="637" />
             <source>Expand / Union (widen bounds: min(lo), max(hi))</source>
             <translation>Étendre / union (élargir les bornes : min(lo), max(hi))</translation>
         </message>
@@ -8046,7 +8054,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Filtrer la dynamique et le clignotement des colorants avec ALEX-2CDE &lt;= 20.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="786" />
+            <location filename="ndxplorer/app/features/settings.py" line="847" />
             <source>Found custom report.yaml in settings folder</source>
             <translation>report.yaml personnalisé trouvé dans le dossier des paramètres</translation>
         </message>
@@ -8056,7 +8064,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Sélectionner les bursts FRET portant les deux colorants, donneur et accepteur (0.20 &lt;= S &lt;= 0.80).</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="814" />
+            <location filename="ndxplorer/app/features/settings.py" line="881" />
             <source>General cache limit (MB):</source>
             <translation>Limite générale du cache (Mo) :</translation>
         </message>
@@ -8071,12 +8079,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Groupe</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="553" />
+            <location filename="ndxplorer/app/features/settings.py" line="571" />
             <source>Hexbin (Honeycomb hexagonal bins)</source>
             <translation>Hexbin (classes hexagonales en nid d'abeille)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="552" />
+            <location filename="ndxplorer/app/features/settings.py" line="569" />
             <source>Histogram (2D regular bins)</source>
             <translation>Histogramme (classes 2D régulières)</translation>
         </message>
@@ -8086,7 +8094,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Comptages de l'histogramme, classes hexagonales, KDE gaussienne par classes ou surface 3D orientable de l'histogramme. Les gates et les histogrammes exportés utilisent toujours les données d'origine. Passer en vue 2D pour dessiner des gates ; les couleurs des clusters s'affichent en mode histogramme.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="810" />
+            <location filename="ndxplorer/app/features/settings.py" line="876" />
             <source>Histogram worker threads:</source>
             <translation>Threads de calcul des histogrammes :</translation>
         </message>
@@ -8101,18 +8109,18 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation type="obsolete">Étalonnage des populations donneur seul, accepteur seul et FRET. « Vraisemblance globale » (par défaut) optimise globalement la vraisemblance conjointe par rapport à E, S et à la ligne FRET statique (tau_GG), et détermine simultanément les facteurs de correction (alpha, delta, gamma, beta) et la durée de vie du donneur tau_D(0). « HDBSCAN » utilise un clustering par densité dans les dimensions de gating choisies. « Mélange gaussien » ajuste des composantes GMM.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="685" />
-            <location filename="ndxplorer/app/features/settings.py" line="765" />
+            <location filename="ndxplorer/app/features/settings.py" line="734" />
+            <location filename="ndxplorer/app/features/settings.py" line="824" />
             <source>Invalid Template</source>
             <translation>Modèle non valide</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="554" />
+            <location filename="ndxplorer/app/features/settings.py" line="573" />
             <source>KDE (Kernel Density Estimation)</source>
             <translation>KDE (estimation par noyau de la densité)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="689" />
+            <location filename="ndxplorer/app/features/settings.py" line="738" />
             <source>Key Required</source>
             <translation>Clé requise</translation>
         </message>
@@ -8122,12 +8130,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Lignes</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="600" />
+            <location filename="ndxplorer/app/features/settings.py" line="634" />
             <source>Merge combination logic:</source>
             <translation>Logique de fusion :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="769" />
+            <location filename="ndxplorer/app/features/settings.py" line="828" />
             <source>Name Required</source>
             <translation>Nom requis</translation>
         </message>
@@ -8143,17 +8151,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="420" />
-            <location filename="ndxplorer/app/features/settings.py" line="715" />
+            <location filename="ndxplorer/app/features/settings.py" line="768" />
             <source>Output &amp; Report Templates</source>
             <translation>Modèles de sortie et de rapport</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="763" />
+            <location filename="ndxplorer/app/features/settings.py" line="822" />
             <source>Output template '{name}' saved.</source>
             <translation>Modèle de sortie '{name}' enregistré.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="765" />
+            <location filename="ndxplorer/app/features/settings.py" line="824" />
             <source>Output template must be a dict containing a 'renderer' field.</source>
             <translation>Le modèle de sortie doit être un dictionnaire contenant un champ 'renderer'.</translation>
         </message>
@@ -8163,7 +8171,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Superposition :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="806" />
+            <location filename="ndxplorer/app/features/settings.py" line="870" />
             <source>Parallel histogram computation</source>
             <translation>Calcul parallèle des histogrammes</translation>
         </message>
@@ -8188,8 +8196,8 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Paramètre sur l'axe z. Les couleurs regroupent les durées de vie (violet), l'intensité et les comptages (bleu), le FRET (vert), l'anisotropie (orange), les temps (jaune) et les autres grandeurs (blanc).</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="687" />
-            <location filename="ndxplorer/app/features/settings.py" line="767" />
+            <location filename="ndxplorer/app/features/settings.py" line="736" />
+            <location filename="ndxplorer/app/features/settings.py" line="826" />
             <source>Parse Error</source>
             <translation>Erreur d'analyse</translation>
         </message>
@@ -8199,7 +8207,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Performance</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="828" />
+            <location filename="ndxplorer/app/features/settings.py" line="898" />
             <source>Performance settings saved.</source>
             <translation>Paramètres de performance enregistrés.</translation>
         </message>
@@ -8210,22 +8218,22 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/settings.py" line="418" />
-            <location filename="ndxplorer/app/features/settings.py" line="904" />
+            <location filename="ndxplorer/app/features/settings.py" line="982" />
             <source>Physical Constants</source>
             <translation>Constantes physiques</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="913" />
+            <location filename="ndxplorer/app/features/settings.py" line="991" />
             <source>Physical constants panel not available.</source>
             <translation>Panneau des constantes physiques indisponible.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="689" />
+            <location filename="ndxplorer/app/features/settings.py" line="738" />
             <source>Please provide a new template key.</source>
             <translation>Veuillez indiquer une nouvelle clé de modèle.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="769" />
+            <location filename="ndxplorer/app/features/settings.py" line="828" />
             <source>Please specify a template name.</source>
             <translation>Veuillez indiquer un nom de modèle.</translation>
         </message>
@@ -8235,12 +8243,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Graphique et densité 2D</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="547" />
+            <location filename="ndxplorer/app/features/settings.py" line="564" />
             <source>Plot &amp; 2D Density Settings</source>
             <translation>Paramètres du graphique et de la densité 2D</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="642" />
+            <location filename="ndxplorer/app/features/settings.py" line="684" />
             <source>Predefined &amp; User-defined Burst Cut Templates:</source>
             <translation>Modèles de coupures de bursts prédéfinis et personnalisés :</translation>
         </message>
@@ -8251,17 +8259,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Supprimer toutes les sélections de gates actives.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="795" />
+            <location filename="ndxplorer/app/features/settings.py" line="858" />
             <source>Report Settings</source>
             <translation>Paramètres du rapport</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="790" />
+            <location filename="ndxplorer/app/features/settings.py" line="851" />
             <source>Reset report.yaml to Default</source>
             <translation>Rétablir le report.yaml par défaut</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="601" />
+            <location filename="ndxplorer/app/features/settings.py" line="635" />
             <source>Restrict / Intersect (narrow bounds: max(lo), min(hi))</source>
             <translation>Restreindre / intersection (resserrer les bornes : max(lo), min(hi))</translation>
         </message>
@@ -8271,28 +8279,28 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>SVA statique (== 1)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="582" />
+            <location filename="ndxplorer/app/features/settings.py" line="613" />
             <source>Save Axis Ranges to File…</source>
             <translation>Enregistrer les plages d'axe dans un fichier…</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="895" />
+            <location filename="ndxplorer/app/features/settings.py" line="971" />
             <source>Save Axis Settings</source>
             <translation>Enregistrer les paramètres d'axe</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="615" />
+            <location filename="ndxplorer/app/features/settings.py" line="655" />
             <source>Save Current Gates as New Template…</source>
             <translation>Enregistrer les gates actuels comme nouveau modèle…</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="675" />
-            <location filename="ndxplorer/app/features/settings.py" line="753" />
+            <location filename="ndxplorer/app/features/settings.py" line="722" />
+            <location filename="ndxplorer/app/features/settings.py" line="810" />
             <source>Save Template</source>
             <translation>Enregistrer le modèle</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="514" />
+            <location filename="ndxplorer/app/features/settings.py" line="527" />
             <source>Search…</source>
             <translation>Rechercher…</translation>
         </message>
@@ -8327,12 +8335,12 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Sélectionner les bursts de référence donneur seul (S &gt;= 0.85) pour l'étalonnage de la fuite alpha.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="586" />
+            <location filename="ndxplorer/app/features/settings.py" line="619" />
             <source>Selection &amp; Gating Settings</source>
             <translation>Paramètres de sélection et de gating</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="578" />
+            <location filename="ndxplorer/app/features/settings.py" line="607" />
             <source>Set Current as Default Axis &amp; Colormap</source>
             <translation>Définir les axes et la palette actuels par défaut</translation>
         </message>
@@ -8347,37 +8355,37 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Stœchiométrie (0.20 - 0.80)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="938" />
+            <location filename="ndxplorer/app/features/settings.py" line="1016" />
             <source>System Language (Follow OS)</source>
             <translation>Langue du système (suivre l'OS)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="708" />
+            <location filename="ndxplorer/app/features/settings.py" line="761" />
             <source>Template Applied</source>
             <translation>Modèle appliqué</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="747" />
+            <location filename="ndxplorer/app/features/settings.py" line="804" />
             <source>Template Content (YAML):</source>
             <translation>Contenu du modèle (YAML) :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="669" />
+            <location filename="ndxplorer/app/features/settings.py" line="716" />
             <source>Template Specification (YAML):</source>
             <translation>Spécification du modèle (YAML) :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="685" />
+            <location filename="ndxplorer/app/features/settings.py" line="734" />
             <source>Template YAML must be a dict containing a 'gates' list.</source>
             <translation>Le YAML du modèle doit être un dictionnaire contenant une liste 'gates'.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="673" />
+            <location filename="ndxplorer/app/features/settings.py" line="720" />
             <source>Template key (e.g. my_clean_cut)</source>
             <translation>Clé du modèle (p. ex. my_clean_cut)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="751" />
+            <location filename="ndxplorer/app/features/settings.py" line="808" />
             <source>Template name (e.g. 2d_publication)</source>
             <translation>Nom du modèle (p. ex. 2d_publication)</translation>
         </message>
@@ -8397,17 +8405,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>La sélection ne contient aucun burst.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="836" />
+            <location filename="ndxplorer/app/features/settings.py" line="906" />
             <source>Tick the axes each plot shows. Apply redraws plots; Save writes to settings.</source>
             <translation>Cocher les axes affichés par chaque graphique. Appliquer redessine les graphiques ; Enregistrer écrit dans les paramètres.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="882" />
+            <location filename="ndxplorer/app/features/settings.py" line="955" />
             <source>Title Color:</source>
             <translation>Couleur du titre :</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="613" />
+            <location filename="ndxplorer/app/features/settings.py" line="653" />
             <source>Total active gates</source>
             <translation>Total des gates actifs</translation>
         </message>
@@ -8427,17 +8435,17 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Saisir dans la barre de recherche ci-dessus pour filtrer. Pendant l'édition d'une valeur, Haut/Bas l'ajuste en direct (Maj : ×10, Alt : ÷10). Clic droit sur une ligne pour le menu.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="805" />
+            <location filename="ndxplorer/app/features/settings.py" line="868" />
             <source>Use fast tttrlib histograms</source>
             <translation>Utiliser les histogrammes rapides de tttrlib</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="696" />
+            <location filename="ndxplorer/app/features/settings.py" line="747" />
             <source>User cut template deleted.</source>
             <translation>Modèle de coupures personnalisé supprimé.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="788" />
+            <location filename="ndxplorer/app/features/settings.py" line="849" />
             <source>Using default bundled report.yaml</source>
             <translation>Utilisation du report.yaml fourni par défaut</translation>
         </message>
@@ -8447,32 +8455,32 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>Variance statique (tous == 1)</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="596" />
+            <location filename="ndxplorer/app/features/settings.py" line="630" />
             <source>When enabled, drawing interval gates on the same parameter combines them instead of adding duplicate rows.</source>
             <translation>Si activé, les gates d'intervalle dessinés sur le même paramètre sont combinés au lieu d'ajouter des lignes en double.</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="870" />
+            <location filename="ndxplorer/app/features/settings.py" line="942" />
             <source>X Top Label</source>
             <translation>Étiquette X en haut</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="869" />
+            <location filename="ndxplorer/app/features/settings.py" line="941" />
             <source>Y Right Label</source>
             <translation>Étiquette Y à droite</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="868" />
+            <location filename="ndxplorer/app/features/settings.py" line="940" />
             <source>Y Top Label</source>
             <translation>Étiquette Y en haut</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="871" />
+            <location filename="ndxplorer/app/features/settings.py" line="943" />
             <source>Z Bottom Label</source>
             <translation>Étiquette Z en bas</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="872" />
+            <location filename="ndxplorer/app/features/settings.py" line="944" />
             <source>Z Left Label</source>
             <translation>Étiquette Z à gauche</translation>
         </message>
@@ -8502,7 +8510,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <translation>non utilisée ici : {reason}</translation>
         </message>
         <message>
-            <location filename="ndxplorer/app/features/settings.py" line="795" />
+            <location filename="ndxplorer/app/features/settings.py" line="858" />
             <source>report.yaml written to settings folder.</source>
             <translation>report.yaml écrit dans le dossier des paramètres.</translation>
         </message>
@@ -8618,7 +8626,7 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
         </message>
         <message>
             <location filename="ndxplorer/app/features/selection.py" line="685" />
-            <location filename="ndxplorer/app/features/settings.py" line="706" />
+            <location filename="ndxplorer/app/features/settings.py" line="759" />
             <source>Not applied, the table has no such column: {columns}</source>
             <translation>Non appliqué, la table n'a pas cette colonne : {columns}</translation>
         </message>
@@ -8642,6 +8650,227 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/io/fret_calibration_io.py" line="400" />
             <source>What {name} stores could not be read: {error}. The correction factors and backgrounds are the window's, not this measurement's</source>
             <translation>Le contenu de {name} n'a pas pu être lu : {error}. Les facteurs de correction et les bruits de fond sont ceux de la fenêtre, pas ceux de cette mesure</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="574" />
+            <source>A smoothed density. Its width depends on the kernel, not only on the data.</source>
+            <translation>Une densité lissée. Sa largeur dépend aussi du noyau, pas seulement des données.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="752" />
+            <source>Add the template's gates to the selection. Gates on columns the table lacks are left out and named.</source>
+            <translation>Ajouter les fenêtres du modèle à la sélection. Celles qui portent sur des colonnes absentes de la table sont omises et nommées.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="553" />
+            <source>Close the settings. What was applied stays.</source>
+            <translation>Fermer les réglages. Ce qui a été appliqué est conservé.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="958" />
+            <source>Colour of the axis titles as #RRGGBB.</source>
+            <translation>Couleur des titres d'axes, sous la forme #RRGGBB.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="627" />
+            <source>Combine a new gate with the one its parameter already has, instead of adding a row.</source>
+            <translation>Combiner une nouvelle fenêtre avec celle que le paramètre a déjà, au lieu d'ajouter une ligne.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="656" />
+            <source>Copy the interval gates to the Cut Templates page, where they get a name and are saved.</source>
+            <translation>Copier les fenêtres d'intervalle vers la page des modèles de coupure, où elles reçoivent un nom et sont enregistrées.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="572" />
+            <source>Counts in hexagonal bins.</source>
+            <translation>Nombres de points dans des classes hexagonales.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="570" />
+            <source>Counts in rectangular bins: what is measured, nothing smoothed.</source>
+            <translation>Nombres de points dans des classes rectangulaires : ce qui est mesuré, sans lissage.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="743" />
+            <source>Delete this cut template of yours. Built-in ones cannot be deleted.</source>
+            <translation>Supprimer ce modèle de coupure personnel. Les modèles fournis ne peuvent pas être supprimés.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="833" />
+            <source>Delete this template's file from the settings folder.</source>
+            <translation>Supprimer le fichier de ce modèle du dossier des réglages.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="599" />
+            <source>Draw the 2D plot in the colormap {name}.</source>
+            <translation>Tracer le graphique 2D avec la palette {name}.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <source>Fitted from the donor-only and acceptor-only bursts of this measurement. Needs well-populated ones.</source>
+            <translation>Ajusté à partir des bursts donneur seul et accepteur seul de cette mesure. Les deux doivent être bien peuplés.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="878" />
+            <source>How many CPU cores compute histograms at the same time.</source>
+            <translation>Nombre de cœurs du processeur qui calculent les histogrammes en même temps.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="427" />
+            <source>How the 2D plot is drawn: plot type, colormap and default axes.</source>
+            <translation>Comment le graphique 2D est tracé : type, palette et axes par défaut.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="579" />
+            <source>How the 2D plot shows the density of the points.</source>
+            <translation>Comment le graphique 2D montre la densité des points.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="641" />
+            <source>How two gates on one parameter are combined.</source>
+            <translation>Comment deux fenêtres sur un même paramètre sont combinées.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="636" />
+            <source>Keep only what both gates select.</source>
+            <translation>Ne garder que ce que les deux fenêtres sélectionnent.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="883" />
+            <source>Memory limit for cached selections and computed columns.</source>
+            <translation>Limite de mémoire pour les sélections et les colonnes calculées mises en cache.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="638" />
+            <source>One gate from the lower to the upper bound of both, with the gap between them.</source>
+            <translation>Une seule fenêtre, de la borne inférieure à la borne supérieure des deux, intervalle compris.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="433" />
+            <source>Plot templates and the settings of File &gt; Make Report.</source>
+            <translation>Modèles de graphiques et réglages de Fichier &gt; Créer un rapport.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="972" />
+            <source>Redraw the plots and save the axis titles and their colour to the settings folder.</source>
+            <translation>Redessiner les graphiques et enregistrer les titres d'axes et leur couleur dans le dossier des réglages.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="723" />
+            <source>Save the text above as a cut template of yours, under the key on the left.</source>
+            <translation>Enregistrer le texte ci-dessus comme modèle de coupure personnel, sous la clé indiquée à gauche.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="811" />
+            <source>Save the text above as a plot template of yours, under the name on the left.</source>
+            <translation>Enregistrer le texte ci-dessus comme modèle de graphique personnel, sous le nom indiqué à gauche.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="432" />
+            <source>Sets of gates that can be applied to any table.</source>
+            <translation>Jeux de fenêtres applicables à n'importe quelle table.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="1022" />
+            <source>Show ndXplorer in {language}.</source>
+            <translation>Afficher ndXplorer dans cette langue : {language}.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="949" />
+            <source>Show the parameter's name at this side of the plot.</source>
+            <translation>Afficher le nom du paramètre de ce côté du graphique.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="923" />
+            <source>Show this axis of the plot.</source>
+            <translation>Afficher cet axe du graphique.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="703" />
+            <location filename="ndxplorer/app/features/settings.py" line="791" />
+            <source>Show this template.</source>
+            <translation>Afficher ce modèle.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="608" />
+            <source>Start with the present x, y, z, weight and colormap the next time a table of this kind is opened.</source>
+            <translation>Reprendre les x, y, z, la pondération et la palette actuels à la prochaine ouverture d'une table de ce type.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <source>Subtract nothing.</source>
+            <translation>Ne rien soustraire.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="595" />
+            <source>The colours of the 2D plot, from few to many counts.</source>
+            <translation>Les couleurs du graphique 2D, de peu à beaucoup de points.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="431" />
+            <source>The constants the equations and overlays use.</source>
+            <translation>Les constantes utilisées par les équations et les courbes superposées.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="430" />
+            <source>The formulas of the computed columns.</source>
+            <translation>Les formules des colonnes calculées.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="576" />
+            <source>The histogram drawn as a surface; the height is the count.</source>
+            <translation>L'histogramme tracé comme une surface ; la hauteur est le nombre de points.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="435" />
+            <source>The language of the menus, dialogs and messages.</source>
+            <translation>La langue des menus, des dialogues et des messages.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="785" />
+            <source>The plot template shown below.</source>
+            <translation>Le modèle de graphique affiché ci-dessous.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <source>The rates of a buffer measurement (Data Selection's Buffer row).</source>
+            <translation>Les taux d'une mesure de tampon (ligne « Tampon » de la sélection des données).</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <source>The run's own background record: the strict selection of background photons around its bursts.</source>
+            <translation>L'enregistrement de fond du traitement lui-même : la sélection stricte des photons de fond autour de ses bursts.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="695" />
+            <source>The template shown below.</source>
+            <translation>Le modèle affiché ci-dessous.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <source>The window's Bg_&lt;detector&gt; parameters as they stand. The calibration does not change them.</source>
+            <translation>Les paramètres Bg_&lt;détecteur&gt; de la fenêtre, tels quels. L'étalonnage ne les modifie pas.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="1017" />
+            <source>Use the language of the operating system.</source>
+            <translation>Utiliser la langue du système d'exploitation.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="428" />
+            <source>What happens when a gate is drawn on a parameter that has one.</source>
+            <translation>Ce qui se passe lorsqu'une fenêtre est tracée sur un paramètre qui en a déjà une.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="614" />
+            <source>Write range, bins and scale of the axes used so far to an axis settings file.</source>
+            <translation>Écrire l'intervalle, les classes et l'échelle des axes utilisés jusqu'ici dans un fichier de réglages d'axes.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/features/settings.py" line="852" />
+            <source>Write the default report.yaml to the settings folder. One of yours there is overwritten.</source>
+            <translation>Écrire le report.yaml par défaut dans le dossier des réglages. Le vôtre, s'il existe, est remplacé.</translation>
         </message>
     </context>
 </TS>

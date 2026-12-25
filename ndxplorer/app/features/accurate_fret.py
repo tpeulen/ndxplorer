@@ -108,6 +108,20 @@ def dimension_label(dim: str, column: str) -> str:
     return f"{symbol} ({match.group(1).upper()})" if match and symbol else ""
 
 
+def _descriptions(node: Any, attr: str) -> List[str]:
+    """The ``descriptions`` of the options of the choice *attr* in a view spec."""
+    if isinstance(node, dict):
+        if node.get("attr") == attr and node.get("descriptions"):
+            return list(node["descriptions"])
+        node = list(node.values())
+    if isinstance(node, list):
+        for child in node:
+            found = _descriptions(child, attr)
+            if found:
+                return found
+    return []
+
+
 def options_spec(notes: Optional[Dict[str, str]] = None,
                  labels: Optional[Dict[str, str]] = None) -> dict:
     """The options form with the dialog's own lines under it.
@@ -262,8 +276,10 @@ class OptionsDialog(Dialog):
         return [bool(self.stored.get(s)) if s in ("run", "buffer") else True for s in SOURCES]
 
     def background_notes(self) -> List[str]:
+        """What each background source is, and the rates it gives here."""
         from ...analysis.fret_background import SOURCES
 
+        what = _descriptions(self.spec, "background")
         out = []
         for source in SOURCES:
             if source in ("run", "buffer"):
@@ -273,7 +289,7 @@ class OptionsDialog(Dialog):
                                else tr("No buffer measurement is stored with these bursts.")))
             else:
                 out.append(self._short(source))
-        return out
+        return [f"{tr(w)}\n{n}" for w, n in zip(what, out)] if len(what) == len(out) else out
 
     def background_values_text(self) -> str:
         """The rates the chosen source will use, short (the tooltip of each source says more)."""

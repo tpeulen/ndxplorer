@@ -82,6 +82,43 @@ def test_settings_hub_displays_categories_and_applies_view(app, caplog):
     assert hub.filter == ""
 
 
+def test_every_settings_page_draws_and_its_controls_say_what_they_do(app, caplog, monkeypatch):
+    """Every page of the hub, not only the first: each control is followed by its tooltip."""
+    from emtk import im
+
+    open_mfd(app)
+    settings = feature(app)
+    settings.open_settings()
+    hub = settings.window
+    seen, inside = [], []
+    for name in ("button", "checkbox", "selectable", "begin_combo", "slider_int", "input_text",
+                 "set_item_tooltip"):
+        def record(label, *args, _real=getattr(im, name), _tip=name == "set_item_tooltip", **kw):
+            if inside:
+                seen.append((_tip, label))
+            return _real(label, *args, **kw)
+        monkeypatch.setattr(im, name, record)
+    draw_hub = hub.draw
+
+    def only_the_hub(window):
+        inside.append(True)
+        draw_hub(window)
+        inside.clear()
+
+    monkeypatch.setattr(hub, "draw", only_the_hub)
+    assert set(hub.CATEGORY_TIPS) == {c[0] for c in hub.CATEGORIES}
+    for page, _icon, _label in hub.CATEGORIES:
+        hub.selected_category = page
+        seen.clear()
+        draw(app)
+        assert "failed to draw" not in caplog.text, page
+        assert len(seen) >= 2 * len(hub.CATEGORIES), page
+        if page in ("constants", "equations"):
+            continue  # view specs: the form shows their descriptions
+        for (tip, label), following in zip(seen, seen[1:] + [(False, "")]):
+            assert tip or (following[0] and following[1].strip()), (page, label)
+
+
 # ------------------------------------------------------------------ menus
 def test_every_settings_view_and_help_entry_is_provided(app):
     for action in ("performance_settings", "load_settings", "save_axis_settings",
