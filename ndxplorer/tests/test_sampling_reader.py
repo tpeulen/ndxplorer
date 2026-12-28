@@ -337,3 +337,30 @@ def test_the_hdf5_entry_point_routes_a_chain_to_the_sampling_reader(tmp_path):
     data = reader.read_mfd_hdf5([str(path)])
     assert data.size == 12
     assert {"chain", "draw", "log_prob"} <= set(data.parameter_names)
+
+
+def test_hdf5_chains_opened_as_files_are_stacked(tmp_path):
+    """Three ``.h5`` chains picked in a dialog are one posterior, not three tables side by side."""
+    from ndxplorer.io import loading
+
+    paths = []
+    for i in range(3):
+        paths.append(tmp_path / f"chain_{i}.h5")
+        write_hdf5_chain(paths[-1], n_draws=100, seed=i)
+    paths = [str(path) for path in paths]
+    for kind in (None, "mfd_hdf5"):
+        source = loading.load(paths, kind)
+        assert source.size == 300
+        assert source.parameter_names == ["chi2r", "lnprior", "c", "a", "chain", "draw"]
+        assert sorted(_chains(source)) == [0, 1, 2]
+    assert reader.is_sampling_chain_hdf5(paths[0])
+
+    # A burst table keeps the reader it had, alone and beside a chain.
+    bursts = tmp_path / "bursts.h5"
+    table = store_from_columns({"E": np.linspace(0, 1, 100), "S": np.ones(100)})
+    assert tttrlib.write_hdf5(str(bursts), table)
+    assert not reader.is_sampling_chain_hdf5(bursts)
+    assert not reader.is_sampling_chain_hdf5(tmp_path / "missing.h5")
+    for files in ([str(bursts)], [paths[0], str(bursts)]):
+        chosen, _ = loading.reader_for("mfd_hdf5", files)
+        assert chosen.func is reader.read_mfd_hdf5
