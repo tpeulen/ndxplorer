@@ -557,8 +557,8 @@ def test_the_status_bar_is_there_without_a_message_and_cuts_a_long_one(app):
     app.show_status("word " * 400)
     painter = RecordingPainter()
     app.draw(painter, 0.0, 0.0, 600.0, 400.0)
-    shown = next(t for t in painter.texts if t[1] >= 400.0 - STATUS_H)
-    assert shown[5].endswith("…") and shown[5].startswith("word")
+    shown = next(t for t in painter.texts if t[5].startswith("word"))
+    assert shown[5].endswith("…") and shown[1] >= 400.0 - STATUS_H
 
 
 def test_menu_shortcuts_run_their_action(app):

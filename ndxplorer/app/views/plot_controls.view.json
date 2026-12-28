@@ -33,9 +33,50 @@
      "n_col": 7,
      "sections": [
       {
+       "type": "info",
+       "text": "Parameter",
+       "description": "The parameter each axis shows."
+      },
+      {
+       "type": "info",
+       "text": "1D bins",
+       "width": 52,
+       "description": "Number of bins of the histogram beside the plot",
+       "wrap_before": true
+      },
+      {
+       "type": "info",
+       "text": "2D bins",
+       "width": 52,
+       "description": "Number of bins along this axis of the 2D histogram"
+      },
+      {
+       "type": "info",
+       "text": "log",
+       "width": 24,
+       "description": "Logarithmic axis"
+      },
+      {
+       "type": "info",
+       "text": "norm",
+       "width": 34,
+       "description": "Draw the histogram beside the plot as a density: its area is 1"
+      },
+      {
+       "type": "info",
+       "text": "auto",
+       "width": 28,
+       "description": "Take the range from the data when the parameter changes and has no stored range"
+      },
+      {
+       "type": "info",
+       "text": "",
+       "width": 24
+      },
+      {
        "type": "choice",
        "attr": "x_name",
-       "label": "x:",
+       "label": "x",
        "options_source": "parameter_options",
        "description": "Parameter on the x axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
@@ -46,7 +87,7 @@
        "minimum": 1,
        "maximum": 100000,
        "width": 48,
-       "description": "Number of 1D bins",
+       "description": "Number of bins of the histogram beside the plot",
        "style": "spin",
        "wrap_before": true
       },
@@ -57,7 +98,7 @@
        "minimum": 1,
        "maximum": 100000,
        "width": 48,
-       "description": "Number of 2D bins",
+       "description": "Number of bins along this axis of the 2D histogram",
        "style": "spin"
       },
       {
@@ -70,13 +111,13 @@
        "type": "toggle",
        "attr": "x_norm",
        "label": "",
-       "description": "Normalized density"
+       "description": "Draw the histogram beside the plot as a density: its area is 1"
       },
       {
        "type": "toggle",
        "attr": "x_auto_scale",
        "label": "",
-       "description": "If checked the axis is changed and no default scale is defined the axis scale is updated."
+       "description": "Take the range from the data when the parameter changes and has no stored range"
       },
       {
        "type": "button_row",
@@ -85,14 +126,14 @@
         {
          "label": "Set",
          "action": "set_x_axis",
-         "description": "Update default axis range. To save current default axis settings use the Settings->Save Menu."
+         "description": "Store the present range, bins and scale as the default of this parameter. Settings → Save keeps the defaults for the next start."
         }
        ]
       },
       {
        "type": "choice",
        "attr": "y_name",
-       "label": "y:",
+       "label": "y",
        "options_source": "parameter_options",
        "description": "Parameter on the y axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
@@ -103,7 +144,7 @@
        "minimum": 1,
        "maximum": 100000,
        "width": 48,
-       "description": "Number of 1D bins",
+       "description": "Number of bins of the histogram beside the plot",
        "style": "spin",
        "wrap_before": true
       },
@@ -114,7 +155,7 @@
        "minimum": 1,
        "maximum": 100000,
        "width": 48,
-       "description": "Number of 2D bins",
+       "description": "Number of bins along this axis of the 2D histogram",
        "style": "spin"
       },
       {
@@ -127,13 +168,13 @@
        "type": "toggle",
        "attr": "y_norm",
        "label": "",
-       "description": "Normalized density"
+       "description": "Draw the histogram beside the plot as a density: its area is 1"
       },
       {
        "type": "toggle",
        "attr": "y_auto_scale",
        "label": "",
-       "description": "If checked the axis is changed and no default scale is defined the axis scale is updated."
+       "description": "Take the range from the data when the parameter changes and has no stored range"
       },
       {
        "type": "button_row",
@@ -142,7 +183,7 @@
         {
          "label": "Set",
          "action": "set_y_axis",
-         "description": "Update default axis range. To save current default axis settings use the Settings->Save Menu."
+         "description": "Store the present range, bins and scale as the default of this parameter. Settings → Save keeps the defaults for the next start."
         }
        ]
       }
@@ -155,7 +196,7 @@
       {
        "type": "value",
        "attr": "x_min",
-       "label": "x:",
+       "label": "x range",
        "kind": "float",
        "description": "X axis minimum value",
        "style": "spin"
@@ -170,7 +211,7 @@
       {
        "type": "value",
        "attr": "y_min",
-       "label": "y:",
+       "label": "y range",
        "kind": "float",
        "description": "Y axis minimum value",
        "style": "spin"
@@ -191,8 +232,8 @@
       {
        "type": "toggle",
        "attr": "weight_enabled",
-       "label": "weight",
-       "description": "If checked histogram as are weighted by selected axis"
+       "label": "Weight",
+       "description": "Count each burst with the value of the chosen parameter instead of once"
       },
       {
        "type": "choice",
@@ -216,9 +257,50 @@
      "n_col": 7,
      "sections": [
       {
+       "type": "info",
+       "text": "Parameter",
+       "description": "The parameter each axis shows."
+      },
+      {
+       "type": "info",
+       "text": "1D bins",
+       "width": 52,
+       "description": "Number of bins of the histogram beside the plot",
+       "wrap_before": true
+      },
+      {
+       "type": "info",
+       "text": "2D bins",
+       "width": 52,
+       "description": "Number of bins along this axis of the 2D histogram"
+      },
+      {
+       "type": "info",
+       "text": "log",
+       "width": 24,
+       "description": "Logarithmic axis"
+      },
+      {
+       "type": "info",
+       "text": "norm",
+       "width": 34,
+       "description": "Draw the histogram beside the plot as a density: its area is 1"
+      },
+      {
+       "type": "info",
+       "text": "auto",
+       "width": 28,
+       "description": "Take the range from the data when the parameter changes and has no stored range"
+      },
+      {
+       "type": "info",
+       "text": "",
+       "width": 24
+      },
+      {
        "type": "choice",
        "attr": "z_name",
-       "label": "",
+       "label": "z",
        "options_source": "parameter_options",
        "description": "Parameter on the z axis. Colors group lifetimes (purple), intensity and counts (blue), FRET (green), anisotropy (orange), times (yellow), and other features (white)."
       },
@@ -229,7 +311,7 @@
        "minimum": 1,
        "maximum": 100000,
        "width": 48,
-       "description": "Number of 1D bins",
+       "description": "Number of bins of the histogram beside the plot",
        "style": "spin",
        "wrap_before": true
       },
@@ -253,13 +335,13 @@
        "type": "toggle",
        "attr": "z_norm",
        "label": "",
-       "description": "Normalized density"
+       "description": "Draw the histogram beside the plot as a density: its area is 1"
       },
       {
        "type": "toggle",
        "attr": "z_auto_scale",
        "label": "",
-       "description": "If checked the axis is changed and no default scale is defined the axis scale is updated."
+       "description": "Take the range from the data when the parameter changes and has no stored range"
       },
       {
        "type": "button_row",
@@ -268,7 +350,7 @@
         {
          "label": "Set",
          "action": "set_z_axis",
-         "description": "Update default axis range. To save current default axis settings use the Settings->Save Menu."
+         "description": "Store the present range, bins and scale as the default of this parameter. Settings → Save keeps the defaults for the next start."
         }
        ]
       }
@@ -305,7 +387,7 @@
        "weight": 0,
        "buttons": [
         {
-         "label": "select",
+         "label": "Select",
          "action": "z_select",
          "description": "Add a new selection range to the selection list."
         }
@@ -363,7 +445,7 @@
        "weight": 0,
        "buttons": [
         {
-         "label": "Cluster",
+         "label": "Cluster…",
          "action": "cluster",
          "description": "Open clustering dialog: find structure (PCA, UMAP, HDBSCAN, K-means) in chosen columns."
         }
@@ -381,7 +463,7 @@
       {
        "type": "toggle",
        "attr": "cluster_colours",
-       "label": "colour",
+       "label": "Colour",
        "description": "Colour the 2-D map by cluster."
       }
      ]
@@ -390,22 +472,22 @@
      "type": "button_row",
      "buttons": [
       {
-       "label": "BID",
+       "label": "Burst IDs…",
        "action": "save_burst_ids",
        "description": "Save the burst IDs of the selected bursts."
       },
       {
-       "label": "clear",
+       "label": "Clear",
        "action": "clear_gates",
        "description": "Remove every gate."
       },
       {
-       "label": "load",
+       "label": "Load…",
        "action": "load_gates",
        "description": "Load gates from a file."
       },
       {
-       "label": "save",
+       "label": "Save…",
        "action": "save_gates",
        "description": "Save the gates to a file."
       }

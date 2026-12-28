@@ -6143,9 +6143,9 @@ Le γ par population n'est identifiable qu'avec les durées de vie : chaque popu
             <translation>tous les paramètres sont fixés</translation>
         </message>
         <message>
-            <location filename="ndxplorer/analysis/fret_calibration_options.view.json" line="0" />
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
             <source>auto</source>
-            <translation type="obsolete">auto</translation>
+            <translation>auto</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_calibration.py" line="461" />
@@ -7702,6 +7702,106 @@ Un γ par population n'est identifiable qu'avec des durées de vie : chaque popu
             <location filename="ndxplorer/app/features/accurate_fret.py" line="293" />
             <source>The background of this run was not determined: {reason}</source>
             <translation>Le fond de ce run n'a pas été déterminé : {reason}</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>x</source>
+            <translation>x</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>y</source>
+            <translation>y</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>z</source>
+            <translation>z</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>1D bins</source>
+            <translation>Bins 1D</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>2D bins</source>
+            <translation>Bins 2D</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>log</source>
+            <translation>log</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>norm</source>
+            <translation>norm</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>x range</source>
+            <translation>plage x</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>y range</source>
+            <translation>plage y</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Weight</source>
+            <translation>Poids</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Colour</source>
+            <translation>Couleur</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Cluster…</source>
+            <translation>Clusters…</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Burst IDs…</source>
+            <translation>ID de bursts…</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>The parameter each axis shows.</source>
+            <translation>Le paramètre que montre chaque axe.</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Number of bins of the histogram beside the plot</source>
+            <translation>Nombre de bins de l'histogramme à côté du graphique</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Number of bins along this axis of the 2D histogram</source>
+            <translation>Nombre de bins de l'histogramme 2D le long de cet axe</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Draw the histogram beside the plot as a density: its area is 1</source>
+            <translation>Tracer l'histogramme à côté du graphique comme une densité : son aire vaut 1</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Take the range from the data when the parameter changes and has no stored range</source>
+            <translation>Prendre la plage dans les données quand le paramètre change et n'a pas de plage enregistrée</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Count each burst with the value of the chosen parameter instead of once</source>
+            <translation>Compter chaque burst avec la valeur du paramètre choisi au lieu d'une fois</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/app/views/plot_controls.view.json" />
+            <source>Store the present range, bins and scale as the default of this parameter. Settings → Save keeps the defaults for the next start.</source>
+            <translation>Garder la plage, les bins et l'échelle actuels comme valeurs par défaut de ce paramètre. Paramètres → Enregistrer les garde pour le prochain démarrage.</translation>
         </message>
         <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="288" />
