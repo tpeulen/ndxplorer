@@ -218,6 +218,8 @@ class OptionsDialog(Dialog):
         object.__setattr__(self, "labels", {})
         #: background source -> {detector: (kHz, note)} the container stores
         object.__setattr__(self, "stored", {})
+        #: why the run's own background was not determined ("" when it was)
+        object.__setattr__(self, "undetermined", "")
         notes = self._availability()
         self._background_sources()
         super().__init__(feature, tr("FRET calibration"), options_spec(notes, self.labels),
@@ -231,14 +233,17 @@ class OptionsDialog(Dialog):
         container = container_of(self.feature)
         self.options.run = run_of(self.feature)
         stored: Dict[str, dict] = {}
+        undetermined = ""
         if container:
             try:
-                from ...analysis.fret_background import background_sources
+                from ...analysis.fret_background import background_sources, undetermined_background
 
                 stored = background_sources(container, self.options.run)
+                undetermined = undetermined_background(container, self.options.run)
             except Exception:  # noqa: BLE001 - a container that cannot be read offers Fixed
                 logger.debug("could not read the background of %s", container, exc_info=True)
         object.__setattr__(self, "stored", stored)
+        object.__setattr__(self, "undetermined", undetermined)
         self.options.background = next(
             (s for s in ("run", "buffer") if stored.get(s)), "fixed")
 
@@ -285,7 +290,10 @@ class OptionsDialog(Dialog):
             if source in ("run", "buffer"):
                 found = dict(self.stored.get(source) or {})
                 out.append("\n".join(f"Bg_{d}: {v[1]}" for d, v in found.items())
-                           or (tr("This run stores no background record.") if source == "run"
+                           or (tr("The background of this run was not determined: {reason}").format(
+                                   reason=self.undetermined)
+                               if source == "run" and self.undetermined else
+                               tr("This run stores no background record.") if source == "run"
                                else tr("No buffer measurement is stored with these bursts.")))
             else:
                 out.append(self._short(source))

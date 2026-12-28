@@ -7699,6 +7699,11 @@ Ein γ pro Population ist nur mit Lebensdauern identifizierbar: jede FRET-Popula
             <translation>Die Hintergrundraten Bg_&lt;detector&gt; (kHz) der Detektoren sind eine Eingabe der Kalibrierung, keiner ihrer Faktoren. Jeder Burst verliert Rate × seine Dauer.</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="293" />
+            <source>The background of this run was not determined: {reason}</source>
+            <translation>Der Hintergrund dieses Runs wurde nicht bestimmt: {reason}</translation>
+        </message>
+        <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="288" />
             <source>This run stores no background record.</source>
             <translation>Dieser Run speichert keinen Hintergrund-Datensatz.</translation>
@@ -7783,6 +7788,11 @@ Dies ist die Korrektur, deren Fehler am schwersten zu sehen ist: sie verschiebt 
             <location filename="ndxplorer/analysis/fret_background.py" line="356" />
             <source>the measurement has no buffer measurement</source>
             <translation>die Messung hat keine Puffermessung</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_background.py" line="403" />
+            <source>the background of the run was not determined: {reason}</source>
+            <translation>der Hintergrund des Runs wurde nicht bestimmt: {reason}</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_background.py" line="355" />

@@ -7699,6 +7699,11 @@ Un γ par population n'est identifiable qu'avec des durées de vie : chaque popu
             <translation>Les taux de fond Bg_&lt;detector&gt; (kHz) des détecteurs sont une entrée de la calibration, pas l'un de ses facteurs. Chaque burst perd taux × sa durée.</translation>
         </message>
         <message>
+            <location filename="ndxplorer/app/features/accurate_fret.py" line="293" />
+            <source>The background of this run was not determined: {reason}</source>
+            <translation>Le fond de ce run n'a pas été déterminé : {reason}</translation>
+        </message>
+        <message>
             <location filename="ndxplorer/app/features/accurate_fret.py" line="288" />
             <source>This run stores no background record.</source>
             <translation>Ce run n'enregistre aucun fond.</translation>
@@ -7783,6 +7788,11 @@ C'est la correction dont l'erreur est la plus difficile à voir : elle déplace 
             <location filename="ndxplorer/analysis/fret_background.py" line="356" />
             <source>the measurement has no buffer measurement</source>
             <translation>la mesure n'a pas de mesure de tampon</translation>
+        </message>
+        <message>
+            <location filename="ndxplorer/analysis/fret_background.py" line="403" />
+            <source>the background of the run was not determined: {reason}</source>
+            <translation>le fond du run n'a pas été déterminé : {reason}</translation>
         </message>
         <message>
             <location filename="ndxplorer/analysis/fret_background.py" line="355" />

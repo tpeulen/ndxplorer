@@ -12,7 +12,9 @@ the burst's ``Duration (ms)`` (kHz x ms = photons).
   this order per detector: a **buffer** measurement's rate (the container's
   calibration report), the run's own background (``<run>/background``: the
   strict selection of background photons around its bursts), the container's
-  ``background`` table (the inter-photon tail of all photons, Background step);
+  ``background`` table (the inter-photon tail of all photons, Background step).
+  When the run's record says that its background was not determined, the last
+  does not take its place (:func:`undetermined_background`);
 * :func:`fitted_background` -- from the measurement's own reference
   populations, when nobody knows the background.
 
@@ -31,7 +33,7 @@ from ..i18n import tr
 
 __all__ = ["background_constant", "background_sources", "SOURCES", "burst_durations_ms", "fitted_background",
            "measured_background", "stored_background", "stored_rates",
-           "stored_background_constants", "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES",
+           "stored_background_constants", "undetermined_background", "BACKGROUND_CONSTANTS", "BACKGROUND_ROLES",
            "ROLE_TO_BG", "RUN_BACKGROUND", "REPORT_NAME"]
 
 #: Detector name (``emission|excitation``) -> the channel role of the calibration.
@@ -202,6 +204,46 @@ def _report_buffer(handle, run: str = "") -> Tuple[Dict[str, float], str]:
 SOURCES = ("run", "buffer", "fixed", "fit", "none")
 
 
+def _run_records(handle, run: str) -> list:
+    """The background records of *run* (of any run when empty), the newest last."""
+    wanted = f"{run}/{RUN_BACKGROUND}" if run else ""
+    return [o for o in handle.objects()
+            if (o.name == wanted if run else str(o.name).endswith("/" + RUN_BACKGROUND))]
+
+
+def _why_undetermined(handle, uid: int) -> str:
+    """Why the record *uid* holds no background; ``""`` when it holds one.
+
+    ChiSurf writes the reason as ``warning`` into the settings of the record. Versions before
+    28 December 2026 stored rates beside such a warning, counted over a fraction of a second:
+    these are no background either.
+    """
+    import tttrlib
+
+    try:
+        settings = json.loads(tttrlib.pto_tag(handle, uid, "_mmfdb_operation.settings_json", "")
+                              or "{}")
+    except ValueError:
+        return ""
+    return str(settings.get("warning") or "") if isinstance(settings, Mapping) else ""
+
+
+def undetermined_background(container: str, run: str = "") -> str:
+    """Why the background of *run* could not be determined around its bursts; ``""`` when it was,
+    or when nobody tried.
+
+    Raises
+    ------
+    OSError
+        When the container cannot be opened.
+    """
+    from ..io.container import open_container
+
+    with open_container(container) as handle:
+        records = _run_records(handle, run)
+        return _why_undetermined(handle, records[-1].uid) if records else ""
+
+
 def background_sources(container: str, run: str = "", fallback: bool = True
                        ) -> Dict[str, Dict[str, Tuple[float, str, str]]]:
     """Every background the container stores for *run*, by source.
@@ -213,7 +255,8 @@ def background_sources(container: str, run: str = "", fallback: bool = True
       strict selection of background photons around the run's bursts, or what
       Burst MLE took); with no *run*, the newest such record; a detector the
       record lacks (a container written before runs kept one) takes the
-      measurement's ``photons`` rate (unless *fallback* is off);
+      measurement's ``photons`` rate (unless *fallback* is off, or the record says
+      that the background was not determined: then ``run`` is empty);
     * ``buffer`` -- a buffer measurement's rate (Data Selection's Buffer row, in
       the run's calibration report ``<run>/burst_calibration``, else the
       container's);
@@ -233,10 +276,9 @@ def background_sources(container: str, run: str = "", fallback: bool = True
     with open_container(container) as handle:
         objects = list(handle.objects())
         buffer, files = _report_buffer(handle, run)
-        wanted = f"{run}/{RUN_BACKGROUND}" if run else ""
-        runs = [o for o in objects if (o.name == wanted if run else
-                                       str(o.name).endswith("/" + RUN_BACKGROUND))]
-        own = _rates(_table(handle, runs[-1].uid)) if runs else {}
+        runs = _run_records(handle, run)
+        undetermined = bool(runs and _why_undetermined(handle, runs[-1].uid))
+        own = _rates(_table(handle, runs[-1].uid)) if runs and not undetermined else {}
         flat = {}
         for obj in reversed(objects):
             if obj.name == RUN_BACKGROUND:
@@ -266,7 +308,7 @@ def background_sources(container: str, run: str = "", fallback: bool = True
                 "(Background step; not a strict selection)").format(rate=f"{rate:.4g}"),
                 "inter-photon times")
     # A run written before runs kept their own record: the measurement's Background step.
-    for detector, value in (out["photons"].items() if fallback else ()):
+    for detector, value in (out["photons"].items() if fallback and not undetermined else ()):
         out["run"].setdefault(detector, value)
     return out
 
@@ -279,6 +321,10 @@ def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]
     (:func:`background_sources`). ``note`` says, in words, where the rate came
     from (the Parameters tooltip).
 
+    A run whose record says that its background was not determined has a buffer's rates or none:
+    molecules are then in the focus nearly all the time, and the inter-photon times of all photons
+    give several times the background.
+
     Raises
     ------
     OSError
@@ -286,7 +332,8 @@ def stored_background(container: str, run: str = "") -> Dict[str, Dict[str, Any]
     """
     sources = background_sources(container, run, fallback=False)
     out: Dict[str, Dict[str, Any]] = {}
-    for key in ("buffer", "run", "photons"):
+    unasked = () if undetermined_background(container, run) else ("run", "photons")
+    for key in ("buffer", *unasked):
         for detector, (rate, note, source) in sources[key].items():
             out.setdefault(detector, {"rate": rate, "source": source, "note": note})
     return out
@@ -352,7 +399,10 @@ def measured_background(table: Mapping[str, np.ndarray], container: str,
         return {}, {}, tr("could not read a background from {container}").format(
             container=container)
     if not rates:
-        return {}, {}, (tr("the run stores no background record") if source == "run" else
+        reason = undetermined_background(container, run) if source == "run" else ""
+        return {}, {}, (tr("the background of the run was not determined: {reason}").format(
+                            reason=reason) if reason else
+                        tr("the run stores no background record") if source == "run" else
                         tr("the measurement has no buffer measurement"))
     counts: Dict[str, np.ndarray] = {}
     out_rates: Dict[str, float] = {}

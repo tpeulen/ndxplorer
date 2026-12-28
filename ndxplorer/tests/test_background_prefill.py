@@ -109,6 +109,40 @@ def test_another_runs_background_is_not_this_ones(container):
     assert found["G|G"]["rate"] == pytest.approx(1.8)
 
 
+@pytest.mark.parametrize("rates", [(np.nan, np.nan, np.nan), (0.0, 0.644, 0.0)])
+def test_a_background_that_was_not_determined_has_no_substitute(container, rates):
+    """Molecules in the focus nearly all the time leave no time to count the background in. The
+    record says so (one written before 28 December 2026 holds the rates of one photon beside the
+    warning); the tail over all photons is several times too high exactly there."""
+    import tttrlib
+
+    from ndxplorer.analysis.fret_background import (
+        background_sources, measured_background, stored_background, undetermined_background)
+
+    _flat(container)
+    assert undetermined_background(str(container), RUN) == ""
+    _run_record(container, rates=rates)
+    handle = tttrlib.PtoFile()
+    assert handle.open(str(container), True)
+    uid = handle.find(f"{RUN}/background")
+    tttrlib.pto_describe(handle, uid, data_format="dstore", row_grain="channel",
+                         operation_type="background_correction",
+                         parameters={"warning": "0.1 % of the time is free of bursts"})
+    assert handle.commit()
+    handle.close()
+    assert undetermined_background(str(container), RUN) == "0.1 % of the time is free of bursts"
+    assert stored_background(str(container), RUN) == {}
+    found = background_sources(str(container), RUN)
+    assert found["run"] == {}
+    assert found["photons"]["G|G"][0] == pytest.approx(1.8)  # to be chosen, not taken unasked
+    counts, used, note = measured_background({"Duration (ms)": np.ones(3)}, str(container), RUN)
+    assert (counts, used) == ({}, {}) and "0.1 % of the time" in note
+    # a buffer measurement does not depend on the bursts
+    _add(container, "calibration_data", f"{RUN}/burst_calibration", blob={
+        "buffer": {"files": ["/data/Buffer_1.ptu"], "rates": {"G|G": {"B_kHz": 0.95}}}})
+    assert {d: v["rate"] for d, v in stored_background(str(container), RUN).items()} == {"G|G": 0.95}
+
+
 def test_a_buffer_measurement_wins(container):
     from ndxplorer.analysis.fret_background import stored_background
 
