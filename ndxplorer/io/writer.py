@@ -171,7 +171,7 @@ def save_clustering_data(
             "timestamp": datetime.now().isoformat()
         }
         params_file = clustering_folder / "clustering_parameters.json"
-        with open(params_file, 'w') as f:
+        with open(params_file, 'w', encoding="utf-8") as f:
             json.dump(clustering_info, f, indent=4)
         logging.info(f"Saved clustering parameters to {params_file}")
 

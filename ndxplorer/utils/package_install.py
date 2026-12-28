@@ -47,6 +47,7 @@ def _run_command(cmd: List[str]) -> Tuple[bool, Optional[str], str, str]:
             stderr=subprocess.PIPE,
             text=True,
             shell=use_shell,
+            errors='replace',
         )
         out, err = proc.communicate()
         if out:
@@ -82,7 +83,7 @@ def _needs_elevation(env_prefix: str) -> bool:
             test_dir = env_path
         test_file = test_dir / ('.write_test_' + next(tempfile._get_candidate_names()))
         try:
-            with open(test_file, 'w') as f:
+            with open(test_file, 'w', encoding='utf-8') as f:
                 f.write('ok')
             test_file.unlink(missing_ok=True)  # type: ignore[arg-type]
             return False
@@ -110,7 +111,8 @@ def _run_with_elevation(cmd: List[str]) -> Tuple[bool, Optional[str], Optional[s
         win_cmd = ' '.join(quoted)
         batch_file = os.path.join(temp_dir, 'run_elevated.bat')
         with open(batch_file, 'w', encoding='utf-8') as f:
-            f.write('@echo off\n')
+            # cmd reads the file in the code page of the console, also a user folder with an umlaut
+            f.write('@echo off\nchcp 65001 >nul\n')
             f.write(f'echo Running elevated command at %DATE% %TIME% > "{log_file}"\n')
             f.write(f'echo Command: {win_cmd} >> "{log_file}"\n')
             f.write(f'{win_cmd} >> "{log_file}" 2>&1\n')
@@ -121,7 +123,7 @@ def _run_with_elevation(cmd: List[str]) -> Tuple[bool, Optional[str], Optional[s
             f.write(f'  echo Elevated command failed with error code %EXITCODE% >> "{log_file}"\n')
             f.write('  exit /b %EXITCODE%\n')
             f.write(')\n')
-            f.write('echo Elevated command completed successfully >> "{log_file}"\n')
+            f.write(f'echo Elevated command completed successfully >> "{log_file}"\n')
             f.write('exit /b 0\n')
         ps = [
             'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
@@ -129,7 +131,7 @@ def _run_with_elevation(cmd: List[str]) -> Tuple[bool, Optional[str], Optional[s
         ]
         logging.debug(f"deps_installer: running elevated batch: {batch_file}")
         logging.debug(f"deps_installer: elevated log: {log_file}")
-        proc = subprocess.Popen(ps, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        proc = subprocess.Popen(ps, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace')
         out, err = proc.communicate()
         if out:
             logging.debug(f"elevation launcher stdout:\n{out}")
@@ -140,7 +142,7 @@ def _run_with_elevation(cmd: List[str]) -> Tuple[bool, Optional[str], Optional[s
             tail_hint = ''
             try:
                 if os.path.exists(log_file):
-                    with open(log_file, 'r', errors='ignore') as lf:
+                    with open(log_file, 'r', errors='ignore', encoding='utf-8') as lf:
                         lines = lf.readlines()
                         tail_hint = ''.join(lines[-25:]).strip()
             except Exception:

@@ -521,7 +521,7 @@ def write_curves_csv(path, curves: Iterable[Tuple[str, np.ndarray, np.ndarray]])
     """
     curves = list(curves)
     longest = max((len(x) for _, x, _ in curves), default=0)
-    with open(path, mode="w", newline="") as handle:
+    with open(path, mode="w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow([name for name, _, _ in curves for _ in (0, 1)])
         writer.writerow(["x", "y"] * len(curves))
