@@ -191,8 +191,8 @@ def reader_for(kind: Optional[str], paths: Paths,
 
     A folder chosen for a burst analysis that turns out to hold a
     ``parameters.json`` is read as the sampling folder it is. A text import
-    that picked ``.er4`` files reads them as sampling chains, and so are HDF5
-    files that are ChiSurf's sampling chains, whatever their *kind*. A ChiSurf
+    that picked ``.er4`` files reads them as sampling chains, and so are chains
+    that ChiSurf wrote as columnar tables, whatever their *kind*. A ChiSurf
     project reads its stored table *store* (the only one when ``None``).
     """
     from . import reader

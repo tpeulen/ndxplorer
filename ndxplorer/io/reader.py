@@ -770,7 +770,7 @@ def read_hdf5_store(filename: Union[str, pathlib.Path], group: str = "/"):
 
 
 def is_sampling_chain_hdf5(filename: Union[str, pathlib.Path]) -> bool:
-    """Whether *filename* is a sampling chain ChiSurf wrote as a columnar HDF5 table.
+    """Whether *filename* is a sampling chain ChiSurf wrote as a columnar table.
 
     Such a table has the columns ``chi2r`` and ``lnprior`` before the parameters. Only the
     names are read, not the draws.
@@ -779,7 +779,7 @@ def is_sampling_chain_hdf5(filename: Union[str, pathlib.Path]) -> bool:
         try:
             columns = tttrlib.read_hdf5_table_columns(str(filename), group)
         except Exception as exc:
-            logging.debug("[read] no columnar HDF5 table in %s (%s)", group, exc)
+            logging.debug("[read] no columnar table in %s (%s)", group, exc)
             continue
         if {"chi2r", "lnprior"} <= {str(name).strip() for name in columns}:
             return True
