@@ -66,12 +66,17 @@ def run(path: Optional[str] = None, host: Optional[str] = None,
     """
     import logging
 
+    from emtk import places
+
     from ..i18n import select_language
+    from ..settings import get_settings_path
     from .docks import layout_store
     from .frame import NdxApp
     from . import theme
 
     select_language()  # standalone: the saved choice, else the system's language
+    # Standalone too: inside another application its own list of folders stays in use.
+    places.configure(get_settings_path() / "file_places.json")
     host = host or available_host()
     size = tuple(size) if size else None
     app = NdxApp(layout_store=layout_store(), session_autosave=True)
