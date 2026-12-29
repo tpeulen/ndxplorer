@@ -12,6 +12,7 @@ filled the atlas, as a flat white box).
 from __future__ import annotations
 
 import gc
+import os
 import pathlib
 
 import numpy as np
@@ -19,7 +20,8 @@ import pytest
 
 from ndxplorer.core.data_source import DataSource
 
-PTO = pathlib.Path.home() / "dev/tttr-data/sm/cal1/001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto"
+DATA = pathlib.Path(os.environ.get("TTTRLIB_DATA", pathlib.Path.home() / "dev/tttr-data"))
+PTO = DATA / "sm/cal1/001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto"
 
 
 def _atlas_copy(atlas, texture) -> np.ndarray:
@@ -88,7 +90,7 @@ def test_the_gpu_atlas_holds_the_current_map_after_many_changes():
         gc.collect()
 
 
-@pytest.mark.skipif(not PTO.exists(), reason="needs ~/dev/tttr-data")
+@pytest.mark.skipif(not PTO.exists(), reason="needs tttr-data")
 def test_the_pto_map_holds_every_burst_inside_both_ranges():
     """The user's state: every burst finite on both axes and inside both
     ranges is in the map -- the count an independent fill gives, bin for bin."""

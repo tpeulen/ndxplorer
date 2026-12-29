@@ -147,7 +147,8 @@ def test_the_background_level_of_a_histogram():
     assert ref.flat_level(counts) == pytest.approx(50.0, rel=0.03)
 
 
-MIRROR = pathlib.Path("/Users/tpeulen/dev/tttr-data/imaging/pq/ht3/crn_clv_mirror.ht3")
+DATA = pathlib.Path(os.environ.get("TTTRLIB_DATA", pathlib.Path.home() / "dev/tttr-data"))
+MIRROR = DATA / "imaging/pq/ht3/crn_clv_mirror.ht3"
 
 
 @pytest.mark.skipif(not MIRROR.exists(), reason="tttr-data mirror measurement not here")

@@ -30,6 +30,7 @@ axes are detected, and ``Frame`` drives the frame slider.
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import sys
 
@@ -37,8 +38,10 @@ import numpy as np
 import tttrlib
 
 #: The CLSM measurement this was written against: 40 frames, 256 x 256, two
-#: detection channels per colour. Roughly 15 million photons.
-DEFAULT_FILE = ("/Users/tpeulen/dev/tttr-data/imaging/pq/ht3/pq_ht3_clsm.ht3")
+#: detection channels per colour. Roughly 15 million photons. It is part of the test
+#: data of tttrlib, looked for in the folder TTTRLIB_DATA names.
+DEFAULT_FILE = str(pathlib.Path(os.environ.get("TTTRLIB_DATA", pathlib.Path.home() / "dev/tttr-data"))
+                   / "imaging/pq/ht3/pq_ht3_clsm.ht3")
 
 #: A pixel needs at least this many photons for a mean micro time to mean
 #: anything. Below it the value is left at zero by tttrlib and dropped to NaN

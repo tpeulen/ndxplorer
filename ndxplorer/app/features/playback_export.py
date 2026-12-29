@@ -259,10 +259,12 @@ class RankingPanel:
         title = (tr("Find informative projections") if pairs
                  else tr("Find informative z parameters"))
         # Wide enough for two full MFD parameter names ("Number of Photons (fit window) (G|G)").
-        self.window = DialogWindow(title, size=(760.0, 640.0), key=f"rank{int(pairs)}")
+        self.window = DialogWindow(title, size=(760.0, 640.0), key=f"rank{int(pairs)}",
+                                   modal=False)
         self.show_help = False
         self._help_window = DialogWindow(tr("Find informative projections - help"),
-                                         size=(560.0, 520.0), key=f"rankhelp{int(pairs)}")
+                                         size=(560.0, 520.0), key=f"rankhelp{int(pairs)}",
+                                         modal=False)
         self._help_top = 0
         self.tour: Optional[int] = None
         self._tour_steps: Optional[list] = None
@@ -408,7 +410,8 @@ class RankingPanel:
         window = DialogWindow(tr("Guide {n}/{total}: {title}").format(
                                   n=self.tour + 1, total=len(steps),
                                   title=tr(step.get("title", ""))),
-                              size=(360.0, 220.0), key=f"ranktour{int(self.pairs)}")
+                              size=(360.0, 220.0), key=f"ranktour{int(self.pairs)}",
+                              modal=False)
         x, y, w, h = self.window.box
         window.pos = (max(frame_box[0], x - 370.0), y + h - 230.0)
         if window.begin(frame_box) == "close":

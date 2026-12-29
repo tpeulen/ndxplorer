@@ -9,6 +9,7 @@ tables: the MFD burst folder and the cal1 ALEX ``.pto``.
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 
 import numpy as np
@@ -345,7 +346,8 @@ def test_the_view_spec_names_only_what_the_model_has(small_table):
 
 HERE = pathlib.Path(__file__).resolve()
 MFD = HERE.parents[2] / "tests" / "mfd" / "burstwise_All 0.1500#30"
-ALEX = pathlib.Path.home() / "dev/tttr-data/sm/cal1/001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto"
+DATA = pathlib.Path(os.environ.get("TTTRLIB_DATA", pathlib.Path.home() / "dev/tttr-data"))
+ALEX = DATA / "sm/cal1/001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto"
 
 
 def real_source(path):

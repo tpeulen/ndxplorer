@@ -17,7 +17,7 @@ import textwrap
 import numpy as np
 import pytest
 
-DATA = os.environ.get("TTTRLIB_DATA", "/Users/tpeulen/dev/tttr-data")
+DATA = os.environ.get("TTTRLIB_DATA", os.path.expanduser("~/dev/tttr-data"))
 CAL1 = os.path.join(DATA, "sm", "cal1", "001_60g_25r_cal1_cy3b_8_18_33bp_atto647n_alex.pto")
 BH = os.path.join(DATA, "bh", "bh_spc132_sm_dna", "m000.pto")
 CONSTANTS = {"Bg_G|G": 1.2, "Bg_R|G": 0.6, "Bg_R|R": 0.6, "PhiA": 0.32, "PhiD": 0.8, "alpha": 0.015,

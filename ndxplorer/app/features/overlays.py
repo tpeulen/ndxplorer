@@ -341,7 +341,8 @@ class Dialog:
 
         self.feature = feature
         self.title = title
-        self.window = DialogWindow(title, size=self.size, key=f"overlays-{self.spec_name}")
+        self.window = DialogWindow(title, size=self.size, key=f"overlays-{self.spec_name}",
+                                   modal=self.modal)
         self.window.show()
         self.form = FormState()
         self.done = False

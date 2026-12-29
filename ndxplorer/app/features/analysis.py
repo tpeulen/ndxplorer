@@ -95,7 +95,7 @@ class SpecWindow:
         self.form = FormState()
         feature.app.forms[f"analysis.{self.spec_name}.{id(self)}"] = self.form
         self.window = DialogWindow(tr(self.title), size=self.size, pos=pos,
-                                   key=f"analysis-{self.spec_name}")
+                                   key=f"analysis-{self.spec_name}", modal=self.modal)
 
     @property
     def open(self) -> bool:
@@ -340,7 +340,7 @@ class ProjectionWindow:
 
         self.feature = feature
         self.window = DialogWindow(tr("UMAP Projection"), size=(620.0, 540.0),
-                                   key="umap-projection")
+                                   key="umap-projection", modal=False)
         self.embedding: Optional[np.ndarray] = None
         self.labels: Optional[np.ndarray] = None
 
