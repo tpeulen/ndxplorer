@@ -422,9 +422,9 @@ class PlotArea:
                 self.hover = (float(point.x), float(point.y))
                 # Crosshair tracking cursor on the 2D map
                 implot.plot_inf_lines("##crosshair_x", [self.hover[0]],
-                                      line_color=(200, 200, 200, 140))
+                                      line_color=theme.text_colour()[:3] + (140,))
                 implot.plot_inf_lines("##crosshair_y", [self.hover[1]],
-                                      line_color=(200, 200, 200, 140),
+                                      line_color=theme.text_colour()[:3] + (140,),
                                       flags=implot.INF_LINES_FLAGS_HORIZONTAL)
             consumed = any(f.plot_input("map") for f in self._features())
             if not consumed:

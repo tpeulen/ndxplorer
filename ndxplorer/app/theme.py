@@ -1,18 +1,23 @@
-"""The few colours that carry meaning; everything else is emtk's default look.
+"""The few colours that carry meaning; everything else is the look of emtk's theme.
 
-The app draws with emtk's and ImPlot's default style -- colours, font, sizes,
-spacing -- as chimol does, and adds nothing on top. What is left here is data
+The app draws with the theme in effect -- colours, font, sizes, spacing -- as
+chimol and ChiSurf do, and adds nothing on top. What is left here is data
 semantics: which colour stands for which axis, and what a gate looks like.
-Even those come from ImPlot's default colormap (Deep), so they follow the
-style rather than fighting it.
+Even those come from ImPlot's colormap, so they follow the style rather than
+fighting it. Every function looks its colour up when it is called: a theme can
+change while the window is open.
 """
 
 from __future__ import annotations
 
-__all__ = ["WINDOW_BG", "gate_colour", "axis_colour", "text_colour"]
+__all__ = ["window_colour", "gate_colour", "axis_colour", "text_colour"]
 
-#: The window background: emtk's window colour, opaque.
-WINDOW_BG = (15, 15, 15, 255)
+
+def window_colour() -> tuple:
+    """The window background: the theme's window colour, opaque."""
+    from emtk import style
+
+    return tuple(style.WINDOW_BG)[:3] + (255,)
 
 
 def axis_colour(key: str, alpha: int = 255) -> tuple:
@@ -32,7 +37,7 @@ def gate_colour(alpha: int = 255) -> tuple:
 
 
 def text_colour() -> tuple:
-    """emtk's default text colour, for text drawn straight onto the painter."""
+    """The theme's text colour, for text drawn straight onto the painter."""
     from emtk import style
 
     return tuple(style.TEXT)[:3] + (255,)

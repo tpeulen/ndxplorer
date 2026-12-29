@@ -55,7 +55,7 @@ dependencies = [
     # emtk is the GUI: `python -m ndxplorer` opens the emtk app
     # (ndxplorer.app) in a native window, a Tk window or a browser tab. There is
     # no Qt GUI any more, so no Qt binding and no pyqtgraph.
-    "emtk>=0.1.59",
+    "emtk>=0.1.63",
     # The app's splash/screenshots and the CLI's `image` PNGs.
     "Pillow",
 ]

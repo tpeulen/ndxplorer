@@ -476,7 +476,7 @@ class NdxApp:
         self.model.update()
         self._follow_language()
         refresh_menus(self.menubar, self.panel.available, self._checked, self._menu_specs)
-        painter.fill_rect(x, y, w, h, theme.WINDOW_BG)
+        painter.fill_rect(x, y, w, h, theme.window_colour())
         self.plots.begin_frame()
         with emtk.frame(painter, (x, y, w, h), io=self.io, storage=self.storage) as ctx:
             body_h = max(h - MENU_H - STATUS_H, 1.0)
@@ -526,7 +526,7 @@ class NdxApp:
         from emtk.painter import ALIGN_LEFT, ALIGN_VCENTER
 
         self.status_box = (x, y, w, h)
-        painter.fill_rect(x, y, w, h, theme.WINDOW_BG)
+        painter.fill_rect(x, y, w, h, style.MENU_BAR_BG)
         painter.fill_rect(x, y, w, 1.0, style.BORDER)
         right = x + w - STATUS_PAD
         readout = self.axis_readout()

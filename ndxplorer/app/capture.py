@@ -103,6 +103,9 @@ class Replay:
                  layout_store=None) -> None:
         from .frame import NdxApp
 
+        from emtk.theme import apply_default
+
+        apply_default()  # as a window does when it opens
         self.scenario = scenario
         self.catalogue = catalogue
         self.size = size
@@ -124,7 +127,7 @@ class Replay:
         from . import theme
 
         w, h = self.size
-        painter = PilPainter(w, h, background=theme.WINDOW_BG)
+        painter = PilPainter(w, h, background=theme.window_colour())
         self.app.draw(painter, 0.0, 0.0, float(w), float(h))
         self.frame = painter.frame
         return self.frame

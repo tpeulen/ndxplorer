@@ -99,7 +99,7 @@ def run(path: Optional[str] = None, host: Optional[str] = None,
         else:
             from emtk.tk_host import TkHost
 
-            window = TkHost(app, title=TITLE, size=size or app.window_size, background=theme.WINDOW_BG)
+            window = TkHost(app, title=TITLE, size=size or app.window_size, background=theme.window_colour())
             app.on_exit = window.close
             window.run()
     finally:

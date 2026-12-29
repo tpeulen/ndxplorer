@@ -116,7 +116,7 @@ def test_the_axis_combos_show_a_dozen_characters(size, data_path, tmp_path, monk
     app = _replay(size, data_path, monkeypatch).app
     rects = app.forms["plot_controls"].rects
     # padding, text, a gap, the arrow, padding -- as view_form's combo draws it
-    need = _text_width("0" * 12) + 16.0
+    need = _text_width("Proximity ratio"[:12]) + 16.0
     for name in ("x_name", "y_name"):
         assert rects[name][2] + 0.5 >= need, f"{name} is {rects[name][2]:.0f} px at {size}"
 

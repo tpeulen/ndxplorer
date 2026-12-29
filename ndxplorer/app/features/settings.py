@@ -557,12 +557,11 @@ class SettingsHubDialog:
         self.frame.end()
 
     def _draw_right_panel(self, cat_id: str) -> None:
-        from emtk import im
+        from emtk import im, style
 
         model = self.feature.app.model
         if cat_id == "plot":
-            im.text_colored(f"📊 {tr('Plot & 2D Density Settings')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"📊 {tr('Plot & 2D Density Settings')}")
             im.spacing()
             im.text(tr("2D Density Plot Type:"))
             current_mode = getattr(model, "density_mode", "histogram")
@@ -616,8 +615,7 @@ class SettingsHubDialog:
                     self.feature.save_axis_settings()
 
         elif cat_id == "selection":
-            im.text_colored(f"🎯 {tr('Selection & Gating Settings')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"🎯 {tr('Selection & Gating Settings')}")
             im.spacing()
             cur_auto_merge = getattr(model, "auto_merge_selections", True)
             changed, new_auto_merge = im.checkbox(
@@ -678,8 +676,7 @@ class SettingsHubDialog:
             import yaml
             from ..cut_templates import get_all_templates, save_user_template, delete_user_template, CUT_TEMPLATES
 
-            im.text_colored(f"✂️ {tr('Cut Templates')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"✂️ {tr('Cut Templates')}")
             im.spacing()
             im.text(tr("Predefined & User-defined Burst Cut Templates:"))
 
@@ -710,7 +707,7 @@ class SettingsHubDialog:
             if is_builtin_sel:
                 im.text_disabled(tr("(Built-in template: save under a new key to customize)"))
             else:
-                im.text_colored(tr("(User-defined template)"), (120, 200, 120, 255))
+                im.text_colored(tr("(User-defined template)"), style.TEXT_TIP)
 
             im.spacing()
             im.text(tr("Template Specification (YAML):"))
@@ -765,8 +762,7 @@ class SettingsHubDialog:
             from ...export.report import default_config_text, load_templates
             from ...settings import get_settings_path
 
-            im.text_colored(f"📑 {tr('Output & Report Templates')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"📑 {tr('Output & Report Templates')}")
             im.spacing()
             im.text(tr("Configure output templates for plots and default report.yaml generation:"))
 
@@ -796,7 +792,7 @@ class SettingsHubDialog:
 
             is_custom_file = (user_templates_dir / f"{self.selected_output_template}.yaml").exists() if self.selected_output_template else False
             if is_custom_file:
-                im.text_colored(tr("(Custom template in <settings>/templates)"), (120, 200, 120, 255))
+                im.text_colored(tr("(Custom template in <settings>/templates)"), style.TEXT_TIP)
             else:
                 im.text_disabled(tr("(Built-in template: save to customize)"))
 
@@ -844,7 +840,7 @@ class SettingsHubDialog:
             rep_path = get_settings_path() / "report.yaml"
             rep_exists = rep_path.exists()
             if rep_exists:
-                im.text_colored(tr("Found custom report.yaml in settings folder"), (120, 200, 120, 255))
+                im.text_colored(tr("Found custom report.yaml in settings folder"), style.TEXT_TIP)
             else:
                 im.text_disabled(tr("Using default bundled report.yaml"))
 
@@ -862,8 +858,7 @@ class SettingsHubDialog:
         elif cat_id == "performance":
             from ...utils.performance_config import PerformanceConfig, save_performance_config
 
-            im.text_colored(f"⚡ {tr('Performance Settings')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"⚡ {tr('Performance Settings')}")
             im.spacing()
             _, self.use_fast_histogram = im.checkbox(tr("Use fast tttrlib histograms"), self.use_fast_histogram)
             im.set_item_tooltip(tr("Enables the caching and pre-binning around the fill. The fill itself is always tttrlib and is not affected."))
@@ -900,8 +895,7 @@ class SettingsHubDialog:
         elif cat_id == "axis":
             from ...plotting.axis_display import colour_hex
 
-            im.text_colored(f"📐 {tr('Axis & Label Controls')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"📐 {tr('Axis & Label Controls')}")
             im.spacing()
             im.text(tr("Tick the axes each plot shows. Apply redraws plots; Save writes to settings."))
             im.spacing()
@@ -916,7 +910,7 @@ class SettingsHubDialog:
             sides = ["bottom", "top", "left", "right"]
 
             for plot_label, plot_key in plots:
-                im.text_colored(tr(plot_label), (220, 220, 220, 255))
+                im.text(tr(plot_label))
                 for side in sides:
                     vis = self.axis_edit.visible(plot_key, side)
                     chg, new_vis = im.checkbox(f"{tr(side.capitalize())}##{plot_key}_{side}", vis)
@@ -927,8 +921,7 @@ class SettingsHubDialog:
                 im.new_line()
                 im.spacing()
 
-            im.separator()
-            im.text_colored(tr("Axis Label Settings"), (220, 220, 220, 255))
+            im.separator_text(tr("Axis Label Settings"))
             cur_all_labels = self.axis_edit.enable_all_labels
             chg_all, new_all = im.checkbox(tr("Enable All Labels"), cur_all_labels)
             im.set_item_tooltip(tr("Show every axis title; untick to choose them one by one"))
@@ -979,8 +972,7 @@ class SettingsHubDialog:
             from emtk.view_form import draw_form
             from .overlays import load_spec
 
-            im.text_colored(f"🔢 {tr('Physical Constants')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"🔢 {tr('Physical Constants')}")
             im.spacing()
 
             c_panel = self.constants_panel
@@ -994,8 +986,7 @@ class SettingsHubDialog:
             from emtk.view_form import draw_form
             from .overlays import load_spec
 
-            im.text_colored(f"🧮 {tr('Equations')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"🧮 {tr('Equations')}")
             im.spacing()
 
             eq_panel = self.equations_panel
@@ -1006,8 +997,7 @@ class SettingsHubDialog:
                 im.text(tr("Equations panel not available."))
 
         elif cat_id == "language":
-            im.text_colored(f"🌐 {tr('Language')}", (100, 180, 255, 255))
-            im.separator()
+            im.separator_text(f"🌐 {tr('Language')}")
             im.spacing()
             im.text(tr("Choose application display language:"))
             im.spacing()
@@ -1204,20 +1194,21 @@ class ReportTool(Dialog):
     def _draw_image(self, section, model, state, width: float) -> None:
         """The chosen image, fitted into what is left of the panel."""
         import emtk
+        from emtk import style
 
         avail = emtk.get_content_region_avail()
         height = max(float(avail[1]) - 4.0, 120.0)
         x, y = emtk.get_cursor_screen_pos()
         emtk.dummy(width, height)
         draw = emtk.get_window_draw_list()
-        draw.add_rect_filled((x, y), (x + width, y + height), (34, 34, 34, 255))
+        draw.add_rect_filled((x, y), (x + width, y + height), style.PLOT_BG)
         path = self._image_path()
         if path is None:
-            draw.add_text((x + 8.0, y + 8.0), (200, 200, 200, 255), tr("No images found"))
+            draw.add_text((x + 8.0, y + 8.0), style.DIM, tr("No images found"))
             return
         picture = self._picture(path)
         if picture is None:
-            draw.add_text((x + 8.0, y + 8.0), (200, 200, 200, 255),
+            draw.add_text((x + 8.0, y + 8.0), style.DIM,
                           tr("Cannot show {name}").format(name=path.name))
             return
         io = emtk.get_io()
