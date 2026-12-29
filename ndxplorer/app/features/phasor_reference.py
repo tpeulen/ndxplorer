@@ -51,8 +51,8 @@ class ReferenceDialog:
         from emtk.view_form import FormState
 
         self.feature = feature
-        self.window = DialogWindow(tr("Phasor reference from IRF"), size=(560.0, 470.0),
-                                   key="phasor-reference")
+        self.window = DialogWindow(tr("Phasor reference from IRF"), size=(560.0, 400.0),
+                                   key="phasor-reference", modal=self.modal)
         self.window.show()
         self.form = FormState()
         self.done = False

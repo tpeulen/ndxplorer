@@ -54,7 +54,8 @@
   },
   {
    "type": "info",
-   "source": "result_text"
+   "source": "result_text",
+   "wrap": true
   },
   {
    "type": "button_row",

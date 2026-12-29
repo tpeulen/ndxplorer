@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import pathlib
 
 import numpy as np
 import pytest
 
-DATA = pathlib.Path("/Users/tpeulen/dev/tttr-data/imaging/pq/ht3")
+DATA = pathlib.Path(os.environ.get("TTTRLIB_DATA", pathlib.Path.home() / "dev/tttr-data"))
+DATA = DATA / "imaging/pq/ht3"
 MIRROR, CLSM = DATA / "crn_clv_mirror.ht3", DATA / "pq_ht3_clsm.ht3"
 
 
@@ -69,3 +71,23 @@ def test_compute_and_apply_move_the_green_phasor_inside_the_circle(app):
     assert (0.69 - 0.5) ** 2 + 0.47 ** 2 > 0.25         # the raw phasor: outside
     assert np.all((g - 0.5) ** 2 + s ** 2 < 0.25)       # corrected: inside
     assert dialog.done and f.window is None
+
+
+def test_the_dialog_shows_every_result_and_leaves_the_map_clear(app):
+    """Only the first constant was shown, and the map to compare with was washed out and blurred."""
+    from emtk.testing import RecordingPainter
+
+    dialog = feature(app).open_dialog()
+    dialog.values = {"g_irf (G|G)": 0.981028, "s_irf (G|G)": 0.180911}
+    dialog.notes = ["IRF (G|G): 1200 photons, 3.6 % flat background removed"]
+    painter = RecordingPainter()
+    for _ in range(3):
+        painter = RecordingPainter()
+        app.draw(painter, 0.0, 0.0, 1400.0, 900.0)
+    drawn = " ".join(t[5] for t in painter.texts)
+    assert "g_irf (G|G) = 0.981028" in drawn and "s_irf (G|G) = 0.180911" in drawn
+    assert "1200 photons" in drawn
+    assert not dialog.window.modal and not dialog.modal
+    x, y, w, h = dialog.window.box
+    close = next(t for t in painter.texts if t[5] == "Close")
+    assert y < close[1] < y + h - 10  # the longer text pushes no button out of the window
