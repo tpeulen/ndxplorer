@@ -1,8 +1,6 @@
 """ndXplorer has no Qt: the emtk app is its only GUI.
 
-The Qt window (``core/plot_main.py``, ``ui/``, ``widgets/``, the pyqtgraph
-plotting modules) was deleted after commit 990ebe2; ``tools/parity/README.md``
-says how to rebuild the Qt baseline from that commit. Two checks keep it gone:
+Two checks keep it so:
 
 * every module of the package imports in a fresh interpreter in which the Qt
   bindings and pyqtgraph cannot be imported at all;

@@ -730,16 +730,6 @@ python_impl:
 # Keep in sync with libtorch
 pytorch:
   - '2.1'
-pyqt:
-  - 5.15
-pyqtwebengine:
-  - 5.15
-pyqtchart:
-  - 5.15
-qt:
-  - 5.15
-qt_main:
-  - 5.15
 qt6_main:
   - '6.6'
 qtkeychain:

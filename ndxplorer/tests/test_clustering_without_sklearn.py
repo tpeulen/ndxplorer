@@ -47,7 +47,6 @@ _SCRIPT = textwrap.dedent('''
 
 @pytest.mark.parametrize("block", [False, True], ids=["installed", "blocked"])
 def test_find_structure_imports_no_sklearn_or_hdbscan(block):
-    pytest.importorskip("qtpy")  # ClusteringWorker is a QThread
     result = subprocess.run([sys.executable, "-c", _SCRIPT.format(block=block)],
                             capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stderr[-3000:]

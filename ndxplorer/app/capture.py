@@ -1,19 +1,14 @@
-"""Photograph the emtk app in the parity scenarios, headlessly.
+"""Photograph the app in the scenarios of ``tools/capture/scenarios.json``, headlessly.
 
-The parity harness (``tools/parity``) replays the scenarios of
-``tools/parity/scenarios.json`` on the Qt window and writes
-``parity/qt/<id>.png``; this replays them on :class:`~ndxplorer.app.frame.NdxApp`
-and writes ``parity/emtk/<id>.png`` and ``parity/emtk/<id>--<shot>.png`` -- the
-file names are the contract (``tools/parity/README.md``).
+Each scenario is replayed on :class:`~ndxplorer.app.frame.NdxApp` and written to
+``captures/<id>.png`` and ``captures/<id>--<shot>.png``.
 
 A step is replayed through the app the way a user would do it: a drag on the
 map is a pointer press, moves and a release at those fractions of the map; a
-menu is opened by pressing its title; a check box is the panel attribute its
-Qt widget stands for. A scenario with a step the app cannot do yet is skipped
-and says which step: the report then shows the shot as MISSING, which is the
-truth, rather than a picture of something else.
+menu is opened by pressing its title. A scenario with a step the app cannot do
+is skipped and says which step.
 
-Rendering is :class:`emtk.pil_painter.PilPainter` -- no window, no GPU, no Qt.
+Rendering is :class:`emtk.pil_painter.PilPainter` -- no window, no GPU.
 
     python -m ndxplorer.app.capture                  # every scenario it can do
     python -m ndxplorer.app.capture -s gate_rectangle -s weights
@@ -33,8 +28,8 @@ from typing import Callable, Dict, List, Optional
 __all__ = ["REPO", "SCENARIOS", "Unsupported", "Replay", "capture_scenario", "main"]
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-SCENARIOS = REPO / "tools" / "parity" / "scenarios.json"
-DEFAULT_OUT = REPO / "parity" / "emtk"
+SCENARIOS = REPO / "tools" / "capture" / "scenarios.json"
+DEFAULT_OUT = REPO / "captures"
 WINDOW = (1400, 900)
 
 
@@ -266,8 +261,7 @@ class Replay:
             try:
                 self.step(step)
             except Unsupported as exc:
-                # An optional step (a shot of something only the Qt window
-                # has) is left out, as capture_qt.py leaves it out on failure.
+                # An optional step is left out.
                 if not step.get("optional"):
                     raise
                 self.skipped.append(f"{step.get('op')}: {exc}")
@@ -302,7 +296,7 @@ class Replay:
         """The path a step opens: with ``copy``, a copy in the scratch ``$HOME``.
 
         A scenario that writes into what it opened (a calibration is stored
-        in the `.pto`) works on a copy, as ``capture_qt.py`` does, so the
+        in the `.pto`) works on a copy, so the
         user's measurement is never the one written.
         """
         path = self.dataset(step["path"])
@@ -505,7 +499,7 @@ class scratch_home:
 
     ndXplorer keeps its settings in ``~/.ndxplorer`` and several scenarios write
     there (Set default axis, Save constants, Performance Settings). A scenario
-    has to start from the shipped defaults -- as ``capture_qt.py`` arranges --
+    has to start from the shipped defaults
     and must never touch the user's own settings. The scratch folder is seeded
     with the shipped defaults on first use, by the app itself.
     """

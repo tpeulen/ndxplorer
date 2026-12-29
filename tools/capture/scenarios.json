@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Ordered parity scenarios for ndXplorer (Qt baseline -> emtk port). Each scenario is replayed on a fresh 1400x900 main window. Captures: <id>.png is the main window at the end (name 'main'); <id>--<name>.png are extra shots of dialogs/menus/panels. Ops are interpreted by tools/parity/capture_qt.py; see tools/parity/README.md for the op vocabulary and the file-name contract.",
+  "about": "Ordered scenarios for pictures of ndXplorer. Each one is replayed on a fresh 1400x900 window by python -m ndxplorer.app.capture. <id>.png is the window at the end (name 'main'); <id>--<name>.png are further pictures of dialogs, menus and panels.",
   "datasets": {
     "mfd": {"path": "$REPO/tests/mfd/burstwise_All 0.1500#30",
       "what": "Burst-analysis folder (bi4_bur + bg4 + br4 companions), 12237 bursts of a dsDNA smFRET MFD measurement. Default axes Tau (green) vs Proximity ratio show a FRET population plus a donor-only population."},

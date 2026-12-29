@@ -885,7 +885,7 @@ class NdxApp:
         self.wheel(x, y, steps, modifiers)
         return True
 
-    # The classic control contract (tk_host, qt_host): left button only.
+    # The classic control contract (tk_host): left button only.
     def press(self, px, py, *_box, **_kw) -> None:
         clicks = _box[5] if len(_box) > 5 else _kw.get("clicks", 1)
         self.pointer_press(px, py, 1, 0, clicks)

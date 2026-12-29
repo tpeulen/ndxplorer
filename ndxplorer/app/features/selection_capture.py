@@ -1,4 +1,4 @@
-"""The selection feature's words in the parity scenarios (``tools/parity``).
+"""The selection feature's words in the capture scenarios (``tools/capture``).
 
 The Qt scenarios name Qt things: ``pc.checkBoxEnableDrawing``,
 ``pc.tableWidget.customContextMenuRequested.emit(...)``,
