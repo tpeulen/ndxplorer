@@ -333,6 +333,30 @@ def test_a_folded_panel_opens_on_a_click(app, source):
     assert "zmarginal" in app.plots.rects
 
 
+def test_the_z_histogram_has_a_button_for_its_range_while_it_is_shown(app, source, monkeypatch):
+    from emtk.testing import RecordingPainter
+    from emtk.widgets import auto_range
+
+    app.model.set_source(source)
+    draw(app)
+    fold = app.forms["plot_controls"].rects["z axis.fold"]
+    click(app, *centre(fold))
+    painter = RecordingPainter()
+    app.draw(painter, 0.0, 0.0, *map(float, SIZE))
+    x, y = centre(auto_range.button_rect(*app.plots.rects["zmarginal"]))
+    assert [t for t in painter.visible_texts
+            if t[5] == "A" and t[0] <= x <= t[0] + t[2] and t[1] <= y <= t[1] + t[3]], "in sight"
+    draw(app)  # this painter has other letters, and the button another place
+    x, y = centre(auto_range.button_rect(*app.plots.rects["zmarginal"]))
+    ranged = []
+    monkeypatch.setattr(app.model, "auto_range", ranged.append)
+    click(app, x, y)
+    assert ranged == ["z"]
+    click(app, *centre(fold))
+    click(app, x, y)
+    assert ranged == ["z"], "a click where the hidden histogram was changes nothing"
+
+
 def test_a_toggle_click_reaches_the_model(app, source):
     app.model.set_source(source)
     draw(app)

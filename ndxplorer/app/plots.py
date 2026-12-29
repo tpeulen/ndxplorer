@@ -600,6 +600,7 @@ class PlotArea:
             self._feature_items("zmarginal")
         self.rects["zmarginal"] = self._plot_rect()
         implot.end_plot()
+        self._auto_range_button(emtk.get_current_context().p, "zmarginal", "z")
 
     # --------------------------------------------------------- the titles
     def _handle_map_wheel_zoom(self) -> None:
@@ -698,8 +699,6 @@ class PlotArea:
     def draw_overlays(self, painter) -> None:
         """The red axis titles and auto-range "A" buttons, over the frame."""
         from emtk.painter import ALIGN_HCENTER, ALIGN_LEFT, ALIGN_VCENTER
-        from emtk.widgets import auto_range
-        import emtk
 
         display = getattr(self.model, "axis_display", None)
         colour = display.title_colour if display is not None else theme.text_colour()
@@ -724,49 +723,30 @@ class PlotArea:
         self._draw_auto_range_buttons(painter)
 
     def _draw_auto_range_buttons(self, painter) -> None:
-        """The "A" auto-range button in the lower-left corner of each plot."""
+        """The "A" button of the map and of the two histograms at its edges."""
+        self._auto_range_button(painter, "map", "x", "y")
+        self._auto_range_button(painter, "xmarginal", "x")
+        self._auto_range_button(painter, "ymarginal", "y")
+
+    def _auto_range_button(self, painter, plot: str, *axes: str) -> None:
+        """The "A" button in the lower-left corner of *plot*: a click ranges *axes* to the data.
+
+        Drawn by the panel the plot stands in. Another panel would cut it off, and
+        would take the click where the plot is behind a tab.
+        """
         import emtk
         from emtk.widgets import auto_range
 
+        rect = self.rects.get(plot)
+        if not rect:
+            return
         try:
             io = emtk.get_io()
         except RuntimeError:
             return
-        mx, my = io.mouse_pos
-
-        # 1. 2D Map
-        if self.rects.get("map"):
-            map_rect = self.rects["map"]
-            btn = auto_range.button_rect(*map_rect)
-            hovered = auto_range.contains(btn, mx, my)
-            auto_range.draw(painter, btn, hovered=hovered)
-            if hovered and io.mouse_clicked[0]:
-                self.model.auto_range("x")
-                self.model.auto_range("y")
-
-        # 2. X marginal
-        if self.rects.get("xmarginal"):
-            x_rect = self.rects["xmarginal"]
-            btn = auto_range.button_rect(*x_rect)
-            hovered = auto_range.contains(btn, mx, my)
-            auto_range.draw(painter, btn, hovered=hovered)
-            if hovered and io.mouse_clicked[0]:
-                self.model.auto_range("x")
-
-        # 3. Y marginal
-        if self.rects.get("ymarginal"):
-            y_rect = self.rects["ymarginal"]
-            btn = auto_range.button_rect(*y_rect)
-            hovered = auto_range.contains(btn, mx, my)
-            auto_range.draw(painter, btn, hovered=hovered)
-            if hovered and io.mouse_clicked[0]:
-                self.model.auto_range("y")
-
-        # 4. Z marginal
-        if self.rects.get("zmarginal"):
-            z_rect = self.rects["zmarginal"]
-            btn = auto_range.button_rect(*z_rect)
-            hovered = auto_range.contains(btn, mx, my)
-            auto_range.draw(painter, btn, hovered=hovered)
-            if hovered and io.mouse_clicked[0]:
-                self.model.auto_range("z")
+        button = auto_range.button_rect(*rect)
+        hovered = auto_range.contains(button, *io.mouse_pos)
+        auto_range.draw(painter, button, hovered=hovered)
+        if hovered and io.mouse_clicked[0]:
+            for axis in axes:
+                self.model.auto_range(axis)
